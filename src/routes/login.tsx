@@ -47,7 +47,7 @@ function LoginPage() {
       <main className="mx-auto max-w-md px-4 py-10">
         <h1 className="text-3xl font-extrabold">Sign in</h1>
         <p className="mt-2 text-sm text-muted">Log in to message sellers, see workshop contact details, and place ads.</p>
-        <p className="mt-3 text-xs text-muted">Google, Apple, Facebook, and X use your real account. Email uses the password you created here.</p>
+        <p className="mt-3 text-xs text-muted">Google, Facebook, and X use your real account. Email uses the password you created here.</p>
         {user ? <p className="mt-3 text-sm">You are signed in as {user.email}.</p> : null}
         <div className="mt-4 grid gap-2">
           <SocialAuthButtons callbackURL="/login" busy={busy} onBusy={setBusy} onError={setSocialError} />

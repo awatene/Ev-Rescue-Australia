@@ -56,7 +56,7 @@ function SignupPage() {
       <main className="mx-auto max-w-md px-4 py-10">
         <h1 className="text-3xl font-extrabold">Create account</h1>
         <p className="mt-2 text-sm text-muted">Sign up to message sellers, see phone numbers, and place ads.</p>
-        <p className="mt-3 text-xs text-muted">Google, Apple, Facebook, and X use your real account. Or create an email and password.</p>
+        <p className="mt-3 text-xs text-muted">Google, Facebook, and X use your real account. Or create an email and password.</p>
         <div className="mt-4 grid gap-2">
           <SocialAuthButtons
             callbackURL="/signup"
