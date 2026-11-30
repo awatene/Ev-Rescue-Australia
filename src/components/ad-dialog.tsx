@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { money, kmLabel, DEMO_EMAIL, DEMO_PHONE, plateClass, plateFont, plateName } from "@/lib/market/data";
+import { money, kmLabel, DEMO_EMAIL, DEMO_PHONE, isPublicAd, plateClass, plateFont, plateName } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { useMarket } from "@/components/market-provider";
 import type { Car, Part, Service } from "@/lib/market/types";
@@ -62,7 +62,7 @@ export function DialogFrame({
 }
 
 function NearbyParts({ parts, car, onOpen }: { parts: Part[]; car: Car; onOpen: (id: string) => void }) {
-  const fitting = parts.filter((part) => part.review !== "pending" && part.make === car.make && part.model === car.model && part.state === car.state);
+  const fitting = parts.filter((part) => isPublicAd(part) && part.make === car.make && part.model === car.model && part.state === car.state);
   const here = fitting.filter((part) => part.city === car.city);
   const close = fitting.filter((part) => part.city !== car.city);
   return (

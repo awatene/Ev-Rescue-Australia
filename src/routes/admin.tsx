@@ -15,7 +15,7 @@ export const Route = createFileRoute("/admin")({
 });
 
 function AdminPage() {
-  const { user, cars, parts, services, flags, approveCar, approvePart, approveService, removeCar, removePart, removeService, settleFlag, setIntent } = useMarket();
+  const { user, cars, parts, services, flags, approveCar, approvePart, approveService, rejectCar, rejectPart, rejectService, removeCar, removePart, removeService, settleFlag, setIntent } = useMarket();
   const navigate = useNavigate();
   const { open: openSearch } = Route.useSearch();
   const admin = user?.email.toLowerCase() === SITE_EMAIL;
@@ -64,7 +64,7 @@ function AdminPage() {
     <Shell>
       <main className="mx-auto max-w-3xl px-4 py-8">
         <h1 className="text-3xl font-extrabold">Check ads</h1>
-        <p className="mt-2 text-sm text-muted">When an ad is held, a note is emailed to {SITE_EMAIL}. Open the full ad and look at every photo before you approve it. Ads stay off the public site until then.</p>
+        <p className="mt-2 text-sm text-muted">When an ad is held, a note is emailed to {SITE_EMAIL}. Open the full ad and look at every photo before you approve it. Reject sends the ad back to the seller with instructions on how to place it again. Ads stay off the public site until they are approved.</p>
         {!admin ? <p className="mt-6 text-sm text-muted">Sign in as {SITE_EMAIL} to check ads.</p> : null}
         {admin && nothingWaiting ? <p className="mt-6 text-sm text-muted">No ads are waiting.</p> : null}
         {admin ? (
@@ -85,7 +85,7 @@ function AdminPage() {
                   <p className="mt-2 text-sm font-semibold text-accent">Open full ad to approve</p>
                 </button>
                 <div className="mt-3 flex gap-2">
-                  <button type="button" className="glow-hover min-h-11 rounded-md border border-danger px-4 text-sm font-semibold text-danger" onClick={() => removeCar(car.id)}>
+                  <button type="button" className="glow-hover min-h-11 rounded-md border border-danger px-4 text-sm font-semibold text-danger" onClick={() => rejectCar(car.id)}>
                     Reject
                   </button>
                 </div>
@@ -104,7 +104,7 @@ function AdminPage() {
                   <p className="mt-2 text-sm font-semibold text-accent">Open full ad to approve</p>
                 </button>
                 <div className="mt-3 flex gap-2">
-                  <button type="button" className="glow-hover min-h-11 rounded-md border border-danger px-4 text-sm font-semibold text-danger" onClick={() => removePart(part.id)}>
+                  <button type="button" className="glow-hover min-h-11 rounded-md border border-danger px-4 text-sm font-semibold text-danger" onClick={() => rejectPart(part.id)}>
                     Reject
                   </button>
                 </div>
@@ -123,7 +123,7 @@ function AdminPage() {
                   <p className="mt-2 text-sm font-semibold text-accent">Open full ad to approve</p>
                 </button>
                 <div className="mt-3 flex gap-2">
-                  <button type="button" className="glow-hover min-h-11 rounded-md border border-danger px-4 text-sm font-semibold text-danger" onClick={() => removeService(service.id)}>
+                  <button type="button" className="glow-hover min-h-11 rounded-md border border-danger px-4 text-sm font-semibold text-danger" onClick={() => rejectService(service.id)}>
                     Reject
                   </button>
                 </div>
@@ -182,7 +182,7 @@ function AdminPage() {
                   setOpenAd(null);
                 }}
                 onReject={() => {
-                  removeCar(openCar.id);
+                  rejectCar(openCar.id);
                   setOpenAd(null);
                 }}
               />
@@ -204,7 +204,7 @@ function AdminPage() {
                   setOpenAd(null);
                 }}
                 onReject={() => {
-                  removePart(openPart.id);
+                  rejectPart(openPart.id);
                   setOpenAd(null);
                 }}
               />
@@ -226,7 +226,7 @@ function AdminPage() {
                   setOpenAd(null);
                 }}
                 onReject={() => {
-                  removeService(openService.id);
+                  rejectService(openService.id);
                   setOpenAd(null);
                 }}
               />

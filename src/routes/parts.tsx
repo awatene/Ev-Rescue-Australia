@@ -5,7 +5,7 @@ import { CarArt } from "@/components/car-art";
 import { PartDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, money } from "@/lib/market/data";
+import { CITIES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, isPublicAd, money } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type PartsSearch = { state?: string; make?: string; model?: string; open?: string; panel?: string; notice?: string };
@@ -68,7 +68,7 @@ function PartsPage() {
     return [...new Set([...known, ...fromAds])].sort();
   }, [parts, stateFilter]);
 
-  const pool = parts.filter((part) => part.review !== "pending");
+  const pool = parts.filter((part) => isPublicAd(part));
   const matches = (part: (typeof pool)[number], relax: { make?: boolean; model?: boolean; state?: boolean; city?: boolean }) => {
     if (!relax.make && make && part.make !== make) return false;
     if (!relax.model && model && part.model !== model) return false;

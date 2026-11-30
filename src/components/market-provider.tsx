@@ -31,6 +31,9 @@ import {
   removeCar,
   removePart,
   removeService,
+  rejectCar,
+  rejectPart,
+  rejectService,
   saveDraft,
   setIntent,
   setPendingPay,
@@ -61,6 +64,9 @@ type MarketApi = MarketState & {
   removeCar: typeof removeCar;
   removePart: typeof removePart;
   removeService: typeof removeService;
+  rejectCar: typeof rejectCar;
+  rejectPart: typeof rejectPart;
+  rejectService: typeof rejectService;
   settleFlag: typeof settleFlag;
   addPart: typeof addPart;
   addService: typeof addService;
@@ -104,6 +110,9 @@ function useMarketStore(): MarketApi {
       removeCar,
       removePart,
       removeService,
+      rejectCar,
+      rejectPart,
+      rejectService,
       settleFlag,
       addPart,
       addService,

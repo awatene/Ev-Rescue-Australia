@@ -150,6 +150,10 @@ export const DEMO_PHONE = "0400 000 000";
 export const DEMO_PHONE_TEL = "tel:0400000000";
 export const DEMO_EMAIL = "workshop@example.com";
 export const SITE_EMAIL = "admin@ev-rescue-au.com.au";
+
+export function isPublicAd(item: { review?: "pending" | "rejected" }) {
+  return item.review !== "pending" && item.review !== "rejected";
+}
 /** Paid featuring stays off until pricing is reviewed. */
 export const FEATURED_OFFERS = false;
 

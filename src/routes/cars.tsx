@@ -6,7 +6,7 @@ import { CarDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, kmLabel, money, plateClass, plateFont, plateName } from "@/lib/market/data";
+import { FEATURED_OFFERS, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, isPublicAd, kmLabel, money, plateClass, plateFont, plateName } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type CarsSearch = { state?: string; open?: string; panel?: string; notice?: string };
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/cars")({
 });
 
 function isVehicle(car: { ebike?: boolean; id: string; review?: string }) {
-  return car.review !== "pending" && !car.ebike && !car.id.startsWith("ebike-") && !car.id.startsWith("emoto-");
+  return isPublicAd(car) && !car.ebike && !car.id.startsWith("ebike-") && !car.id.startsWith("emoto-");
 }
 
 function CarsPage() {

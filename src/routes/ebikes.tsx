@@ -5,7 +5,7 @@ import { CarDialog } from "@/components/ad-dialog";
 import { FrameCycle } from "@/components/car-art";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, E_MOTO_MAKES, FEATURED_OFFERS, STATES, money } from "@/lib/market/data";
+import { CITIES, E_MOTO_MAKES, FEATURED_OFFERS, STATES, isPublicAd, money } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type EbikeSearch = { open?: string; panel?: string; notice?: string };
@@ -31,7 +31,7 @@ function EbikesPage() {
   const [stateFilter, setStateFilter] = useState("");
   const [cityFilter, setCityFilter] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const listed = cars.filter((car) => (car.ebike || car.id.startsWith("ebike-")) && car.review !== "pending");
+  const listed = cars.filter((car) => (car.ebike || car.id.startsWith("ebike-")) && isPublicAd(car));
   const makes = useMemo(() => [...new Set([...E_MOTO_MAKES, ...listed.map((bike) => bike.make)])].sort((a, b) => a.localeCompare(b)), [listed]);
   const cities = useMemo(() => {
     const fromAds = listed.filter((bike) => !stateFilter || bike.state === stateFilter).map((bike) => bike.city);

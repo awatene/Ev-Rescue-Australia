@@ -77,6 +77,7 @@ function MyAdsPage() {
                     {car.city}, {car.state}
                     {car.featured ? " · Featured" : ""}
                     {car.review === "pending" ? " · Waiting for a check" : ""}
+                    {car.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
                   </span>
                   <span className="block text-sm font-semibold text-accent">{money(car.price)}</span>
                 </span>
@@ -99,6 +100,7 @@ function MyAdsPage() {
                     {part.city}, {part.state}
                     {part.featured ? " · Featured" : ""}
                     {part.review === "pending" ? " · Waiting for a check" : ""}
+                    {part.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
                   </span>
                   <span className="block text-sm font-semibold text-accent">{money(part.price)}</span>
                 </span>
@@ -121,6 +123,7 @@ function MyAdsPage() {
                     {service.serviceType} · {service.city}, {service.state}
                     {service.featured ? " · Featured" : ""}
                     {service.review === "pending" ? " · Waiting for a check" : ""}
+                    {service.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
                   </span>
                 </span>
               </Link>

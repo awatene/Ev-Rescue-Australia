@@ -5,7 +5,7 @@ import { CarArt } from "@/components/car-art";
 import { ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, FEATURED_OFFERS, STATES } from "@/lib/market/data";
+import { CITIES, FEATURED_OFFERS, STATES, isPublicAd } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type WorkshopsSearch = { state?: string; open?: string; panel?: string; notice?: string };
@@ -51,7 +51,7 @@ function WorkshopsPage() {
     return [...new Set([...known, ...fromAds])].sort();
   }, [services, stateFilter]);
 
-  const pool = services.filter((service) => service.review !== "pending");
+  const pool = services.filter((service) => isPublicAd(service));
   const typeOk = (service: (typeof pool)[number], relaxType: boolean) => {
     if (relaxType || !serviceType) return true;
     if (serviceType === "Mechanical") return service.serviceType === "Mechanical" || service.serviceType === "Both";

@@ -98,7 +98,7 @@ function InboxPage() {
               any suspicious ads. The ad stays up until we check it.
             </p>
           )}
-          <p className="mt-4 max-w-[85%] rounded-2xl rounded-tl-sm bg-surface px-4 py-3 text-sm">{opened.text}</p>
+          <p className="mt-4 max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tl-sm bg-surface px-4 py-3 text-sm">{opened.text}</p>
           {opened.reply ? (
             <p className="mt-3 ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-accent px-4 py-3 text-sm text-accent-ink">
               {opened.reply}

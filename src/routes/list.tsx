@@ -375,11 +375,12 @@ function ListPage() {
         : form.type === "service"
           ? ownedServices.find((service) => service.id === editingId)
           : ownedCars.find((car) => car.id === (editingId || carId));
-    const alreadyLive = existing?.review !== "pending" && Boolean(existing);
+    const live = (review?: "pending" | "rejected") => review !== "pending" && review !== "rejected";
+    const alreadyLive = Boolean(existing) && live(existing?.review);
     const otherLive =
-      ownedCars.some((car) => car.id !== existing?.id && car.review !== "pending") ||
-      ownedParts.some((part) => part.id !== existing?.id && part.review !== "pending") ||
-      ownedServices.some((service) => service.id !== existing?.id && service.review !== "pending");
+      ownedCars.some((car) => car.id !== existing?.id && live(car.review)) ||
+      ownedParts.some((part) => part.id !== existing?.id && live(part.review)) ||
+      ownedServices.some((service) => service.id !== existing?.id && live(service.review));
     if (!alreadyLive && !otherLive) {
       review = "pending";
       reasons.push("First ad from this account.");

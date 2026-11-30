@@ -8,7 +8,7 @@ import { CarArt } from "@/components/car-art";
 import { CarDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, money } from "@/lib/market/data";
+import { FEATURED_OFFERS, isPublicAd, money } from "@/lib/market/data";
 import { randomFeatured } from "@/lib/market/widen";
 import type { HomeSearch } from "@/lib/market/types";
 
@@ -100,13 +100,13 @@ function HomePage() {
   const spotlight = useMemo(() => {
     const pool = [
       ...cars
-        .filter((car) => car.review !== "pending" && !car.ebike && !car.id.startsWith("ebike-") && !car.id.startsWith("emoto-"))
+        .filter((car) => isPublicAd(car) && !car.ebike && !car.id.startsWith("ebike-") && !car.id.startsWith("emoto-"))
         .map((item) => ({ kind: "car" as const, item })),
       ...cars
-        .filter((car) => car.review !== "pending" && (car.ebike || car.id.startsWith("ebike-")))
+        .filter((car) => isPublicAd(car) && (car.ebike || car.id.startsWith("ebike-")))
         .map((item) => ({ kind: "ebike" as const, item })),
-      ...parts.filter((part) => part.review !== "pending").map((item) => ({ kind: "part" as const, item })),
-      ...services.filter((service) => service.review !== "pending").map((item) => ({ kind: "service" as const, item })),
+      ...parts.filter((part) => isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
+      ...services.filter((service) => isPublicAd(service)).map((item) => ({ kind: "service" as const, item })),
     ];
     const mix = (id: string) => {
       let n = 0;
@@ -119,13 +119,13 @@ function HomePage() {
   const featured = useMemo(() => {
     const pool = [
       ...cars
-        .filter((car) => car.featured && car.review !== "pending" && !car.ebike && !car.id.startsWith("ebike-") && !car.id.startsWith("emoto-"))
+        .filter((car) => car.featured && isPublicAd(car) && !car.ebike && !car.id.startsWith("ebike-") && !car.id.startsWith("emoto-"))
         .map((item) => ({ kind: "car" as const, item })),
       ...cars
-        .filter((car) => car.featured && car.review !== "pending" && (car.ebike || car.id.startsWith("ebike-")))
+        .filter((car) => car.featured && isPublicAd(car) && (car.ebike || car.id.startsWith("ebike-")))
         .map((item) => ({ kind: "ebike" as const, item })),
-      ...parts.filter((part) => part.featured && part.review !== "pending").map((item) => ({ kind: "part" as const, item })),
-      ...services.filter((service) => service.featured && service.review !== "pending").map((item) => ({ kind: "service" as const, item })),
+      ...parts.filter((part) => part.featured && isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
+      ...services.filter((service) => service.featured && isPublicAd(service)).map((item) => ({ kind: "service" as const, item })),
     ];
     const order = randomFeatured(
       pool.map((entry) => ({ id: `${entry.kind}-${entry.item.id}` })),

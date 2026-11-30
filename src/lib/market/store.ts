@@ -123,7 +123,7 @@ function normalizeCar(value: unknown, index: number): Car {
     contactPhone: str(raw.contactPhone) || undefined,
     ownerEmail: str(raw.ownerEmail) || undefined,
     ebike: Boolean(raw.ebike) || str(raw.id).startsWith("ebike-"),
-    review: raw.review === "pending" ? "pending" : undefined,
+    review: raw.review === "pending" || raw.review === "rejected" ? raw.review : undefined,
   };
 }
 
@@ -145,7 +145,7 @@ function normalizePart(value: unknown, index: number): Part {
     contactEmail: str(raw.contactEmail) || undefined,
     contactPhone: str(raw.contactPhone) || undefined,
     ownerEmail: str(raw.ownerEmail) || undefined,
-    review: raw.review === "pending" ? "pending" : undefined,
+    review: raw.review === "pending" || raw.review === "rejected" ? raw.review : undefined,
   };
 }
 
@@ -164,7 +164,7 @@ function normalizeService(value: unknown, index: number): Service {
     phone: str(raw.phone, "0400 000 000"),
     email: str(raw.email, "workshop@example.com"),
     ownerEmail: str(raw.ownerEmail) || undefined,
-    review: raw.review === "pending" ? "pending" : undefined,
+    review: raw.review === "pending" || raw.review === "rejected" ? raw.review : undefined,
   };
 }
 
@@ -472,50 +472,124 @@ function mergeById<T extends { id: string }>(remote: T[], local: T[]) {
   return [...remote, ...local.filter((item) => !seen.has(item.id))];
 }
 
+const REVIEW_DEMO_ID = "review-demo-ev";
+const REVIEW_DEMO_KEY = "evr-review-demo";
+const REMOVED_KEY = "evr-removed-listings";
+const APPROVED_KEY = "evr-approved-listings";
+const REJECTED_KEY = "evr-rejected-listings";
+
+function listingKey(kind: "car" | "part" | "service", id: string) {
+  return `${kind}:${id}`;
+}
+
+function readKeys(storageKey: string) {
+  if (typeof window === "undefined") return new Set<string>();
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(storageKey) || "[]");
+    return new Set(Array.isArray(raw) ? raw.filter((item): item is string => typeof item === "string") : []);
+  } catch {
+    return new Set<string>();
+  }
+}
+
+function writeKeys(storageKey: string, keys: Set<string>) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify([...keys]));
+  } catch {
+    // The in-memory decision still applies for this visit.
+  }
+}
+
+function rememberRemoved(kind: "car" | "part" | "service", id: string) {
+  const removed = readKeys(REMOVED_KEY);
+  removed.add(listingKey(kind, id));
+  writeKeys(REMOVED_KEY, removed);
+  const approved = readKeys(APPROVED_KEY);
+  if (approved.delete(listingKey(kind, id))) writeKeys(APPROVED_KEY, approved);
+}
+
+function rememberApproved(kind: "car" | "part" | "service", id: string) {
+  const approved = readKeys(APPROVED_KEY);
+  approved.add(listingKey(kind, id));
+  writeKeys(APPROVED_KEY, approved);
+}
+
+function forgetKey(storageKey: string, key: string) {
+  const keys = readKeys(storageKey);
+  if (!keys.delete(key)) return;
+  writeKeys(storageKey, keys);
+}
+
+function applyListingDecisions<T extends { id: string; review?: "pending" | "rejected" }>(
+  kind: "car" | "part" | "service",
+  remote: T[],
+  local: T[],
+) {
+  const removed = readKeys(REMOVED_KEY);
+  const approved = readKeys(APPROVED_KEY);
+  const rejected = readKeys(REJECTED_KEY);
+  return mergeById(remote, local)
+    .filter((item) => !removed.has(listingKey(kind, item.id)))
+    .map((item) => {
+      const key = listingKey(kind, item.id);
+      if (rejected.has(key)) {
+        if (item.review === "pending" || item.review === "rejected") return { ...item, review: "rejected" as const };
+        forgetKey(REJECTED_KEY, key);
+        return item;
+      }
+      if (!approved.has(key)) return item;
+      if (item.review !== "pending") {
+        forgetKey(APPROVED_KEY, key);
+        return item;
+      }
+      return { ...item, review: undefined };
+    });
+}
+
+async function retryRemoved() {
+  const removed = [...readKeys(REMOVED_KEY)];
+  await Promise.all(
+    removed.map(async (key) => {
+      const split = key.indexOf(":");
+      const kind = key.slice(0, split);
+      const id = key.slice(split + 1);
+      if (!id) return;
+      try {
+        if (kind === "car") await deleteCar({ data: id });
+        else if (kind === "part") await deletePart({ data: id });
+        else if (kind === "service") await deleteService({ data: id });
+        else return;
+        forgetKey(REMOVED_KEY, key);
+      } catch {
+        // Keep it hidden and try again next time the admin opens the site.
+      }
+    }),
+  );
+}
+
 export async function refreshSharedListings() {
   ensureLoaded();
   try {
     const remote = await listListings();
     update((current) => ({
       ...current,
-      cars: withoutDemos(mergeById(remote.cars, current.cars)),
-      parts: withoutDemos(mergeById(remote.parts, current.parts)),
-      services: withoutDemos(mergeById(remote.services, current.services)),
+      cars: withoutDemos(applyListingDecisions("car", remote.cars, current.cars)),
+      parts: withoutDemos(applyListingDecisions("part", remote.parts, current.parts)),
+      services: withoutDemos(applyListingDecisions("service", remote.services, current.services)),
     }));
+    await retryRemoved();
+    if (reviewDemoFinished() && readState().cars.some((car) => car.id === REVIEW_DEMO_ID && car.review === "pending")) {
+      removeCar(REVIEW_DEMO_ID);
+    }
   } catch {
     // Keep the local ads if the shared database is unavailable.
   }
 }
 
-const REVIEW_DEMO_ID = "review-demo-ev";
-const REVIEW_DEMO_KEY = "evr-review-demo";
-
-function reviewDemoCar(): Car {
-  return {
-    id: REVIEW_DEMO_ID,
-    make: "Tesla",
-    model: "Model 3 RWD",
-    year: 2021,
-    km: 48000,
-    price: 28900,
-    state: "QLD",
-    city: "Brisbane",
-    registration: "EVR001",
-    writeoff: true,
-    seller: "Private",
-    note: "Practice ad so the admin can check the photos and approve or reject. Not a real car for sale.",
-    featured: false,
-    photos: ["/demo/model3-front.jpg", "/demo/model3-rear.jpg", "/demo/model3-cabin.jpg", "/demo/model3-charge.jpg", "/demo/model3-wheel.jpg"],
-    contactName: "EV Rescue",
-    contactEmail: "admin@ev-rescue-au.com.au",
-    ownerEmail: "admin@ev-rescue-au.com.au",
-    review: "pending",
-  };
-}
-
 function reviewDemoFinished() {
   try {
-    return localStorage.getItem(REVIEW_DEMO_KEY) === "done";
+    return localStorage.getItem(REVIEW_DEMO_KEY) === "done" || readKeys(REMOVED_KEY).has(listingKey("car", REVIEW_DEMO_ID)) || readKeys(APPROVED_KEY).has(listingKey("car", REVIEW_DEMO_ID));
   } catch {
     return false;
   }
@@ -526,43 +600,37 @@ function finishReviewDemo(id: string) {
   try {
     localStorage.setItem(REVIEW_DEMO_KEY, "done");
   } catch {
-    // The ad is still removed or approved in this session.
+    // The accept or reject is still stored with the other listing decisions.
   }
 }
 
 export function ensureReviewDemo() {
-  if (reviewDemoFinished()) return;
   ensureLoaded();
-  const existing = state.cars.find((car) => car.id === REVIEW_DEMO_ID);
-  if (existing?.review === "pending") return;
-  const pending = reviewDemoCar();
-  if (existing) {
-    update((current) => ({
-      ...current,
-      cars: current.cars.map((car) => (car.id === REVIEW_DEMO_ID ? pending : car)),
-    }));
-    void saveCar({ data: pending }).catch(() => undefined);
-    return;
-  }
-  addCar(pending);
+  if (!reviewDemoFinished()) return;
+  if (state.cars.some((car) => car.id === REVIEW_DEMO_ID && car.review === "pending")) removeCar(REVIEW_DEMO_ID);
 }
 
 export function addCar(car: Car) {
+  if (readKeys(REMOVED_KEY).has(listingKey("car", car.id))) return;
+  forgetKey(REJECTED_KEY, listingKey("car", car.id));
   update((current) => ({ ...current, cars: [car, ...current.cars.filter((item) => item.id !== car.id)] }));
+  if (car.id === REVIEW_DEMO_ID && car.review === "pending" && reviewDemoFinished()) return;
   void saveCar({ data: car }).catch(() => undefined);
 }
 
 export function approveCar(id: string) {
+  rememberApproved("car", id);
+  finishReviewDemo(id);
   update((current) => ({
     ...current,
     cars: current.cars.map((car) => (car.id === id ? { ...car, review: undefined } : car)),
   }));
   const car = readState().cars.find((item) => item.id === id);
-  finishReviewDemo(id);
   if (car) void saveCar({ data: { ...car, review: undefined } }).catch(() => undefined);
 }
 
 export function approvePart(id: string) {
+  rememberApproved("part", id);
   update((current) => ({
     ...current,
     parts: current.parts.map((part) => (part.id === id ? { ...part, review: undefined } : part)),
@@ -572,6 +640,7 @@ export function approvePart(id: string) {
 }
 
 export function approveService(id: string) {
+  rememberApproved("service", id);
   update((current) => ({
     ...current,
     services: current.services.map((service) => (service.id === id ? { ...service, review: undefined } : service)),
@@ -581,19 +650,28 @@ export function approveService(id: string) {
 }
 
 export function removeCar(id: string) {
+  rememberRemoved("car", id);
   finishReviewDemo(id);
   update((current) => ({ ...current, cars: current.cars.filter((car) => car.id !== id) }));
-  void deleteCar({ data: id }).catch(() => undefined);
+  void deleteCar({ data: id })
+    .then(() => forgetKey(REMOVED_KEY, listingKey("car", id)))
+    .catch(() => undefined);
 }
 
 export function removePart(id: string) {
+  rememberRemoved("part", id);
   update((current) => ({ ...current, parts: current.parts.filter((part) => part.id !== id) }));
-  void deletePart({ data: id }).catch(() => undefined);
+  void deletePart({ data: id })
+    .then(() => forgetKey(REMOVED_KEY, listingKey("part", id)))
+    .catch(() => undefined);
 }
 
 export function removeService(id: string) {
+  rememberRemoved("service", id);
   update((current) => ({ ...current, services: current.services.filter((service) => service.id !== id) }));
-  void deleteService({ data: id }).catch(() => undefined);
+  void deleteService({ data: id })
+    .then(() => forgetKey(REMOVED_KEY, listingKey("service", id)))
+    .catch(() => undefined);
 }
 
 export function addFlag(flag: AdFlag) {
@@ -630,13 +708,93 @@ export async function refreshSharedReports() {
 }
 
 export function addPart(part: Part) {
+  forgetKey(REJECTED_KEY, listingKey("part", part.id));
   update((current) => ({ ...current, parts: [part, ...current.parts.filter((item) => item.id !== part.id)] }));
   void savePart({ data: part }).catch(() => undefined);
 }
 
 export function addService(service: Service) {
+  forgetKey(REJECTED_KEY, listingKey("service", service.id));
   update((current) => ({ ...current, services: [service, ...current.services.filter((item) => item.id !== service.id)] }));
   void saveService({ data: service }).catch(() => undefined);
+}
+
+function rejectionNote(title: string) {
+  return [
+    `EV Rescue did not approve your ad: ${title}.`,
+    "",
+    "The ad is back on your account under My ads. It is not on the public site. Press Edit, fix it, then publish again.",
+    "",
+    "How to place an ad:",
+    "1. Sign in.",
+    "2. Press Post ad free now, or open My ads and press Edit.",
+    "3. Choose EV, eBike, parts or a workshop.",
+    "4. Fill in make, model, year, state and city.",
+    "5. Add clear photos of the real vehicle, bike, part or workshop. Tick up to 10 photos, then upload them.",
+    "6. Press Publish free ad.",
+    "",
+    "Use true details and photos of the item you are selling. A copied photo, or a photo that is not the item, will be checked again.",
+  ].join("\n");
+}
+
+function tellSeller(kind: "car" | "part", adId: string, title: string, owner?: string) {
+  const sellerEmail = owner?.trim();
+  if (!sellerEmail) return;
+  addMessage({
+    id: `reject-${adId}-${Date.now()}`,
+    kind,
+    adId,
+    adTitle: title,
+    sellerEmail,
+    buyerEmail: "notices@ev-rescue-au.com.au",
+    buyerName: "EV Rescue",
+    text: rejectionNote(title),
+    createdAt: Date.now(),
+    read: false,
+  });
+}
+
+function rememberRejected(kind: "car" | "part" | "service", id: string) {
+  const key = listingKey(kind, id);
+  const rejected = readKeys(REJECTED_KEY);
+  rejected.add(key);
+  writeKeys(REJECTED_KEY, rejected);
+  const approved = readKeys(APPROVED_KEY);
+  if (approved.delete(key)) writeKeys(APPROVED_KEY, approved);
+}
+
+export function rejectCar(id: string) {
+  if (id === REVIEW_DEMO_ID) {
+    removeCar(id);
+    return;
+  }
+  const car = readState().cars.find((item) => item.id === id);
+  if (!car) return;
+  rememberRejected("car", id);
+  const next = { ...car, review: "rejected" as const };
+  update((current) => ({ ...current, cars: current.cars.map((item) => (item.id === id ? next : item)) }));
+  void saveCar({ data: next }).catch(() => undefined);
+  tellSeller("car", id, `${car.year} ${car.make} ${car.model}`.trim(), car.ownerEmail || car.contactEmail);
+}
+
+export function rejectPart(id: string) {
+  const part = readState().parts.find((item) => item.id === id);
+  if (!part) return;
+  rememberRejected("part", id);
+  const next = { ...part, review: "rejected" as const };
+  update((current) => ({ ...current, parts: current.parts.map((item) => (item.id === id ? next : item)) }));
+  void savePart({ data: next }).catch(() => undefined);
+  tellSeller("part", id, part.title, part.ownerEmail || part.contactEmail);
+}
+
+export function rejectService(id: string) {
+  const service = readState().services.find((item) => item.id === id);
+  if (!service) return;
+  rememberRejected("service", id);
+  const next = { ...service, review: "rejected" as const };
+  update((current) => ({ ...current, services: current.services.map((item) => (item.id === id ? next : item)) }));
+  void saveService({ data: next }).catch(() => undefined);
+  tellSeller("car", id, service.name, service.ownerEmail || service.email);
 }
 
 export async function refreshSharedMessages() {
