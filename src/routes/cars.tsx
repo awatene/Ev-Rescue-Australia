@@ -183,7 +183,7 @@ function CarsPage() {
           </select>
           <label className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm">
             <input type="checkbox" checked={writeoff} onChange={(event) => setWriteoff(event.target.checked)} />
-            Repaired write-off <span className="font-semibold text-accent">value</span>
+            Repaired write off <span className="font-semibold text-accent">value</span>
           </label>
           <button
             type="button"

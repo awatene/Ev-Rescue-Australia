@@ -660,7 +660,7 @@ function ListPage() {
               </label>
               <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2">
                 <input type="checkbox" checked={form.writeoff} onChange={(event) => update({ writeoff: event.target.checked })} />
-                Tag this ad as a repaired write-off
+                Tag this ad as a repaired write off
               </label>
             </div>
           ) : null}
