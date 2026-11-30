@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Shell } from "@/components/shell";
 import { useMarket } from "@/components/market-provider";
@@ -10,6 +10,7 @@ export const Route = createFileRoute("/contact")({
 
 function ContactPage() {
   const { user } = useMarket();
+  const navigate = useNavigate();
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [message, setMessage] = useState("");
@@ -38,8 +39,12 @@ function ContactPage() {
         }),
       });
       if (!response.ok) throw new Error("send");
-      setSent(true);
       setMessage("");
+      if (user) {
+        void navigate({ to: "/profile", search: { help: "sent" } });
+        return;
+      }
+      setSent(true);
     } catch {
       setError("The message did not send. Try again in a moment.");
       setSent(false);

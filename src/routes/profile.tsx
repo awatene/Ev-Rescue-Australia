@@ -8,12 +8,17 @@ import { SITE_EMAIL } from "@/lib/market/data";
 import { adsCheckedToday } from "@/lib/market/review-day";
 
 export const Route = createFileRoute("/profile")({
+  validateSearch: (search: Record<string, unknown>): { help?: "sent" } => {
+    if (search.help === "sent") return { help: "sent" };
+    return {};
+  },
   component: ProfilePage,
 });
 
 function ProfilePage() {
   const { user, messages, accounts, cars, parts, services, flags, setIntent, updateUser } = useMarket();
   const navigate = useNavigate();
+  const { help } = Route.useSearch();
   const fileRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
@@ -96,6 +101,11 @@ function ProfilePage() {
           ) : null}
         </span>
         <h1 className="mt-4 text-2xl font-bold">{user.name}</h1>
+        {help === "sent" ? (
+          <p className="mt-4 rounded-md border border-accent bg-surface px-4 py-3 text-center text-sm" role="status">
+            Your help message was sent.
+          </p>
+        ) : null}
         <p className="mt-1 text-sm text-muted">{user.role === "dealer" ? "Dealer" : "Private seller"}</p>
         {user.role === "dealer" && user.businessName ? <p className="mt-1 text-sm">{user.businessName}</p> : null}
         {user.role === "dealer" && user.abn ? <p className="text-sm text-muted">ABN {formatAbn(user.abn)}</p> : null}
