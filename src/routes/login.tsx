@@ -27,11 +27,7 @@ function LoginPage() {
     if (routedEmail === nextEmail) return;
     routedEmail = nextEmail;
     const intent = consumeIntent();
-    if (intent?.kind === "admin") {
-      void navigate({ href: continueHref(intent) });
-      return;
-    }
-    void navigate({ to: "/" });
+    void navigate({ href: continueHref(intent) });
   }
 
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { demoSpecs, factsFor } from "@/lib/market/data";
 
 export type BatteryLookup = {
   chemistry: string;
@@ -34,6 +35,22 @@ async function realYoutube(url: string) {
   }
 }
 
+function localLookup(make: string, model: string, year: string): BatteryLookup {
+  const specs = demoSpecs(make, model, year, "");
+  const facts = factsFor(make, model);
+  const pack = specs.battery.replace(/^Typical for this model:\s*/i, "");
+  const chemistry = /LFP/i.test(`${pack} ${facts.battery}`) ? "LFP" : /NMC/i.test(facts.battery) ? "NMC" : /NCA/i.test(facts.battery) ? "NCA" : "Varies by model";
+  return {
+    chemistry,
+    capacity: pack,
+    note: facts.battery,
+    longevity:
+      "Most of these batteries are built for about 15–20 years and often lose around 1–2% of capacity a year. Many still hold more than 80% after a long life of normal driving. That is typical for the model, not a test of this exact car.",
+    videoUrl: "",
+    videoTitle: "",
+  };
+}
+
 export const lookupBatteryType = createServerFn({ method: "POST" })
   .validator((input: { make: string; model: string; year: string; vin?: string }) => input)
   .handler(async ({ data }): Promise<BatteryLookup> => {
@@ -42,33 +59,34 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
     const year = clip(data.year, 4);
     const vin = clip(data.vin, 17);
     if (!make || !model || !year) throw new Error("Choose the make, model and year first.");
+    const fallback = localLookup(make, model, year);
     const apiKey = process.env.XAI_API_KEY;
-    if (!apiKey) throw new Error("Battery lookup is unavailable right now.");
-    const response = await fetch("https://api.x.ai/v1/chat/completions", {
-      method: "POST",
-      signal: AbortSignal.timeout(20000),
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: "grok-4.5",
-        temperature: 0,
-        max_tokens: 420,
-        messages: [
-          {
-            role: "system",
-            content:
-              "You answer with JSON only, no markdown. Keys: chemistry, capacity, note, longevity, videoUrl, videoTitle. chemistry is the usual battery chemistry for that model year, such as LFP, NMC or NCA, or Unknown. capacity is the usual pack size, or a short range if that model had more than one, or Unknown. note is one short sentence. longevity is two short sentences on how long this type of battery usually lasts in real use: years, about how much capacity it loses each year, and kilometres if that is published. Say the figures are typical for the model, not a test of one exact car. videoUrl is a real YouTube watch link of a real-world battery degradation or long-term road test of this model or this battery type. If you are not certain that exact video exists, use an empty string. videoTitle is that video's name, or empty. Use published information only. Never claim this is a reading of one exact car.",
-          },
-          {
-            role: "user",
-            content: `Make: ${make}. Model: ${model}. Year: ${year}.${vin ? ` VIN: ${vin}.` : ""} What battery type was usual for this model, how long does that battery usually last, and is there a real-world YouTube test?`,
-          },
-        ],
-      }),
-    });
-    if (!response.ok) throw new Error("Battery lookup is unavailable. Try again.");
-    const body = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    const raw = body.choices?.[0]?.message?.content ?? "";
+    if (!apiKey) return fallback;
     try {
+      const response = await fetch("https://api.x.ai/v1/chat/completions", {
+        method: "POST",
+        signal: AbortSignal.timeout(20000),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model: "grok-4.5",
+          temperature: 0,
+          max_tokens: 420,
+          messages: [
+            {
+              role: "system",
+              content:
+                "You answer with JSON only, no markdown. Keys: chemistry, capacity, note, longevity, videoUrl, videoTitle. chemistry is the usual battery chemistry for that model year, such as LFP, NMC or NCA, or Unknown. capacity is the usual pack size, or a short range if that model had more than one, or Unknown. note is one short sentence. longevity is two short sentences on how long this type of battery usually lasts in real use: years, about how much capacity it loses each year, and kilometres if that is published. Say the figures are typical for the model, not a test of one exact car. videoUrl is a real YouTube watch link of a real-world battery degradation or long-term road test of this model or this battery type. If you are not certain that exact video exists, use an empty string. videoTitle is that video's name, or empty. Use published information only. Never claim this is a reading of one exact car.",
+            },
+            {
+              role: "user",
+              content: `Make: ${make}. Model: ${model}. Year: ${year}.${vin ? ` VIN: ${vin}.` : ""} What battery type was usual for this model, how long does that battery usually last, and is there a real-world YouTube test?`,
+            },
+          ],
+        }),
+      });
+      if (!response.ok) return fallback;
+      const body = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      const raw = body.choices?.[0]?.message?.content ?? "";
       const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
       const parsed = JSON.parse(json) as Partial<BatteryLookup>;
       const chemistry = clip(parsed.chemistry, 40) || "Unknown";
@@ -80,6 +98,6 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
       const video = await realYoutube(clip(parsed.videoUrl, 180));
       return { chemistry, capacity, note, longevity, ...video };
     } catch {
-      throw new Error("Battery lookup did not return a clear answer. Try again.");
+      return fallback;
     }
   });
