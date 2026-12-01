@@ -47,7 +47,7 @@ export type Car = {
   contactPhone?: string;
   ownerEmail?: string;
   ebike?: boolean;
-  review?: "pending" | "rejected";
+  review?: "pending" | "rejected" | "paused";
 };
 
 export type Part = {
@@ -66,7 +66,7 @@ export type Part = {
   contactEmail?: string;
   contactPhone?: string;
   ownerEmail?: string;
-  review?: "pending" | "rejected";
+  review?: "pending" | "rejected" | "paused";
 };
 
 export type ServiceType = "Mechanical" | "Panel" | "Both";
@@ -83,7 +83,7 @@ export type Service = {
   phone: string;
   email: string;
   ownerEmail?: string;
-  review?: "pending" | "rejected";
+  review?: "pending" | "rejected" | "paused";
 };
 
 export type AdMessage = {

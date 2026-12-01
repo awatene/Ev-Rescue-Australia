@@ -151,8 +151,19 @@ export const DEMO_PHONE_TEL = "tel:0400000000";
 export const DEMO_EMAIL = "workshop@example.com";
 export const SITE_EMAIL = "admin@ev-rescue-au.com.au";
 
-export function isPublicAd(item: { review?: "pending" | "rejected" }) {
-  return item.review !== "pending" && item.review !== "rejected";
+export function adReview(value: unknown) {
+  return value === "pending" || value === "rejected" || value === "paused" ? value : undefined;
+}
+
+export function isPublicAd(item: { review?: string }) {
+  return item.review !== "pending" && item.review !== "rejected" && item.review !== "paused";
+}
+
+export function canViewAd(item: { review?: string; ownerEmail?: string; contactEmail?: string; email?: string }, viewer?: string) {
+  if (isPublicAd(item)) return true;
+  const email = viewer?.trim().toLowerCase();
+  if (!email) return false;
+  return [item.ownerEmail, item.contactEmail, item.email].some((value) => value?.trim().toLowerCase() === email);
 }
 
 /** An EV listing uses an ev- id. eBike and older emoto ids stay off the car page. */

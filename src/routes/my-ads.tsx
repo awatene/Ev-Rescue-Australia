@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Shell } from "@/components/shell";
 import { useMarket } from "@/components/market-provider";
 import { isEbikeCar, money } from "@/lib/market/data";
@@ -13,8 +13,9 @@ function sameEmail(value: string | undefined, email: string) {
 }
 
 function MyAdsPage() {
-  const { user, cars, parts, services, draft, setIntent } = useMarket();
+  const { user, cars, parts, services, draft, setIntent, pauseCar, pausePart, pauseService, removeCar, removePart, removeService } = useMarket();
   const navigate = useNavigate();
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) return;
@@ -80,14 +81,25 @@ function MyAdsPage() {
                     {car.featured ? " · Featured" : ""}
                     {car.review === "pending" ? " · Waiting for a check. Not on EV's for sale yet." : ""}
                     {car.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
+                    {car.review === "paused" ? " · Paused. Not on EV's for sale." : ""}
                     {!car.review ? " · On EV's for sale" : ""}
                   </span>
                   <span className="block text-sm font-semibold text-accent">{money(car.price)}</span>
                 </span>
               </Link>
-              <Link to="/list" search={{ edit: `car:${car.id}` }} className="glow-hover inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm font-semibold">
-                Edit
-              </Link>
+              <AdActions
+                edit={`car:${car.id}`}
+                paused={car.review === "paused"}
+                canPause={!car.review || car.review === "paused"}
+                confirming={confirmDelete === car.id}
+                onPause={() => pauseCar(car.id, car.review !== "paused")}
+                onAskDelete={() => setConfirmDelete(car.id)}
+                onCancelDelete={() => setConfirmDelete(null)}
+                onDelete={() => {
+                  removeCar(car.id);
+                  setConfirmDelete(null);
+                }}
+              />
             </div>
           ))}
         </AdGroup>
@@ -105,14 +117,25 @@ function MyAdsPage() {
                     {car.city}, {car.state}
                     {car.review === "pending" ? " · Waiting for a check. Not on eBikes for sale yet." : ""}
                     {car.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
+                    {car.review === "paused" ? " · Paused. Not on eBikes for sale." : ""}
                     {!car.review ? " · On eBikes for sale" : ""}
                   </span>
                   <span className="block text-sm font-semibold text-accent">{money(car.price)}</span>
                 </span>
               </Link>
-              <Link to="/list" search={{ edit: `car:${car.id}` }} className="glow-hover inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm font-semibold">
-                Edit
-              </Link>
+              <AdActions
+                edit={`car:${car.id}`}
+                paused={car.review === "paused"}
+                canPause={!car.review || car.review === "paused"}
+                confirming={confirmDelete === car.id}
+                onPause={() => pauseCar(car.id, car.review !== "paused")}
+                onAskDelete={() => setConfirmDelete(car.id)}
+                onCancelDelete={() => setConfirmDelete(null)}
+                onDelete={() => {
+                  removeCar(car.id);
+                  setConfirmDelete(null);
+                }}
+              />
             </div>
           ))}
         </AdGroup>
@@ -129,13 +152,25 @@ function MyAdsPage() {
                     {part.featured ? " · Featured" : ""}
                     {part.review === "pending" ? " · Waiting for a check" : ""}
                     {part.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
+                    {part.review === "paused" ? " · Paused. Not on EV parts." : ""}
+                    {!part.review ? " · On EV parts" : ""}
                   </span>
                   <span className="block text-sm font-semibold text-accent">{money(part.price)}</span>
                 </span>
               </Link>
-              <Link to="/list" search={{ edit: `part:${part.id}` }} className="glow-hover inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm font-semibold">
-                Edit
-              </Link>
+              <AdActions
+                edit={`part:${part.id}`}
+                paused={part.review === "paused"}
+                canPause={!part.review || part.review === "paused"}
+                confirming={confirmDelete === part.id}
+                onPause={() => pausePart(part.id, part.review !== "paused")}
+                onAskDelete={() => setConfirmDelete(part.id)}
+                onCancelDelete={() => setConfirmDelete(null)}
+                onDelete={() => {
+                  removePart(part.id);
+                  setConfirmDelete(null);
+                }}
+              />
             </div>
           ))}
         </AdGroup>
@@ -152,17 +187,76 @@ function MyAdsPage() {
                     {service.featured ? " · Featured" : ""}
                     {service.review === "pending" ? " · Waiting for a check" : ""}
                     {service.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
+                    {service.review === "paused" ? " · Paused. Not on EV workshops." : ""}
+                    {!service.review ? " · On EV workshops" : ""}
                   </span>
                 </span>
               </Link>
-              <Link to="/list" search={{ edit: `service:${service.id}` }} className="glow-hover inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm font-semibold">
-                Edit
-              </Link>
+              <AdActions
+                edit={`service:${service.id}`}
+                paused={service.review === "paused"}
+                canPause={!service.review || service.review === "paused"}
+                confirming={confirmDelete === service.id}
+                onPause={() => pauseService(service.id, service.review !== "paused")}
+                onAskDelete={() => setConfirmDelete(service.id)}
+                onCancelDelete={() => setConfirmDelete(null)}
+                onDelete={() => {
+                  removeService(service.id);
+                  setConfirmDelete(null);
+                }}
+              />
             </div>
           ))}
         </AdGroup>
       </main>
     </Shell>
+  );
+}
+
+function AdActions({
+  edit,
+  paused,
+  canPause,
+  confirming,
+  onPause,
+  onAskDelete,
+  onCancelDelete,
+  onDelete,
+}: {
+  edit: string;
+  paused: boolean;
+  canPause: boolean;
+  confirming: boolean;
+  onPause: () => void;
+  onAskDelete: () => void;
+  onCancelDelete: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div className="flex shrink-0 flex-col gap-2">
+      <Link to="/list" search={{ edit }} className="glow-hover inline-flex min-h-11 items-center justify-center rounded-md border border-border px-3 text-sm font-semibold">
+        Edit
+      </Link>
+      {canPause ? (
+        <button type="button" className="glow-hover min-h-11 rounded-md border border-border px-3 text-sm font-semibold" onClick={onPause}>
+          {paused ? "Resume ad" : "Pause ad"}
+        </button>
+      ) : null}
+      {confirming ? (
+        <>
+          <button type="button" className="glow-hover min-h-11 rounded-md border border-danger px-3 text-sm font-semibold text-danger" onClick={onDelete}>
+            Delete for sure
+          </button>
+          <button type="button" className="min-h-11 rounded-md px-3 text-sm text-muted" onClick={onCancelDelete}>
+            Cancel
+          </button>
+        </>
+      ) : (
+        <button type="button" className="glow-hover min-h-11 rounded-md border border-danger px-3 text-sm font-semibold text-danger" onClick={onAskDelete}>
+          Delete ad
+        </button>
+      )}
+    </div>
   );
 }
 

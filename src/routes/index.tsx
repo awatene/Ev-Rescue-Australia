@@ -8,7 +8,7 @@ import { CarArt } from "@/components/car-art";
 import { CarDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, isEbikeCar, isPublicAd, money } from "@/lib/market/data";
+import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, money } from "@/lib/market/data";
 import { randomFeatured } from "@/lib/market/widen";
 import type { HomeSearch } from "@/lib/market/types";
 
@@ -82,7 +82,7 @@ function HomePage() {
     if (!id) return;
     const signedIn = Boolean(readState().user);
     if (kind === "car") {
-      const car = cars.find((item) => item.id === id);
+      const car = cars.find((item) => item.id === id && canViewAd(item, user?.email));
       if (isEbikeCar(car ?? { id })) {
         void navigate({ to: "/ebikes", search: { open: search.open, ...(search.panel ? { panel: search.panel } : {}) } });
         return;
@@ -153,7 +153,7 @@ function HomePage() {
     }
   }
 
-  const openCar = active?.kind === "car" ? cars.find((car) => car.id === active.id) : undefined;
+  const openCar = active?.kind === "car" ? cars.find((car) => car.id === active.id && canViewAd(car, user?.email)) : undefined;
 
   return (
     <Shell>

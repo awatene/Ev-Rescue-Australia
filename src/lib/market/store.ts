@@ -1,5 +1,5 @@
 import { saveProfile } from "@/lib/market/profiles";
-import { AVATAR_COLORS } from "./data";
+import { AVATAR_COLORS, adReview } from "./data";
 import { packPhotos } from "./images";
 import { featureListing, listListings, publishCar, publishPart, publishService, saveCar, savePart, saveService, deleteCar, deletePart, deleteService } from "./listings";
 import { listReports, saveReport } from "./reports";
@@ -124,7 +124,7 @@ function normalizeCar(value: unknown, index: number): Car {
     contactPhone: str(raw.contactPhone) || undefined,
     ownerEmail: str(raw.ownerEmail) || undefined,
     ebike: Boolean(raw.ebike) || str(raw.id).startsWith("ebike-"),
-    review: raw.review === "pending" || raw.review === "rejected" ? raw.review : undefined,
+    review: adReview(raw.review),
   };
 }
 
@@ -146,7 +146,7 @@ function normalizePart(value: unknown, index: number): Part {
     contactEmail: str(raw.contactEmail) || undefined,
     contactPhone: str(raw.contactPhone) || undefined,
     ownerEmail: str(raw.ownerEmail) || undefined,
-    review: raw.review === "pending" || raw.review === "rejected" ? raw.review : undefined,
+    review: adReview(raw.review),
   };
 }
 
@@ -165,7 +165,7 @@ function normalizeService(value: unknown, index: number): Service {
     phone: str(raw.phone, "0400 000 000"),
     email: str(raw.email, "workshop@example.com"),
     ownerEmail: str(raw.ownerEmail) || undefined,
-    review: raw.review === "pending" || raw.review === "rejected" ? raw.review : undefined,
+    review: adReview(raw.review),
   };
 }
 
@@ -530,7 +530,7 @@ function forgetKey(storageKey: string, key: string) {
   writeKeys(storageKey, keys);
 }
 
-function applyListingDecisions<T extends { id: string; review?: "pending" | "rejected" }>(
+function applyListingDecisions<T extends { id: string; review?: "pending" | "rejected" | "paused" }>(
   kind: "car" | "part" | "service",
   remote: T[],
   local: T[],
@@ -733,6 +733,48 @@ export function removeService(id: string) {
   void deleteService({ data: id })
     .then(() => forgetKey(REMOVED_KEY, listingKey("service", id)))
     .catch(() => undefined);
+}
+
+export function pauseCar(id: string, paused: boolean) {
+  let next: Car | undefined;
+  update((current) => ({
+    ...current,
+    cars: current.cars.map((car) => {
+      if (car.id !== id) return car;
+      if (paused && car.review && car.review !== "paused") return car;
+      next = { ...car, review: paused ? "paused" : undefined };
+      return next;
+    }),
+  }));
+  if (next) void saveCar({ data: next }).catch(() => undefined);
+}
+
+export function pausePart(id: string, paused: boolean) {
+  let next: Part | undefined;
+  update((current) => ({
+    ...current,
+    parts: current.parts.map((part) => {
+      if (part.id !== id) return part;
+      if (paused && part.review && part.review !== "paused") return part;
+      next = { ...part, review: paused ? "paused" : undefined };
+      return next;
+    }),
+  }));
+  if (next) void savePart({ data: next }).catch(() => undefined);
+}
+
+export function pauseService(id: string, paused: boolean) {
+  let next: Service | undefined;
+  update((current) => ({
+    ...current,
+    services: current.services.map((service) => {
+      if (service.id !== id) return service;
+      if (paused && service.review && service.review !== "paused") return service;
+      next = { ...service, review: paused ? "paused" : undefined };
+      return next;
+    }),
+  }));
+  if (next) void saveService({ data: next }).catch(() => undefined);
 }
 
 export function addFlag(flag: AdFlag) {

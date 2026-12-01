@@ -6,7 +6,7 @@ import { CarDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, isEbikeCar, isPublicAd, kmLabel, money, plateClass, plateFont, plateName } from "@/lib/market/data";
+import { FEATURED_OFFERS, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, isEbikeCar, isPublicAd, kmLabel, money, plateClass, plateFont, plateName } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type CarsSearch = { state?: string; open?: string; panel?: string; notice?: string };
@@ -94,7 +94,7 @@ function CarsPage() {
   const filterCount = [make, model, stateFilter, cityFilter, price, writeoff ? "yes" : ""].filter(Boolean).length;
   const shown = groups.reduce((sum, group) => sum + group.items.length, 0);
 
-  const openCar = active ? cars.find((car) => car.id === active.id) : undefined;
+  const openCar = active ? cars.find((car) => car.id === active.id && canViewAd(car, user?.email)) : undefined;
 
   function allowMessage(id: string) {
     if (readState().user) return true;

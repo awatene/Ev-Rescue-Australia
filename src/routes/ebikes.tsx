@@ -5,7 +5,7 @@ import { CarDialog } from "@/components/ad-dialog";
 import { FrameCycle } from "@/components/car-art";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, E_MOTO_MAKES, FEATURED_OFFERS, STATES, isEbikeCar, isPublicAd, money } from "@/lib/market/data";
+import { CITIES, E_MOTO_MAKES, FEATURED_OFFERS, STATES, canViewAd, isEbikeCar, isPublicAd, money } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type EbikeSearch = { open?: string; panel?: string; notice?: string };
@@ -52,7 +52,7 @@ function EbikesPage() {
   const groups = featureFirst(widen(listed, steps), FEATURED_OFFERS, "ebikes");
   const shown = groups.reduce((sum, group) => sum + group.items.length, 0);
   const filterCount = [make, stateFilter, cityFilter].filter(Boolean).length;
-  const open = listed.find((car) => car.id === openId) ?? cars.find((car) => car.id === openId);
+  const open = cars.find((car) => car.id === openId && canViewAd(car, user?.email));
 
   useEffect(() => {
     setNotice(search.notice ?? "");

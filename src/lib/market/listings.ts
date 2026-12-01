@@ -1,7 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
+import { adReview } from "@/lib/market/data";
 import type { Car, Part, Service, ServiceType, Specs } from "@/lib/market/types";
 
 type ListingRows = { cars: Car[]; parts: Part[]; services: Service[] };
+
+function reviewValue(review: string | undefined) {
+  return review === "pending" || review === "rejected" || review === "paused" ? review : "live";
+}
 
 function text(value: unknown, max = 200) {
   return String(value ?? "").trim().slice(0, max);
@@ -55,7 +60,7 @@ function carFrom(row: Record<string, unknown>): Car {
     contactPhone: text(row.contact_phone, 40) || undefined,
     ownerEmail: text(row.owner_email) || undefined,
     ebike: text(row.id, 80).startsWith("ebike-"),
-    review: row.review === "pending" || row.review === "rejected" ? row.review : undefined,
+    review: adReview(row.review),
   };
 }
 
@@ -76,7 +81,7 @@ function partFrom(row: Record<string, unknown>): Part {
     contactEmail: text(row.contact_email) || undefined,
     contactPhone: text(row.contact_phone, 40) || undefined,
     ownerEmail: text(row.owner_email) || undefined,
-    review: row.review === "pending" || row.review === "rejected" ? row.review : undefined,
+    review: adReview(row.review),
   };
 }
 
@@ -95,7 +100,7 @@ function serviceFrom(row: Record<string, unknown>): Service {
     phone: text(row.phone, 40),
     email: text(row.email),
     ownerEmail: text(row.owner_email) || undefined,
-    review: row.review === "pending" || row.review === "rejected" ? row.review : undefined,
+    review: adReview(row.review),
   };
 }
 
@@ -158,7 +163,7 @@ export const saveCar = createServerFn({ method: "POST" })
         ${Number(data.price) || 0}, ${text(data.state, 10)}, ${text(data.city)}, ${text(data.registration, 10).toUpperCase() || null}, ${Boolean(data.writeoff)}, ${text(data.seller)},
         ${text(data.note, 2000)}, ${Boolean(data.featured)}, ${text(data.vin, 32) || null}, ${photos}::jsonb, ${specs}::jsonb,
         ${text(data.contactName) || null}, ${text(data.contactEmail) || null}, ${text(data.contactPhone, 40) || null}, ${text(data.ownerEmail) || null},
-        ${data.review === "pending" ? "pending" : data.review === "rejected" ? "rejected" : "live"}
+        ${reviewValue(data.review)}
       )
       on conflict (id) do update set
         make = excluded.make,
@@ -202,7 +207,7 @@ export const savePart = createServerFn({ method: "POST" })
         ${text(data.state, 10)}, ${text(data.city)}, ${Number(data.price) || 0}, ${text(data.description, 2000)},
         ${JSON.stringify(photosOf(data.photos))}::jsonb, ${Boolean(data.featured)},
         ${text(data.contactName) || null}, ${text(data.contactEmail) || null}, ${text(data.contactPhone, 40) || null}, ${text(data.ownerEmail) || null},
-        ${data.review === "pending" ? "pending" : data.review === "rejected" ? "rejected" : "live"}
+        ${reviewValue(data.review)}
       )
       on conflict (id) do update set
         title = excluded.title,
@@ -240,7 +245,7 @@ export const saveService = createServerFn({ method: "POST" })
         ${text(data.id, 80)}, ${text(data.name)}, ${serviceType}, ${text(data.state, 10)}, ${text(data.city)},
         ${text(data.note, 2000)}, ${JSON.stringify(photosOf(data.photos))}::jsonb, ${Boolean(data.featured)},
         ${text(data.phone, 40)}, ${text(data.email)}, ${text(data.ownerEmail) || null},
-        ${data.review === "pending" ? "pending" : data.review === "rejected" ? "rejected" : "live"}
+        ${reviewValue(data.review)}
       )
       on conflict (id) do update set
         name = excluded.name,

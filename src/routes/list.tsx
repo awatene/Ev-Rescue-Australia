@@ -376,7 +376,7 @@ function ListPage() {
         : form.type === "service"
           ? ownedServices.find((service) => service.id === editingId)
           : ownedCars.find((car) => car.id === (editingId || carId));
-    const live = (review?: "pending" | "rejected") => review !== "pending" && review !== "rejected";
+    const live = (status?: "pending" | "rejected" | "paused") => status !== "pending" && status !== "rejected";
     const alreadyLive = Boolean(existing) && live(existing?.review);
     const otherLive =
       ownedCars.some((car) => car.id !== existing?.id && live(car.review)) ||

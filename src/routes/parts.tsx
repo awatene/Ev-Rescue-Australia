@@ -5,7 +5,7 @@ import { CarArt } from "@/components/car-art";
 import { PartDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, isPublicAd, money } from "@/lib/market/data";
+import { CITIES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, canViewAd, isPublicAd, money } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type PartsSearch = { state?: string; make?: string; model?: string; open?: string; panel?: string; notice?: string };
@@ -85,7 +85,7 @@ function PartsPage() {
   const groups = featureFirst(widen(pool, steps), FEATURED_OFFERS, "parts");
   const shown = groups.reduce((sum, group) => sum + group.items.length, 0);
 
-  const openPart = active ? parts.find((part) => part.id === active.id) : undefined;
+  const openPart = active ? parts.find((part) => part.id === active.id && canViewAd(part, user?.email)) : undefined;
 
   function allowMessage(id: string) {
     if (readState().user) return true;

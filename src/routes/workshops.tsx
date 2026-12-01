@@ -5,7 +5,7 @@ import { CarArt } from "@/components/car-art";
 import { ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, FEATURED_OFFERS, STATES, isPublicAd } from "@/lib/market/data";
+import { CITIES, FEATURED_OFFERS, STATES, canViewAd, isPublicAd } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type WorkshopsSearch = { state?: string; open?: string; panel?: string; notice?: string };
@@ -72,7 +72,7 @@ function WorkshopsPage() {
   const groups = featureFirst(widen(pool, steps), FEATURED_OFFERS, "workshops");
   const shown = groups.reduce((sum, group) => sum + group.items.length, 0);
 
-  const openService = active ? services.find((service) => service.id === active.id) : undefined;
+  const openService = active ? services.find((service) => service.id === active.id && canViewAd(service, user?.email)) : undefined;
 
   function allowContact(id: string) {
     if (readState().user) return true;

@@ -28,6 +28,9 @@ import {
   ensureReviewDemo,
   refreshSharedMessages,
   refreshSharedReports,
+  pauseCar,
+  pausePart,
+  pauseService,
   removeCar,
   removePart,
   removeService,
@@ -61,6 +64,9 @@ type MarketApi = MarketState & {
   approveCar: typeof approveCar;
   approvePart: typeof approvePart;
   approveService: typeof approveService;
+  pauseCar: typeof pauseCar;
+  pausePart: typeof pausePart;
+  pauseService: typeof pauseService;
   removeCar: typeof removeCar;
   removePart: typeof removePart;
   removeService: typeof removeService;
@@ -107,6 +113,9 @@ function useMarketStore(): MarketApi {
       approveCar,
       approvePart,
       approveService,
+      pauseCar,
+      pausePart,
+      pauseService,
       removeCar,
       removePart,
       removeService,
