@@ -5,6 +5,7 @@ import { Shell } from "@/components/shell";
 import { PhotoPicker } from "@/components/photo-picker";
 import { useMarket } from "@/components/market-provider";
 import { CITIES, E_MOTO_MAKES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, YEARS, plateClass, plateFont, plateName } from "@/lib/market/data";
+import { packPhotos } from "@/lib/market/images";
 import { offensiveLanguage } from "@/lib/market/moderate";
 import { notifyAdmin } from "@/lib/market/notify";
 import { checkVehiclePhoto } from "@/lib/market/photo-check";
@@ -411,6 +412,7 @@ function ListPage() {
     const id = editingId || `${form.type}-${Date.now()}`;
     const featured = FEATURED_OFFERS ? (wasFeatured ? form.feature : false) : false;
     const payForFeature = FEATURED_OFFERS && form.feature && !wasFeatured;
+    const photos = await packPhotos(form.photos);
     if (form.type === "ev" || form.type === "ebike") {
       const extra = form.extra.trim();
       const specs = extra
@@ -440,7 +442,7 @@ function ListPage() {
         note: form.description.trim() || (form.type === "ebike" ? "Newly listed eBike." : "Newly listed vehicle."),
         featured,
         vin: form.type === "ev" ? form.vin || undefined : undefined,
-        photos: form.photos,
+        photos,
         specs,
         contactName: form.contactName,
         contactEmail: form.contactEmail,
@@ -460,7 +462,7 @@ function ListPage() {
         city: form.partCity,
         price: Number(form.partPrice) || 0,
         description: [form.partDesc.trim(), form.batteryNote].filter(Boolean).join("\n\n"),
-        photos: form.photos,
+        photos,
         featured,
         contactName: form.contactName,
         contactEmail: form.contactEmail,
@@ -475,7 +477,7 @@ function ListPage() {
         state: form.svcState,
         city: form.svcCity,
         note: form.svcNote.trim() || "Newly listed workshop.",
-        photos: form.photos,
+        photos,
         featured,
         phone: form.contactPhone.trim(),
         email: form.contactEmail.trim() || user.email,

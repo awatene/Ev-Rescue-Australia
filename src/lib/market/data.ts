@@ -154,6 +154,12 @@ export const SITE_EMAIL = "admin@ev-rescue-au.com.au";
 export function isPublicAd(item: { review?: "pending" | "rejected" }) {
   return item.review !== "pending" && item.review !== "rejected";
 }
+
+/** An EV listing uses an ev- id. eBike and older emoto ids stay off the car page. */
+export function isEbikeCar(car: { id: string; ebike?: boolean }) {
+  if (car.id.startsWith("ev-")) return false;
+  return Boolean(car.ebike) || car.id.startsWith("ebike-") || car.id.startsWith("emoto-");
+}
 /** Paid featuring stays off until pricing is reviewed. */
 export const FEATURED_OFFERS = false;
 

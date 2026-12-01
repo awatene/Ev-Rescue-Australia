@@ -1,6 +1,7 @@
 import { saveProfile } from "@/lib/market/profiles";
 import { AVATAR_COLORS } from "./data";
-import { featureListing, listListings, saveCar, savePart, saveService, deleteCar, deletePart, deleteService } from "./listings";
+import { packPhotos } from "./images";
+import { featureListing, listListings, publishCar, publishPart, publishService, saveCar, savePart, saveService, deleteCar, deletePart, deleteService } from "./listings";
 import { listReports, saveReport } from "./reports";
 import { listMessages, saveMessage, saveMessageRead, saveReply } from "./messages";
 import {
@@ -467,9 +468,17 @@ export function setPendingPay(pendingPay: PendingPay) {
   update((current) => ({ ...current, pendingPay }));
 }
 
-function mergeById<T extends { id: string }>(remote: T[], local: T[]) {
+function mergeById<T extends { id: string; photos?: string[] }>(remote: T[], local: T[]) {
+  const localById = new Map(local.map((item) => [item.id, item]));
+  const merged = remote.map((item) => {
+    const previous = localById.get(item.id);
+    const remotePhotos = item.photos ?? [];
+    const localPhotos = previous?.photos ?? [];
+    if (remotePhotos.length || !localPhotos.length) return item;
+    return { ...item, photos: localPhotos };
+  });
   const seen = new Set(remote.map((item) => item.id));
-  return [...remote, ...local.filter((item) => !seen.has(item.id))];
+  return [...merged, ...local.filter((item) => !seen.has(item.id))];
 }
 
 const REVIEW_DEMO_ID = "review-demo-ev";
@@ -570,6 +579,7 @@ async function retryRemoved() {
 
 export async function refreshSharedListings() {
   ensureLoaded();
+  const approved = [...readKeys(APPROVED_KEY)];
   try {
     const remote = await listListings();
     update((current) => ({
@@ -578,6 +588,8 @@ export async function refreshSharedListings() {
       parts: withoutDemos(applyListingDecisions("part", remote.parts, current.parts)),
       services: withoutDemos(applyListingDecisions("service", remote.services, current.services)),
     }));
+    await Promise.all(approved.map((key) => publishApproved(key)));
+    await restorePhotos(remote);
     await retryRemoved();
     if (reviewDemoFinished() && readState().cars.some((car) => car.id === REVIEW_DEMO_ID && car.review === "pending")) {
       removeCar(REVIEW_DEMO_ID);
@@ -585,6 +597,58 @@ export async function refreshSharedListings() {
   } catch {
     // Keep the local ads if the shared database is unavailable.
   }
+}
+
+async function publishApproved(key: string) {
+  const split = key.indexOf(":");
+  const kind = key.slice(0, split);
+  const id = key.slice(split + 1);
+  if (!id) return;
+  try {
+    if (kind === "car") {
+      const published = await publishCar({ data: id });
+      const car = readState().cars.find((item) => item.id === id);
+      if (!published.ok && car) await saveCar({ data: { ...car, review: undefined } });
+      return;
+    }
+    if (kind === "part") {
+      const published = await publishPart({ data: id });
+      const part = readState().parts.find((item) => item.id === id);
+      if (!published.ok && part) await savePart({ data: { ...part, review: undefined } });
+      return;
+    }
+    if (kind === "service") {
+      const published = await publishService({ data: id });
+      const service = readState().services.find((item) => item.id === id);
+      if (!published.ok && service) await saveService({ data: { ...service, review: undefined } });
+    }
+  } catch {
+    // Leave the local approval in place and try again next visit.
+  }
+}
+
+async function restorePhotos(remote: { cars: Car[]; parts: Part[]; services: Service[] }) {
+  const current = readState();
+  const jobs: Promise<unknown>[] = [];
+  for (const car of current.cars) {
+    if (!photoMissing(remote.cars, car)) continue;
+    jobs.push(packPhotos(car.photos).then((photos) => (photos.length ? saveCar({ data: { ...car, photos } }) : undefined)));
+  }
+  for (const part of current.parts) {
+    if (!photoMissing(remote.parts, part)) continue;
+    jobs.push(packPhotos(part.photos).then((photos) => (photos.length ? savePart({ data: { ...part, photos } }) : undefined)));
+  }
+  for (const service of current.services) {
+    if (!photoMissing(remote.services, service)) continue;
+    jobs.push(packPhotos(service.photos).then((photos) => (photos.length ? saveService({ data: { ...service, photos } }) : undefined)));
+  }
+  await Promise.all(jobs.map((job) => job.catch(() => undefined)));
+}
+
+function photoMissing(remote: { id: string; photos: string[] }[], item: { id: string; photos: string[] }) {
+  if (!item.photos.length) return false;
+  const saved = remote.find((row) => row.id === item.id);
+  return !saved || saved.photos.length === 0;
 }
 
 function reviewDemoFinished() {
@@ -625,8 +689,7 @@ export function approveCar(id: string) {
     ...current,
     cars: current.cars.map((car) => (car.id === id ? { ...car, review: undefined } : car)),
   }));
-  const car = readState().cars.find((item) => item.id === id);
-  if (car) void saveCar({ data: { ...car, review: undefined } }).catch(() => undefined);
+  void publishApproved(`car:${id}`);
 }
 
 export function approvePart(id: string) {
@@ -635,8 +698,7 @@ export function approvePart(id: string) {
     ...current,
     parts: current.parts.map((part) => (part.id === id ? { ...part, review: undefined } : part)),
   }));
-  const part = readState().parts.find((item) => item.id === id);
-  if (part) void savePart({ data: { ...part, review: undefined } }).catch(() => undefined);
+  void publishApproved(`part:${id}`);
 }
 
 export function approveService(id: string) {
@@ -645,8 +707,7 @@ export function approveService(id: string) {
     ...current,
     services: current.services.map((service) => (service.id === id ? { ...service, review: undefined } : service)),
   }));
-  const service = readState().services.find((item) => item.id === id);
-  if (service) void saveService({ data: { ...service, review: undefined } }).catch(() => undefined);
+  void publishApproved(`service:${id}`);
 }
 
 export function removeCar(id: string) {

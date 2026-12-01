@@ -99,6 +99,36 @@ function serviceFrom(row: Record<string, unknown>): Service {
   };
 }
 
+export const publishCar = createServerFn({ method: "POST" })
+  .validator((id: string) => text(id, 80))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    if (!data) return { ok: false };
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const rows = await sql<{ id: string }>`update cars set review = 'live' where id = ${data} returning id`;
+    return { ok: rows.length > 0 };
+  });
+
+export const publishPart = createServerFn({ method: "POST" })
+  .validator((id: string) => text(id, 80))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    if (!data) return { ok: false };
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const rows = await sql<{ id: string }>`update parts set review = 'live' where id = ${data} returning id`;
+    return { ok: rows.length > 0 };
+  });
+
+export const publishService = createServerFn({ method: "POST" })
+  .validator((id: string) => text(id, 80))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    if (!data) return { ok: false };
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const rows = await sql<{ id: string }>`update services set review = 'live' where id = ${data} returning id`;
+    return { ok: rows.length > 0 };
+  });
+
 export const listListings = createServerFn({ method: "GET" }).handler(async (): Promise<ListingRows> => {
   const { getSql } = await import("@/lib/db");
   const sql = await getSql();
@@ -144,7 +174,7 @@ export const saveCar = createServerFn({ method: "POST" })
         note = excluded.note,
         featured = excluded.featured,
         vin = excluded.vin,
-        photos = excluded.photos,
+        photos = case when excluded.photos = '[]'::jsonb and cars.photos <> '[]'::jsonb then cars.photos else excluded.photos end,
         specs = excluded.specs,
         contact_name = excluded.contact_name,
         contact_email = excluded.contact_email,
@@ -183,7 +213,7 @@ export const savePart = createServerFn({ method: "POST" })
         city = excluded.city,
         price = excluded.price,
         description = excluded.description,
-        photos = excluded.photos,
+        photos = case when excluded.photos = '[]'::jsonb and parts.photos <> '[]'::jsonb then parts.photos else excluded.photos end,
         featured = excluded.featured,
         contact_name = excluded.contact_name,
         contact_email = excluded.contact_email,
@@ -218,7 +248,7 @@ export const saveService = createServerFn({ method: "POST" })
         state = excluded.state,
         city = excluded.city,
         note = excluded.note,
-        photos = excluded.photos,
+        photos = case when excluded.photos = '[]'::jsonb and services.photos <> '[]'::jsonb then services.photos else excluded.photos end,
         featured = excluded.featured,
         phone = excluded.phone,
         email = excluded.email,

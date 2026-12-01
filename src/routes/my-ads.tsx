@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Shell } from "@/components/shell";
 import { useMarket } from "@/components/market-provider";
-import { money } from "@/lib/market/data";
+import { isEbikeCar, money } from "@/lib/market/data";
 
 export const Route = createFileRoute("/my-ads")({
   component: MyAdsPage,
@@ -33,12 +33,14 @@ function MyAdsPage() {
   }
 
   const email = user.email;
-  const myCars = cars.filter((car) => sameEmail(car.ownerEmail, email) || sameEmail(car.contactEmail, email));
+  const mine = cars.filter((car) => sameEmail(car.ownerEmail, email) || sameEmail(car.contactEmail, email));
+  const myCars = mine.filter((car) => !isEbikeCar(car));
+  const myBikes = mine.filter((car) => isEbikeCar(car));
   const myParts = parts.filter((part) => sameEmail(part.ownerEmail, email) || sameEmail(part.contactEmail, email));
   const myServices = services.filter(
     (service) => sameEmail(service.ownerEmail, email) || (service.id.startsWith("service-") && sameEmail(service.email, email)),
   );
-  const total = myCars.length + myParts.length + myServices.length;
+  const total = myCars.length + myBikes.length + myParts.length + myServices.length;
 
   return (
     <Shell>
@@ -67,7 +69,7 @@ function MyAdsPage() {
         <AdGroup title="EVs" empty={myCars.length === 0}>
           {myCars.map((car) => (
             <div key={car.id} className="flex items-center gap-3 rounded-md border border-border bg-surface p-3">
-              <Link to="/" search={{ open: `car:${car.id}` }} className="flex min-w-0 flex-1 gap-3">
+              <Link to="/cars" search={{ open: `car:${car.id}` }} className="flex min-w-0 flex-1 gap-3">
                 <Thumb src={car.photos[0]} />
                 <span>
                   <span className="block font-semibold">
@@ -76,8 +78,34 @@ function MyAdsPage() {
                   <span className="block text-sm text-muted">
                     {car.city}, {car.state}
                     {car.featured ? " · Featured" : ""}
-                    {car.review === "pending" ? " · Waiting for a check" : ""}
+                    {car.review === "pending" ? " · Waiting for a check. Not on EV's for sale yet." : ""}
                     {car.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
+                    {!car.review ? " · On EV's for sale" : ""}
+                  </span>
+                  <span className="block text-sm font-semibold text-accent">{money(car.price)}</span>
+                </span>
+              </Link>
+              <Link to="/list" search={{ edit: `car:${car.id}` }} className="glow-hover inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm font-semibold">
+                Edit
+              </Link>
+            </div>
+          ))}
+        </AdGroup>
+
+        <AdGroup title="eBikes" empty={myBikes.length === 0}>
+          {myBikes.map((car) => (
+            <div key={car.id} className="flex items-center gap-3 rounded-md border border-border bg-surface p-3">
+              <Link to="/ebikes" search={{ open: `car:${car.id}` }} className="flex min-w-0 flex-1 gap-3">
+                <Thumb src={car.photos[0]} />
+                <span>
+                  <span className="block font-semibold">
+                    {car.year} {car.make} {car.model}
+                  </span>
+                  <span className="block text-sm text-muted">
+                    {car.city}, {car.state}
+                    {car.review === "pending" ? " · Waiting for a check. Not on eBikes for sale yet." : ""}
+                    {car.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
+                    {!car.review ? " · On eBikes for sale" : ""}
                   </span>
                   <span className="block text-sm font-semibold text-accent">{money(car.price)}</span>
                 </span>
