@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Shell } from "@/components/shell";
+import { FitPhoto } from "@/components/fit-photo";
 import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { SITE_EMAIL, money } from "@/lib/market/data";
@@ -144,7 +145,7 @@ function AdminPage() {
                 return (
                   <article key={flag.id} className="rounded-md border border-border bg-surface p-4">
                     <button type="button" className="block w-full text-left" onClick={() => view(flag.kind, flag.adId)}>
-                      {photo ? <img src={photo} alt="" className="mb-3 aspect-video w-full rounded-md bg-black object-contain" /> : null}
+                      {photo ? <FitPhoto src={photo} className="mb-3 rounded-md" /> : null}
                       <h3 className="font-semibold">{flag.adTitle}</h3>
                       <p className="text-sm text-muted">
                         {flag.reason}

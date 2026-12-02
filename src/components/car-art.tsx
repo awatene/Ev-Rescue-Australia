@@ -80,6 +80,7 @@ export function FrameCycle({
 }) {
   const visuals = buildFrames(photos);
   const [index, setIndex] = useState(0);
+  const [ratio, setRatio] = useState(4 / 3);
   const showingMore = index >= visuals.length;
   const visual = visuals[index];
   const startX = useRef<number | null>(null);
@@ -96,7 +97,12 @@ export function FrameCycle({
   return (
     <button
       type="button"
-      className="relative block aspect-video w-full touch-pan-y overflow-hidden bg-bg"
+      className="relative block touch-pan-y overflow-hidden bg-black"
+      style={{
+        aspectRatio: ratio,
+        width: ratio < 1 ? "min(100%, 26rem)" : "100%",
+        marginInline: ratio < 1 ? "auto" : undefined,
+      }}
       onPointerDown={(event) => {
         startX.current = event.clientX;
       }}
@@ -135,7 +141,15 @@ export function FrameCycle({
           View more images
         </span>
       ) : visual.kind === "photo" ? (
-        <img src={visual.src} alt="" className="h-full w-full object-contain" />
+        <img
+          src={visual.src}
+          alt=""
+          className="h-full w-full object-contain"
+          onLoad={(event) => {
+            const image = event.currentTarget;
+            if (image.naturalWidth > 0 && image.naturalHeight > 0) setRatio(image.naturalWidth / image.naturalHeight);
+          }}
+        />
       ) : (
         <CarArt make={make} frame={visual.frame} />
       )}

@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
 import { CarArt } from "@/components/car-art";
+import { FitPhoto } from "@/components/fit-photo";
 import { ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
@@ -157,7 +158,7 @@ function WorkshopsPage() {
               {group.items.map((service) => (
             <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
               <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
-                {service.photos[0] ? <img src={service.photos[0]} alt="" className="aspect-video w-full bg-black object-contain" /> : <CarArt make="Other" frame={1} />}
+                {service.photos[0] ? <FitPhoto src={service.photos[0]} /> : <CarArt make="Other" frame={1} />}
                 <div className="p-4">
                   <h2 className="font-semibold">{service.name}</h2>
                   <p className="text-sm text-muted">{service.serviceType}</p>

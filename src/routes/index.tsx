@@ -5,6 +5,7 @@ import { Shell } from "@/components/shell";
 import { Logo } from "@/components/logo";
 import { useMarket } from "@/components/market-provider";
 import { CarArt } from "@/components/car-art";
+import { FitPhoto } from "@/components/fit-photo";
 import { CarDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
@@ -216,7 +217,7 @@ function HomePage() {
                 >
                   <div className="relative">
                     {entry.item.photos[0] ? (
-                      <img src={entry.item.photos[0]} alt="" className="aspect-video w-full bg-black object-contain" />
+                      <FitPhoto src={entry.item.photos[0]} />
                     ) : (
                       <CarArt make={entry.kind === "service" ? "Other" : entry.item.make} frame={0} />
                     )}
@@ -291,7 +292,7 @@ function HomePage() {
                     }}
                   >
                     <div className="relative">
-                      {photo ? <img src={photo} alt="" className="aspect-video w-full bg-black object-contain" /> : <CarArt make={entry.kind === "service" ? "Other" : entry.item.make} frame={0} />}
+                      {photo ? <FitPhoto src={photo} /> : <CarArt make={entry.kind === "service" ? "Other" : entry.item.make} frame={0} />}
                       {entry.kind === "car" && entry.item.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
                     </div>
                     <div className="p-3">

@@ -203,20 +203,20 @@ export function PhotoPicker({ photos, onChange }: { photos: string[]; onChange: 
 }
 
 type Tone = { brightness: number; contrast: number; saturation: number; warmth: number };
-type Aspect = "16:9" | "4:3" | "1:1" | "original";
 type FilterName = "none" | "warm" | "cool" | "vivid" | "soft" | "bw" | "vintage";
-type Tab = "transform" | "filters" | "tone";
 
 const ZERO_TONE: Tone = { brightness: 0, contrast: 0, saturation: 0, warmth: 0 };
 
-function frameSize(aspect: Aspect, image: HTMLImageElement, maxEdge: number) {
-  if (aspect === "original") {
-    const scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
-    return { width: Math.max(1, Math.round(image.width * scale)), height: Math.max(1, Math.round(image.height * scale)) };
-  }
-  const ratio = aspect === "4:3" ? [4, 3] : aspect === "1:1" ? [1, 1] : [16, 9];
-  const scale = maxEdge / Math.max(ratio[0], ratio[1]);
-  return { width: Math.round(ratio[0] * scale), height: Math.round(ratio[1] * scale) };
+function clampZoom(value: number) {
+  return Math.min(4, Math.max(1, value));
+}
+
+function frameSize(image: HTMLImageElement, maxEdge: number, rotation: number) {
+  const rad = (rotation * Math.PI) / 180;
+  const boxW = Math.abs(image.width * Math.cos(rad)) + Math.abs(image.height * Math.sin(rad));
+  const boxH = Math.abs(image.width * Math.sin(rad)) + Math.abs(image.height * Math.cos(rad));
+  const scale = Math.min(1, maxEdge / Math.max(boxW, boxH, 1));
+  return { width: Math.max(1, Math.round(boxW * scale)), height: Math.max(1, Math.round(boxH * scale)) };
 }
 
 function look(filter: FilterName, tone: Tone) {
@@ -252,16 +252,14 @@ function PhotoEditor({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
+  const points = useRef(new Map<number, { x: number; y: number }>());
   const drag = useRef<{ x: number; y: number; originX: number; originY: number } | null>(null);
+  const pinch = useRef<{ dist: number; angle: number; midX: number; midY: number; zoom: number; rotation: number; offsetX: number; offsetY: number } | null>(null);
+  const rightDrag = useRef<{ x: number; y: number; zoom: number; rotation: number } | null>(null);
   const previewSize = useRef({ width: 1400, height: 1400 });
-  const [tab, setTab] = useState<Tab>("transform");
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [rotation, setRotation] = useState(0);
-  const [flipH, setFlipH] = useState(false);
-  const [flipV, setFlipV] = useState(false);
-  const [straighten, setStraighten] = useState(0);
-  const [aspect, setAspect] = useState<Aspect>("original");
   const [filter, setFilter] = useState<FilterName>("none");
   const [tone, setTone] = useState<Tone>(ZERO_TONE);
   const [ready, setReady] = useState(false);
@@ -286,17 +284,14 @@ function PhotoEditor({
     ctx.imageSmoothingQuality = "high";
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, size.width, size.height);
-    const quarter = Math.abs(rotation / 90) % 2 === 1;
-    const boxWidth = quarter ? image.height : image.width;
-    const boxHeight = quarter ? image.width : image.height;
-    const fit = aspect === "original" ? Math.min(size.width / boxWidth, size.height / boxHeight) : Math.max(size.width / boxWidth, size.height / boxHeight);
-    const tilt = Math.min(Math.abs(straighten) * (Math.PI / 180), 0.45);
-    const coverTilt = aspect === "original" || tilt === 0 ? 1 : 1 / Math.cos(tilt);
-    const scale = fit * zoom * coverTilt;
+    const rad = (rotation * Math.PI) / 180;
+    const boxWidth = Math.abs(image.width * Math.cos(rad)) + Math.abs(image.height * Math.sin(rad));
+    const boxHeight = Math.abs(image.width * Math.sin(rad)) + Math.abs(image.height * Math.cos(rad));
+    const fit = Math.min(size.width / boxWidth, size.height / boxHeight);
+    const scale = fit * zoom;
     ctx.save();
     ctx.translate(size.width / 2 + offset.x * offsetScale, size.height / 2 + offset.y * offsetScale);
-    ctx.rotate(((rotation + straighten) * Math.PI) / 180);
-    ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+    ctx.rotate(rad);
     ctx.filter = look(filter, tone);
     ctx.drawImage(image, (-image.width * scale) / 2, (-image.height * scale) / 2, image.width * scale, image.height * scale);
     ctx.restore();
@@ -306,15 +301,15 @@ function PhotoEditor({
     const canvas = canvasRef.current;
     const image = imageRef.current;
     if (!canvas || !image || !ready) return;
-    const size = frameSize(aspect, image, 1400);
+    const size = frameSize(image, 1400, rotation);
     previewSize.current = size;
     paint(canvas, size, 1);
-  }, [zoom, offset, rotation, flipH, flipV, straighten, aspect, filter, tone, ready]);
+  }, [zoom, offset, rotation, filter, tone, ready]);
 
   function exportPhoto() {
     const image = imageRef.current;
     if (!image) return "";
-    const full = frameSize(aspect, image, 3840);
+    const full = frameSize(image, 3840, rotation);
     const preview = previewSize.current;
     const canvas = document.createElement("canvas");
     paint(canvas, full, preview.width ? full.width / preview.width : 1);
@@ -325,10 +320,6 @@ function PhotoEditor({
     setZoom(1);
     setOffset({ x: 0, y: 0 });
     setRotation(0);
-    setFlipH(false);
-    setFlipV(false);
-    setStraighten(0);
-    setAspect("original");
     setFilter("none");
     setTone(ZERO_TONE);
   }
@@ -337,89 +328,110 @@ function PhotoEditor({
     setTone((current) => ({ ...current, [key]: value }));
   }
 
-  const frame = imageRef.current && ready ? frameSize(aspect, imageRef.current, 1400) : { width: 1, height: 1 };
+  const frame = imageRef.current && ready ? frameSize(imageRef.current, 1400, rotation) : { width: 4, height: 3 };
+
+  function canvasScale(node: HTMLElement) {
+    const width = node.getBoundingClientRect().width || 1;
+    return (canvasRef.current?.width || width) / width;
+  }
+
+  function beginPinch() {
+    const pts = [...points.current.values()];
+    const first = pts[0];
+    const second = pts[1];
+    if (!first || !second) return;
+    pinch.current = {
+      dist: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
+      angle: Math.atan2(second.y - first.y, second.x - first.x),
+      midX: (first.x + second.x) / 2,
+      midY: (first.y + second.y) / 2,
+      zoom,
+      rotation,
+      offsetX: offset.x,
+      offsetY: offset.y,
+    };
+    drag.current = null;
+  }
 
   return (
     <div className="fixed inset-0 z-[70] overflow-y-auto bg-black/80 p-3">
       <div className="mx-auto w-full max-w-lg rounded-md border border-border bg-surface p-3">
         <p className="text-sm font-semibold">Edit photo</p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {(
-            [
-              ["transform", "Transform"],
-              ["filters", "Filters"],
-              ["tone", "Tone"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className={`min-h-11 rounded-md text-sm font-semibold ${tab === key ? "bg-accent text-accent-ink" : "border border-border"}`}
-              onClick={() => setTab(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <p className="mt-1 text-xs text-muted">Drag to move. Pinch with two fingers to zoom and turn. On a computer, right-click and drag: up or down zooms, sideways turns.</p>
         <canvas
           ref={canvasRef}
           className="mt-3 w-full touch-none rounded-md bg-black"
           style={{ aspectRatio: `${frame.width} / ${frame.height}` }}
+          onContextMenu={(event) => event.preventDefault()}
+          onWheel={(event) => {
+            event.preventDefault();
+            setZoom((current) => clampZoom(current * (event.deltaY < 0 ? 1.08 : 0.92)));
+          }}
           onPointerDown={(event) => {
-            if (tab !== "transform") return;
             event.currentTarget.setPointerCapture(event.pointerId);
+            points.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (event.button === 2) {
+              rightDrag.current = { x: event.clientX, y: event.clientY, zoom, rotation };
+              drag.current = null;
+              return;
+            }
+            if (points.current.size >= 2) {
+              beginPinch();
+              return;
+            }
             drag.current = { x: event.clientX, y: event.clientY, originX: offset.x, originY: offset.y };
           }}
           onPointerMove={(event) => {
-            if (!drag.current) return;
-            const scale = (canvasRef.current?.width || 1280) / event.currentTarget.getBoundingClientRect().width;
-            setOffset({
-              x: drag.current.originX + (event.clientX - drag.current.x) * scale,
-              y: drag.current.originY + (event.clientY - drag.current.y) * scale,
-            });
+            if (!points.current.has(event.pointerId)) return;
+            points.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            const scale = canvasScale(event.currentTarget);
+            if (pinch.current && points.current.size >= 2) {
+              const pts = [...points.current.values()];
+              const first = pts[0];
+              const second = pts[1];
+              if (!first || !second) return;
+              const dist = Math.max(1, Math.hypot(second.x - first.x, second.y - first.y));
+              const angle = Math.atan2(second.y - first.y, second.x - first.x);
+              const midX = (first.x + second.x) / 2;
+              const midY = (first.y + second.y) / 2;
+              const start = pinch.current;
+              setZoom(clampZoom(start.zoom * (dist / start.dist)));
+              setRotation(start.rotation + ((angle - start.angle) * 180) / Math.PI);
+              setOffset({
+                x: start.offsetX + (midX - start.midX) * scale,
+                y: start.offsetY + (midY - start.midY) * scale,
+              });
+              return;
+            }
+            if (rightDrag.current) {
+              const start = rightDrag.current;
+              setZoom(clampZoom(start.zoom * Math.exp(-(event.clientY - start.y) / 220)));
+              setRotation(start.rotation + (event.clientX - start.x) / 4);
+              return;
+            }
+            if (drag.current && points.current.size === 1) {
+              setOffset({
+                x: drag.current.originX + (event.clientX - drag.current.x) * scale,
+                y: drag.current.originY + (event.clientY - drag.current.y) * scale,
+              });
+            }
           }}
-          onPointerUp={() => {
+          onPointerUp={(event) => {
+            points.current.delete(event.pointerId);
+            if (points.current.size < 2) pinch.current = null;
+            if (event.button === 2) rightDrag.current = null;
+            if (points.current.size === 0) drag.current = null;
+          }}
+          onPointerCancel={(event) => {
+            points.current.delete(event.pointerId);
+            pinch.current = null;
+            rightDrag.current = null;
             drag.current = null;
           }}
         />
-        {tab === "transform" ? (
-          <div className="mt-3 space-y-3">
-            <p className="text-xs text-muted">Drag to crop. Buyers see this frame.</p>
-            <Slider label="Zoom" min={1} max={3} step={0.05} value={zoom} onChange={setZoom} />
-            <Slider label="Straighten" min={-15} max={15} step={0.5} value={straighten} onChange={setStraighten} />
-            <div className="grid grid-cols-4 gap-2">
-              {(["16:9", "4:3", "1:1", "original"] as const).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className={`min-h-11 rounded-md text-xs font-semibold ${aspect === item ? "bg-accent text-accent-ink" : "border border-border"}`}
-                  onClick={() => setAspect(item)}
-                >
-                  {item === "original" ? "Original" : item}
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" className="min-h-11 rounded-md border border-border text-sm font-semibold" onClick={() => setRotation((value) => (value + 270) % 360)}>
-                Rotate left
-              </button>
-              <button type="button" className="min-h-11 rounded-md border border-border text-sm font-semibold" onClick={() => setRotation((value) => (value + 90) % 360)}>
-                Rotate right
-              </button>
-              <button type="button" className="min-h-11 rounded-md border border-border text-sm font-semibold" onClick={() => setFlipH((value) => !value)}>
-                Flip sideways
-              </button>
-              <button type="button" className="min-h-11 rounded-md border border-border text-sm font-semibold" onClick={() => setFlipV((value) => !value)}>
-                Flip vertical
-              </button>
-              <button type="button" className="min-h-11 rounded-md border border-border text-sm font-semibold" onClick={() => setOffset({ x: 0, y: 0 })}>
-                Centre
-              </button>
-            </div>
-          </div>
-        ) : null}
-        {tab === "filters" ? (
-          <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-3">
+          <p className="text-sm font-semibold">Effects</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
             {(
               [
                 ["none", "Original"],
@@ -441,15 +453,13 @@ function PhotoEditor({
               </button>
             ))}
           </div>
-        ) : null}
-        {tab === "tone" ? (
           <div className="mt-3 space-y-3">
             <Slider label="Brightness" min={-50} max={50} step={1} value={tone.brightness} onChange={(value) => setToneValue("brightness", value)} />
             <Slider label="Contrast" min={-50} max={50} step={1} value={tone.contrast} onChange={(value) => setToneValue("contrast", value)} />
             <Slider label="Saturation" min={-50} max={50} step={1} value={tone.saturation} onChange={(value) => setToneValue("saturation", value)} />
             <Slider label="Warmth" min={-50} max={50} step={1} value={tone.warmth} onChange={(value) => setToneValue("warmth", value)} />
           </div>
-        ) : null}
+        </div>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button type="button" className="min-h-11 rounded-md border border-border text-sm font-semibold" onClick={revert}>
             Revert

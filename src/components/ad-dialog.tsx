@@ -7,6 +7,7 @@ import { useMarket } from "@/components/market-provider";
 import type { Car, Part, Service } from "@/lib/market/types";
 import { Charging } from "@/components/charging";
 import { CarArt } from "@/components/car-art";
+import { FitPhoto } from "@/components/fit-photo";
 import { WriteOffTag } from "@/components/write-off-tag";
 
 export function DialogFrame({
@@ -172,8 +173,8 @@ function AdPhotos({ photos, make }: { photos: string[]; make: string }) {
 
   return (
     <>
-      <div className="relative mb-4 overflow-hidden rounded-md" {...gesture(() => show(index + 1))}>
-        <img src={photos[index]} alt="" className="aspect-video w-full bg-black object-contain" />
+      <div className="relative mb-4 overflow-hidden rounded-md bg-black" {...gesture(() => show(index + 1))}>
+        <FitPhoto key={photos[index]} src={photos[index]} />
         {total > 1 ? (
           <span className="pointer-events-none absolute right-2 bottom-2 rounded bg-black/70 px-2 py-1 text-xs text-white">
             {index + 1} / {total}
