@@ -38,32 +38,34 @@ async function packDataUrl(url: string) {
 }
 
 async function packedCanvas(source: CanvasImageSource, sourceWidth: number, sourceHeight: number) {
-  const scale = Math.min(1, MAX_EDGE / Math.max(sourceWidth, sourceHeight, 1));
-  let width = Math.max(1, Math.round(sourceWidth * scale));
-  let height = Math.max(1, Math.round(sourceHeight * scale));
+  const width = Math.max(1, sourceWidth);
+  const height = Math.max(1, sourceHeight);
+  let size = Math.max(1, Math.round(Math.min(width, height, MAX_EDGE)));
   let quality = 0.82;
-  let url = draw(source, width, height, quality);
+  let url = drawSquare(source, width, height, size, quality);
   while (url.length > MAX_URL && quality > 0.46) {
     quality = Math.round((quality - 0.08) * 100) / 100;
-    url = draw(source, width, height, quality);
+    url = drawSquare(source, width, height, size, quality);
   }
   if (url.length > MAX_URL) {
-    width = Math.max(1, Math.round(width * 0.7));
-    height = Math.max(1, Math.round(height * 0.7));
-    url = draw(source, width, height, 0.62);
+    size = Math.max(1, Math.round(size * 0.7));
+    url = drawSquare(source, width, height, size, 0.62);
   }
   return url;
 }
 
-function draw(source: CanvasImageSource, width: number, height: number, quality: number) {
+function drawSquare(source: CanvasImageSource, sourceWidth: number, sourceHeight: number, size: number, quality: number) {
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext("2d");
   if (!ctx) return "";
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(source, 0, 0, width, height);
+  const crop = Math.min(sourceWidth, sourceHeight);
+  const sx = (sourceWidth - crop) / 2;
+  const sy = (sourceHeight - crop) / 2;
+  ctx.drawImage(source, sx, sy, crop, crop, 0, 0, size, size);
   return canvas.toDataURL("image/jpeg", quality);
 }
 

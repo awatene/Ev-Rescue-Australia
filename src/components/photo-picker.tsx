@@ -102,7 +102,7 @@ export function PhotoPicker({ photos, onChange }: { photos: string[]; onChange: 
       >
         Choose photos
       </button>
-      <p className="mt-1 text-xs text-muted">Tick up to 10 photos, then upload. The first uploaded photo is the main image.</p>
+      <p className="mt-1 text-xs text-muted">Tick up to 10 photos, then upload. Photos are cropped to a square. The first photo is the main image.</p>
       {error ? <p className="mt-1 text-sm text-danger">{error}</p> : null}
       {pending.length ? (
         <div className="mt-3">
@@ -253,7 +253,7 @@ function PhotoEditor({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const drag = useRef<{ x: number; y: number; originX: number; originY: number } | null>(null);
-  const previewSize = useRef({ width: 1280, height: 720 });
+  const previewSize = useRef({ width: 1400, height: 1400 });
   const [tab, setTab] = useState<Tab>("transform");
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -261,7 +261,7 @@ function PhotoEditor({
   const [flipH, setFlipH] = useState(false);
   const [flipV, setFlipV] = useState(false);
   const [straighten, setStraighten] = useState(0);
-  const [aspect, setAspect] = useState<Aspect>("16:9");
+  const [aspect, setAspect] = useState<Aspect>("1:1");
   const [filter, setFilter] = useState<FilterName>("none");
   const [tone, setTone] = useState<Tone>(ZERO_TONE);
   const [ready, setReady] = useState(false);
@@ -328,7 +328,7 @@ function PhotoEditor({
     setFlipH(false);
     setFlipV(false);
     setStraighten(0);
-    setAspect("16:9");
+    setAspect("1:1");
     setFilter("none");
     setTone(ZERO_TONE);
   }
@@ -337,7 +337,7 @@ function PhotoEditor({
     setTone((current) => ({ ...current, [key]: value }));
   }
 
-  const frame = imageRef.current && ready ? frameSize(aspect, imageRef.current, 1400) : { width: 16, height: 9 };
+  const frame = imageRef.current && ready ? frameSize(aspect, imageRef.current, 1400) : { width: 1, height: 1 };
 
   return (
     <div className="fixed inset-0 z-[70] overflow-y-auto bg-black/80 p-3">
