@@ -272,5 +272,5 @@ function AdGroup({ title, empty, children }: { title: string; empty: boolean; ch
 
 function Thumb({ src }: { src?: string }) {
   if (!src) return <span className="h-16 w-24 shrink-0 rounded-md bg-bg" />;
-  return <img src={src} alt="" className="h-16 w-24 shrink-0 rounded-md object-cover" />;
+  return <img src={src} alt="" className="h-16 w-24 shrink-0 rounded-md bg-black object-contain" />;
 }

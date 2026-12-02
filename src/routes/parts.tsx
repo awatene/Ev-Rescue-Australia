@@ -188,7 +188,7 @@ function PartsPage() {
               className="cursor-pointer overflow-hidden rounded-md border border-border bg-surface"
               onClick={() => setActive({ id: part.id, message: false, lookup: false, report: false, flag: false })}
             >
-              {part.photos[0] ? <img src={part.photos[0]} alt="" className="aspect-video w-full object-cover" /> : <CarArt make={part.make} frame={2} />}
+              {part.photos[0] ? <img src={part.photos[0]} alt="" className="aspect-video w-full bg-black object-contain" /> : <CarArt make={part.make} frame={2} />}
               <div className="p-4">
                 <h2 className="font-semibold">{part.title}</h2>
                 <p className="text-sm text-muted">{part.make}</p>

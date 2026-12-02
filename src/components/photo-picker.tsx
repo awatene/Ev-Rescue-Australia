@@ -102,7 +102,7 @@ export function PhotoPicker({ photos, onChange }: { photos: string[]; onChange: 
       >
         Choose photos
       </button>
-      <p className="mt-1 text-xs text-muted">Tick up to 10 photos, then upload. Photos are cropped to a square. The first photo is the main image.</p>
+      <p className="mt-1 text-xs text-muted">Tick up to 10 photos, then upload. Photos stay as they were taken. Use Edit if you want to crop. The first photo is the main image.</p>
       {error ? <p className="mt-1 text-sm text-danger">{error}</p> : null}
       {pending.length ? (
         <div className="mt-3">
@@ -115,7 +115,7 @@ export function PhotoPicker({ photos, onChange }: { photos: string[]; onChange: 
                   aria-pressed={photo.ticked}
                   onClick={() => toggle(photo.id)}
                 >
-                  <img src={photo.url} alt="" className="aspect-square w-full rounded-md object-cover" />
+                  <img src={photo.url} alt="" className="aspect-square w-full rounded-md bg-black object-contain" />
                   <span
                     className={`absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full border text-base font-bold ${photo.ticked ? "border-accent bg-accent text-accent-ink" : "border-white bg-black/50 text-white"}`}
                   >
@@ -152,7 +152,7 @@ export function PhotoPicker({ photos, onChange }: { photos: string[]; onChange: 
               }}
               className="rounded-md border border-border bg-bg p-2"
             >
-              <img src={src} alt="" className="aspect-square w-full rounded object-cover" />
+              <img src={src} alt="" className="aspect-square w-full rounded bg-black object-contain" />
               {index === 0 ? <p className="mt-1 text-xs font-semibold text-accent">Main image</p> : null}
               <button type="button" className="mt-1 min-h-11 w-full rounded border border-border text-xs font-semibold" onClick={() => setEditing(index)}>
                 Edit
@@ -261,7 +261,7 @@ function PhotoEditor({
   const [flipH, setFlipH] = useState(false);
   const [flipV, setFlipV] = useState(false);
   const [straighten, setStraighten] = useState(0);
-  const [aspect, setAspect] = useState<Aspect>("1:1");
+  const [aspect, setAspect] = useState<Aspect>("original");
   const [filter, setFilter] = useState<FilterName>("none");
   const [tone, setTone] = useState<Tone>(ZERO_TONE);
   const [ready, setReady] = useState(false);
@@ -328,7 +328,7 @@ function PhotoEditor({
     setFlipH(false);
     setFlipV(false);
     setStraighten(0);
-    setAspect("1:1");
+    setAspect("original");
     setFilter("none");
     setTone(ZERO_TONE);
   }

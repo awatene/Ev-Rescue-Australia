@@ -144,7 +144,7 @@ function AdminPage() {
                 return (
                   <article key={flag.id} className="rounded-md border border-border bg-surface p-4">
                     <button type="button" className="block w-full text-left" onClick={() => view(flag.kind, flag.adId)}>
-                      {photo ? <img src={photo} alt="" className="mb-3 aspect-video w-full rounded-md object-cover" /> : null}
+                      {photo ? <img src={photo} alt="" className="mb-3 aspect-video w-full rounded-md bg-black object-contain" /> : null}
                       <h3 className="font-semibold">{flag.adTitle}</h3>
                       <p className="text-sm text-muted">
                         {flag.reason}
@@ -243,7 +243,7 @@ function PhotoStrip({ photos }: { photos: string[] }) {
   return (
     <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
       {photos.map((src, index) => (
-        <img key={index} src={src} alt="" className="h-24 w-32 shrink-0 rounded-md object-cover" />
+        <img key={index} src={src} alt="" className="h-24 w-32 shrink-0 rounded-md bg-black object-contain" />
       ))}
     </div>
   );

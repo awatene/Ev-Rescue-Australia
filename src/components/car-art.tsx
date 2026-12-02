@@ -135,7 +135,7 @@ export function FrameCycle({
           View more images
         </span>
       ) : visual.kind === "photo" ? (
-        <img src={visual.src} alt="" className="h-full w-full object-cover" />
+        <img src={visual.src} alt="" className="h-full w-full object-contain" />
       ) : (
         <CarArt make={make} frame={visual.frame} />
       )}

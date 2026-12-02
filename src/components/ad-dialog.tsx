@@ -173,7 +173,7 @@ function AdPhotos({ photos, make }: { photos: string[]; make: string }) {
   return (
     <>
       <div className="relative mb-4 overflow-hidden rounded-md" {...gesture(() => show(index + 1))}>
-        <img src={photos[index]} alt="" className="aspect-video w-full object-cover" />
+        <img src={photos[index]} alt="" className="aspect-video w-full bg-black object-contain" />
         {total > 1 ? (
           <span className="pointer-events-none absolute right-2 bottom-2 rounded bg-black/70 px-2 py-1 text-xs text-white">
             {index + 1} / {total}
@@ -195,7 +195,7 @@ function AdPhotos({ photos, make }: { photos: string[]; make: string }) {
         <div className="mb-4 grid grid-cols-4 gap-2">
           {photos.map((src, photoIndex) => (
             <button key={photoIndex} type="button" onClick={() => setIndex(photoIndex)} aria-label={`Photo ${photoIndex + 1}`}>
-              <img src={src} alt="" className={`aspect-square w-full rounded-md object-cover ${photoIndex === index ? "ring-2 ring-accent" : ""}`} />
+              <img src={src} alt="" className={`aspect-square w-full rounded-md bg-black object-contain ${photoIndex === index ? "ring-2 ring-accent" : ""}`} />
             </button>
           ))}
         </div>

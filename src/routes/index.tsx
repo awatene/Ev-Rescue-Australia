@@ -216,7 +216,7 @@ function HomePage() {
                 >
                   <div className="relative">
                     {entry.item.photos[0] ? (
-                      <img src={entry.item.photos[0]} alt="" className="aspect-video w-full object-cover" />
+                      <img src={entry.item.photos[0]} alt="" className="aspect-video w-full bg-black object-contain" />
                     ) : (
                       <CarArt make={entry.kind === "service" ? "Other" : entry.item.make} frame={0} />
                     )}
@@ -291,7 +291,7 @@ function HomePage() {
                     }}
                   >
                     <div className="relative">
-                      {photo ? <img src={photo} alt="" className="aspect-video w-full object-cover" /> : <CarArt make={entry.kind === "service" ? "Other" : entry.item.make} frame={0} />}
+                      {photo ? <img src={photo} alt="" className="aspect-video w-full bg-black object-contain" /> : <CarArt make={entry.kind === "service" ? "Other" : entry.item.make} frame={0} />}
                       {entry.kind === "car" && entry.item.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
                     </div>
                     <div className="p-3">
