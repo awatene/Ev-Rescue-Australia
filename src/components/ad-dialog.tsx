@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { money, kmLabel, DEMO_EMAIL, DEMO_PHONE, isPublicAd, plateClass, plateFont, plateName } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
+import { loadProfile } from "@/lib/market/profiles";
 import { useMarket } from "@/components/market-provider";
 import type { Car, Part, Service } from "@/lib/market/types";
 import { Charging } from "@/components/charging";
@@ -87,18 +88,51 @@ function adLink(kind: string, id: string) {
   return url.toString();
 }
 
-function SellerCard({ name, detail }: { name: string; detail: string }) {
+function SellerCard({ name, detail, email }: { name: string; detail: string; email?: string }) {
+  const { accounts, user } = useMarket();
+  const [photo, setPhoto] = useState("");
+  const key = email?.trim().toLowerCase() || "";
   const letters = name
     .split(" ")
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("");
+
+  useEffect(() => {
+    if (!key) {
+      setPhoto("");
+      return;
+    }
+    const local = accounts.find((account) => account.email.toLowerCase() === key);
+    const mine = user?.email.toLowerCase() === key ? user.photo : "";
+    const known = local?.photo || mine || "";
+    if (known) {
+      setPhoto(known);
+      return;
+    }
+    let cancel = false;
+    void loadProfile({ data: { email: key } })
+      .then((profile) => {
+        if (!cancel) setPhoto(profile?.photo || "");
+      })
+      .catch(() => {
+        if (!cancel) setPhoto("");
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [accounts, key, user]);
+
   return (
     <section className="mt-5 border-t border-border pt-4">
       <h3 className="text-sm font-semibold">Seller</h3>
       <div className="mt-3 flex items-center gap-3">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-200 text-sm font-bold text-sky-950">{letters || "S"}</span>
+        {photo ? (
+          <img src={photo} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
+        ) : (
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#bfdbfe] text-sm font-bold text-[#1e3a8a]">{letters || "S"}</span>
+        )}
         <div>
           <p className="font-semibold">{name}</p>
           <p className="text-sm text-muted">{detail}</p>
@@ -253,6 +287,7 @@ function BuyerPanel({
   extras,
   sellerName,
   sellerDetail,
+  sellerEmail,
   messageId,
   text,
   onText,
@@ -271,6 +306,7 @@ function BuyerPanel({
   extras?: ReactNode;
   sellerName: string;
   sellerDetail: string;
+  sellerEmail?: string;
   messageId: string;
   text: string;
   onText: (value: string) => void;
@@ -340,7 +376,7 @@ function BuyerPanel({
         <h3 className="text-sm font-semibold">Description</h3>
         <p className="mt-2 text-sm">{description || "No description added."}</p>
       </section>
-      <SellerCard name={sellerName} detail={sellerDetail} />
+      <SellerCard name={sellerName} detail={sellerDetail} email={sellerEmail} />
       {children}
     </>
   );
@@ -472,6 +508,7 @@ export function CarDialog({
         }
         sellerName={car.contactName || (car.seller === "Dealer" ? "Dealer" : "Private seller")}
         sellerDetail={`${car.seller} · ${car.city}, ${car.state}`}
+        sellerEmail={car.ownerEmail || car.contactEmail}
         messageId="seller-message"
         text={text}
         onText={setText}
@@ -625,6 +662,7 @@ export function PartDialog({
         description={part.description}
         sellerName={part.contactName || "Seller"}
         sellerDetail={`${part.city}, ${part.state}`}
+        sellerEmail={part.ownerEmail || part.contactEmail}
         messageId="part-message"
         text={text}
         onText={setText}
@@ -768,7 +806,7 @@ export function ServiceDialog({
         <h3 className="text-sm font-semibold">Description</h3>
         <p className="mt-2 text-sm">{service.note || "No description added."}</p>
       </section>
-      <SellerCard name={service.name} detail={`${service.serviceType} · ${service.city}, ${service.state}`} />
+      <SellerCard name={service.name} detail={`${service.serviceType} · ${service.city}, ${service.state}`} email={service.ownerEmail || service.email} />
       <ReportAd kind="service" id={service.id} title={service.name} startOpen={startFlag} />
     </DialogFrame>
   );
