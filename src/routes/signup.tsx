@@ -1,12 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Charging } from "@/components/charging";
+import { PasswordInput } from "@/components/password-input";
 import { Shell } from "@/components/shell";
+import { SocialAuthButtons } from "@/components/social-auth-buttons";
 import { useMarket } from "@/components/market-provider";
 import { continueHref } from "@/components/continue";
 import { rememberSaved } from "@/lib/market/saved";
 import { isAuPhone } from "@/lib/market/data";
-import { authClient, signIn, signInWithFacebook, signInWithGoogle } from "@/lib/auth/client";
+import { authClient } from "@/lib/auth/client";
 import type { Role, User } from "@/lib/market/types";
 
 const PASSWORD_RULES = [
@@ -52,33 +54,6 @@ function SignupPage() {
     void navigate({ href: continueHref(intent) });
   }, [user, consumeIntent, navigate]);
 
-  function continueWithGoogle() {
-    setErrors([]);
-    setBusy("google");
-    void signInWithGoogle({ callbackURL: "/signup" }).catch(() => {
-      setBusy("");
-      setErrors(["Google sign-in did not finish. Try again."]);
-    });
-  }
-
-  function continueWithFacebook() {
-    setErrors([]);
-    setBusy("facebook");
-    void signInWithFacebook({ callbackURL: "/signup" }).catch(() => {
-      setBusy("");
-      setErrors(["Facebook sign-in did not finish. Try again."]);
-    });
-  }
-
-  function continueWith(providerId: "grok-google" | "grok-x") {
-    setErrors([]);
-    setBusy(providerId);
-    void signIn(providerId, { callbackURL: "/signup" }).catch(() => {
-      setBusy("");
-      setErrors(["Sign-in did not finish. Allow pop-ups and try again."]);
-    });
-  }
-
   return (
     <Shell>
       <main className="mx-auto max-w-md px-4 py-10">
@@ -86,16 +61,12 @@ function SignupPage() {
         <p className="mt-2 text-sm text-muted">Sign up to message sellers, see phone numbers, and place ads.</p>
         <p className="mt-3 text-xs text-muted">Google, Facebook, and X use your real account. Or create an email and password.</p>
         <div className="mt-4 grid gap-2">
-          <button type="button" className="glow-hover min-h-11 rounded-md border border-border text-sm font-semibold" onClick={continueWithGoogle}>
-            Continue with Google
-          </button>
-          <button type="button" className="glow-hover min-h-11 rounded-md border border-border text-sm font-semibold" onClick={continueWithFacebook}>
-            Continue with Facebook
-          </button>
-          <button type="button" className="glow-hover min-h-11 rounded-md border border-border text-sm font-semibold" onClick={() => continueWith("grok-x")}>
-            Continue with X
-          </button>
-          {busy === "google" || busy === "facebook" || busy.startsWith("grok-") ? <Charging label="Signing in…" /> : null}
+          <SocialAuthButtons
+            callbackURL="/signup"
+            busy={busy}
+            onBusy={setBusy}
+            onError={(message) => setErrors(message ? [message] : [])}
+          />
         </div>
         <p className="my-4 text-center text-sm text-muted">or sign up with email</p>
         {errors.length ? (
@@ -225,18 +196,19 @@ function Field({
   placeholder?: string;
   invalid?: boolean;
 }) {
+  const className = `min-h-11 w-full rounded-md border bg-bg px-3 ${invalid ? "border-danger" : "border-border"}`;
+  const shared = {
+    autoComplete,
+    placeholder,
+    "aria-invalid": invalid || undefined,
+    className,
+    value,
+    onChange: (event: { target: { value: string } }) => onChange(event.target.value),
+  };
   return (
     <label className="text-sm">
       <span className="mb-1 block font-medium">{label}</span>
-      <input
-        type={type}
-        autoComplete={autoComplete}
-        placeholder={placeholder}
-        aria-invalid={invalid || undefined}
-        className={`min-h-11 w-full rounded-md border bg-bg px-3 ${invalid ? "border-danger" : "border-border"}`}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      {type === "password" ? <PasswordInput {...shared} /> : <input type={type} {...shared} />}
     </label>
   );
 }

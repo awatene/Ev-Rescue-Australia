@@ -1,12 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
 import { Charging } from "@/components/charging";
+import { PasswordInput } from "@/components/password-input";
 import { Shell } from "@/components/shell";
+import { SocialAuthButtons } from "@/components/social-auth-buttons";
 import { useMarket } from "@/components/market-provider";
 import { continueHref } from "@/components/continue";
 import { rememberSaved } from "@/lib/market/saved";
-import { authClient, signIn, signInWithFacebook, signInWithGoogle } from "@/lib/auth/client";
+import { authClient } from "@/lib/auth/client";
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
@@ -19,7 +20,6 @@ function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [socialError, setSocialError] = useState("");
   const [busy, setBusy] = useState("");
@@ -40,33 +40,6 @@ function LoginPage() {
     goAfter(user.email);
   }, [user, consumeIntent, navigate]);
 
-  function continueWithGoogle() {
-    setSocialError("");
-    setBusy("google");
-    void signInWithGoogle({ callbackURL: "/login" }).catch(() => {
-      setBusy("");
-      setSocialError("Google sign-in did not finish. Try again.");
-    });
-  }
-
-  function continueWithFacebook() {
-    setSocialError("");
-    setBusy("facebook");
-    void signInWithFacebook({ callbackURL: "/login" }).catch(() => {
-      setBusy("");
-      setSocialError("Facebook sign-in did not finish. Try again.");
-    });
-  }
-
-  function continueWith(providerId: "grok-google" | "grok-x") {
-    setSocialError("");
-    setBusy(providerId);
-    void signIn(providerId, { callbackURL: "/login" }).catch(() => {
-      setBusy("");
-      setSocialError("Sign-in did not finish. Allow pop-ups and try again.");
-    });
-  }
-
   return (
     <Shell>
       <main className="mx-auto max-w-md px-4 py-10">
@@ -75,16 +48,7 @@ function LoginPage() {
         <p className="mt-3 text-xs text-muted">Google, Facebook, and X use your real account. Email uses the password you created here.</p>
         {user ? <p className="mt-3 text-sm">You are signed in as {user.email}.</p> : null}
         <div className="mt-4 grid gap-2">
-          <button type="button" className="glow-hover min-h-11 rounded-md border border-border text-sm font-semibold" onClick={continueWithGoogle}>
-            Continue with Google
-          </button>
-          <button type="button" className="glow-hover min-h-11 rounded-md border border-border text-sm font-semibold" onClick={continueWithFacebook}>
-            Continue with Facebook
-          </button>
-          <button type="button" className="glow-hover min-h-11 rounded-md border border-border text-sm font-semibold" onClick={() => continueWith("grok-x")}>
-            Continue with X
-          </button>
-          {busy === "google" || busy === "facebook" || busy.startsWith("grok-") ? <Charging label="Signing in…" /> : null}
+          <SocialAuthButtons callbackURL="/login" busy={busy} onBusy={setBusy} onError={setSocialError} />
           {socialError ? <p className="text-sm text-danger" role="alert">{socialError}</p> : null}
         </div>
         <p className="my-4 text-center text-sm text-muted">or</p>
@@ -143,23 +107,12 @@ function LoginPage() {
           </label>
           <label className="text-sm">
             <span className="mb-1 block font-medium">Password</span>
-            <span className="relative block">
-              <input
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                className="min-h-11 w-full rounded-md border border-border bg-bg px-3 pr-12"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-              <button
-                type="button"
-                className="absolute top-0 right-0 flex min-h-11 min-w-11 items-center justify-center text-muted"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                onClick={() => setShowPassword((open) => !open)}
-              >
-                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              </button>
-            </span>
+            <PasswordInput
+              autoComplete="current-password"
+              className="min-h-11 w-full rounded-md border border-border bg-bg px-3"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
           </label>
           <button type="button" className="text-left text-sm font-semibold text-accent" onClick={() => void navigate({ to: "/forgot" })}>
             Forgot password?
