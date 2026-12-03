@@ -18,7 +18,6 @@ import {
   type AdFlag,
   type User,
 } from "./types";
-import { SEED_CARS, SEED_PARTS, SEED_SERVICES } from "./data";
 
 const DEMO_IDS = new Set([
   "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8",
@@ -35,49 +34,15 @@ function seedState(): MarketState {
   return {
     user: null,
     accounts: [],
-    cars: exampleCars(),
-    parts: exampleParts(),
-    services: exampleServices(),
+    cars: [],
+    parts: [],
+    services: [],
     messages: [],
     flags: [],
     intent: null,
     draft: null,
     pendingPay: null,
   };
-}
-
-function exampleCars(): Car[] {
-  return SEED_CARS.filter((car) => car.id === "c1" || car.id === "ebike-stark-1").map((car) => ({ ...car }));
-}
-
-function exampleParts(): Part[] {
-  return SEED_PARTS.filter((part) => part.id === "p1").map((part) => ({
-    ...part,
-    photos: ["/demo/model3-wheel.jpg"],
-  }));
-}
-
-function exampleServices(): Service[] {
-  return SEED_SERVICES.filter((service) => service.id === "s1").map((service) => ({
-    ...service,
-    photos: ["/demo/model3-charge.jpg"],
-  }));
-}
-
-function withExamples(next: MarketState): MarketState {
-  const cars = [...next.cars];
-  const parts = [...next.parts];
-  const services = [...next.services];
-  for (const car of exampleCars()) {
-    if (!cars.some((item) => item.id === car.id)) cars.push(car);
-  }
-  for (const part of exampleParts()) {
-    if (!parts.some((item) => item.id === part.id)) parts.push(part);
-  }
-  for (const service of exampleServices()) {
-    if (!services.some((item) => item.id === service.id)) services.push(service);
-  }
-  return { ...next, cars, parts, services };
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -308,7 +273,7 @@ export function normalizeState(value: unknown): MarketState {
   const accounts = Array.isArray(raw.accounts)
     ? raw.accounts.map(normalizeUser).filter((user): user is User => user !== null)
     : [];
-  return withExamples({
+  return {
     user: normalizeUser(raw.user),
     accounts,
     cars,
@@ -319,7 +284,7 @@ export function normalizeState(value: unknown): MarketState {
     intent: normalizeIntent(raw.intent),
     draft: normalizeDraft(raw.draft),
     pendingPay: normalizePending(raw.pendingPay),
-  });
+  };
 }
 
 const SERVER_SNAPSHOT = JSON.stringify(seedState());
@@ -619,9 +584,9 @@ export async function refreshSharedListings() {
     const remote = await listListings();
     update((current) => ({
       ...current,
-      cars: withExamples({ ...current, cars: withoutDemos(applyListingDecisions("car", remote.cars, current.cars)), parts: [], services: [] }).cars,
-      parts: withExamples({ ...current, cars: [], parts: withoutDemos(applyListingDecisions("part", remote.parts, current.parts)), services: [] }).parts,
-      services: withExamples({ ...current, cars: [], parts: [], services: withoutDemos(applyListingDecisions("service", remote.services, current.services)) }).services,
+      cars: withoutDemos(applyListingDecisions("car", remote.cars, current.cars)),
+      parts: withoutDemos(applyListingDecisions("part", remote.parts, current.parts)),
+      services: withoutDemos(applyListingDecisions("service", remote.services, current.services)),
     }));
     await Promise.all(approved.map((key) => publishApproved(key)));
     await restorePhotos(remote);

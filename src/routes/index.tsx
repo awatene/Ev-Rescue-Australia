@@ -171,19 +171,10 @@ function HomePage() {
           <p className="mx-auto mt-1 line-clamp-2 max-w-xl shrink-0 text-xs text-fg md:text-sm">
             Buy and sell used electric vehicles, parts and find local EV mechanics.
           </p>
-          <div className="mt-2 flex shrink-0 flex-wrap justify-center gap-2">
-            <button type="button" className="glow-hover min-h-11 rounded-md border border-border bg-black/60 px-3 text-sm font-semibold text-fg" onClick={() => setActive({ kind: "car", id: "c1", message: false, lookup: false, report: false })}>
-              EV example
-            </button>
-            <button type="button" className="glow-hover min-h-11 rounded-md border border-border bg-black/60 px-3 text-sm font-semibold text-fg" onClick={() => setActive({ kind: "part", id: "p1", message: false, lookup: false, report: false })}>
-              Parts example
-            </button>
-            <button type="button" className="glow-hover min-h-11 rounded-md border border-border bg-black/60 px-3 text-sm font-semibold text-fg" onClick={() => setActive({ kind: "service", id: "s1", contact: false })}>
-              Workshop example
-            </button>
-            <button type="button" className="glow-hover min-h-11 rounded-md border border-border bg-black/60 px-3 text-sm font-semibold text-fg" onClick={() => setActive({ kind: "car", id: "ebike-stark-1", message: false, lookup: false, report: false })}>
-              eBike example
-            </button>
+          <div className="mt-2 flex shrink-0 flex-wrap justify-center gap-3">
+            <Link to="/cars" className="glow-hover inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink">
+              Browse EVs
+            </Link>
           </div>
           {notice ? (
             <p className="mt-4 max-w-xl rounded-md border border-accent bg-black/70 px-4 py-3 text-sm text-fg" role="status">
