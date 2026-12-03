@@ -11,5 +11,6 @@ export function continueHref(intent: Intent) {
   if (intent?.kind === "battery") return `/?open=${intent.target}:${intent.id}&panel=battery`;
   if (intent?.kind === "report") return `/?open=${intent.target}:${intent.id}&panel=report`;
   if (intent?.kind === "flag") return `/?open=${intent.target}:${intent.id}&panel=flag`;
+  if (intent?.kind === "save") return `/?open=${intent.target}:${intent.id}`;
   return "/";
 }

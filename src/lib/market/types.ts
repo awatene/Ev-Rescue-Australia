@@ -125,6 +125,7 @@ export type Intent =
   | { kind: "battery"; target: "car" | "part"; id: string }
   | { kind: "report"; target: "car" | "part"; id: string }
   | { kind: "flag"; target: "car" | "part" | "service"; id: string }
+  | { kind: "save"; target: "car" | "part" | "service"; id: string }
   | null;
 
 export type Draft = {

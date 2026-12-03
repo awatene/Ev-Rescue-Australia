@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { money, kmLabel, DEMO_EMAIL, DEMO_PHONE, isPublicAd, plateClass, plateFont, plateName } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
+import { isSaved, toggleSaved } from "@/lib/market/saved";
 import { useMarket } from "@/components/market-provider";
 import type { Car, Part, Service } from "@/lib/market/types";
 import { Charging } from "@/components/charging";
@@ -57,26 +58,24 @@ export function DialogFrame({
   );
 }
 
-const SAVED_KEY = "evrescue_saved_ads";
-
-function savedKeys() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || "[]");
-    return Array.isArray(raw) ? raw.filter((item) => typeof item === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
 function useSaved(key: string) {
+  const { user, setIntent } = useMarket();
+  const navigate = useNavigate();
+  const email = user?.email ?? "";
   const [saved, setSaved] = useState(false);
   useEffect(() => {
-    setSaved(savedKeys().includes(key));
-  }, [key]);
+    setSaved(email ? isSaved(email, key) : false);
+  }, [email, key]);
   function toggle() {
-    const next = savedKeys().includes(key) ? savedKeys().filter((item) => item !== key) : [...savedKeys(), key];
-    localStorage.setItem(SAVED_KEY, JSON.stringify(next));
-    setSaved(next.includes(key));
+    if (!email) {
+      const [target, id] = key.split(":");
+      if ((target === "car" || target === "part" || target === "service") && id) {
+        setIntent({ kind: "save", target, id });
+      }
+      void navigate({ to: "/login" });
+      return;
+    }
+    setSaved(toggleSaved(email, key));
   }
   return [saved, toggle] as const;
 }

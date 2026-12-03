@@ -206,6 +206,10 @@ function normalizeIntent(value: unknown): Intent {
     const target = raw.target === "part" ? "part" : raw.target === "service" ? "service" : "car";
     return { kind: "flag", target, id: str(raw.id) };
   }
+  if (raw.kind === "save" && str(raw.id)) {
+    const target = raw.target === "part" ? "part" : raw.target === "service" ? "service" : "car";
+    return { kind: "save", target, id: str(raw.id) };
+  }
   if ((raw.kind === "battery" || raw.kind === "report") && str(raw.id)) {
     const target = raw.target === "part" ? "part" : "car";
     return { kind: raw.kind, target, id: str(raw.id) };

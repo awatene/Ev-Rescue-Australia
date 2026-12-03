@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { PasswordInput } from "@/components/password-input";
 import { Shell } from "@/components/shell";
 import { useMarket } from "@/components/market-provider";
 import { checkTemporaryPassword, needsTemporaryPassword, replaceTemporaryPassword } from "@/lib/auth/temp-password";
-import { SITE_EMAIL } from "@/lib/market/data";
+import { SITE_EMAIL, isEbikeCar, money } from "@/lib/market/data";
+import { savedKeysFor, toggleSaved } from "@/lib/market/saved";
 import { adsCheckedToday } from "@/lib/market/review-day";
+import type { Car, Part, Service } from "@/lib/market/types";
 
 export const Route = createFileRoute("/profile")({
   validateSearch: (search: Record<string, unknown>): { help?: "sent" } => {
@@ -28,6 +29,7 @@ function ProfilePage() {
   const [checkedToday, setCheckedToday] = useState(true);
   const [businessName, setBusinessName] = useState("");
   const [abn, setAbn] = useState("");
+  const [savedIds, setSavedIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (!user) return;
@@ -47,6 +49,11 @@ function ProfilePage() {
   useEffect(() => {
     setCheckedToday(adsCheckedToday());
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    setSavedIds(savedKeysFor(user.email));
+  }, [user]);
 
   if (!user) {
     return (
@@ -121,6 +128,9 @@ function ProfilePage() {
           <Link to="/my-ads" className="glow-hover inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm font-semibold">
             My ads
           </Link>
+          <a href="#saved" className="glow-hover inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm font-semibold">
+            Saved items ({savedIds.length})
+          </a>
           {isAdmin ? (
             <Link to="/admin" className="glow-hover inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm font-semibold">
               Check ads{waiting > 0 ? ` (${waiting})` : ""}
@@ -142,6 +152,16 @@ function ProfilePage() {
           </button>
         </div>
         <ChangePassword email={user.email} />
+        <SavedItems
+          ids={savedIds}
+          cars={cars}
+          parts={parts}
+          services={services}
+          onUnsave={(key) => {
+            toggleSaved(user.email, key);
+            setSavedIds(savedKeysFor(user.email));
+          }}
+        />
         {editing ? (
           <section className="mt-6 w-full rounded-md border border-border bg-surface p-4">
             {user.photo ? (
@@ -279,6 +299,81 @@ function ProfilePage() {
   );
 }
 
+function SavedItems({
+  ids,
+  cars,
+  parts,
+  services,
+  onUnsave,
+}: {
+  ids: string[];
+  cars: Car[];
+  parts: Part[];
+  services: Service[];
+  onUnsave: (key: string) => void;
+}) {
+  return (
+    <section id="saved" className="mt-8 w-full text-left">
+      <h2 className="text-lg font-bold">Saved items</h2>
+      <p className="mt-1 text-sm text-muted">Ads you pressed Save on, while signed in on this device.</p>
+      {ids.length === 0 ? <p className="mt-3 text-sm text-muted">You have not saved an ad yet. Open an ad and press Save.</p> : null}
+      <ul className="mt-3 grid gap-3">
+        {ids.map((key) => {
+          const [kind, id] = key.split(":");
+          const car = kind === "car" ? cars.find((item) => item.id === id) : undefined;
+          const part = kind === "part" ? parts.find((item) => item.id === id) : undefined;
+          const service = kind === "service" ? services.find((item) => item.id === id) : undefined;
+          const gone = !car && !part && !service;
+          const title = car
+            ? `${car.year} ${car.make} ${car.model}`
+            : part
+              ? part.title
+              : service
+                ? service.name
+                : "This ad is no longer listed";
+          const detail = car
+            ? `${car.city}, ${car.state}`
+            : part
+              ? `${part.city}, ${part.state}`
+              : service
+                ? `${service.city}, ${service.state}`
+                : "";
+          const price = car ? money(car.price) : part ? money(part.price) : "";
+          const photo = car?.photos[0] || part?.photos[0] || service?.photos[0] || "";
+          const href = car
+            ? isEbikeCar(car)
+              ? { to: "/ebikes" as const, search: { open: `car:${car.id}` } }
+              : { to: "/cars" as const, search: { open: `car:${car.id}` } }
+            : part
+              ? { to: "/parts" as const, search: { open: `part:${part.id}` } }
+              : service
+                ? { to: "/workshops" as const, search: { open: `service:${service.id}` } }
+                : null;
+          return (
+            <li key={key} className="flex items-center gap-3 rounded-md border border-border bg-surface p-3">
+              {href ? (
+                <Link to={href.to} search={href.search} className="flex min-w-0 flex-1 items-center gap-3">
+                  {photo ? <img src={photo} alt="" className="h-14 w-14 shrink-0 rounded-md object-cover" /> : <span className="h-14 w-14 shrink-0 rounded-md bg-bg" />}
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{title}</span>
+                    <span className="block truncate text-sm text-muted">{detail}</span>
+                    {price ? <span className="block text-sm font-semibold text-accent">{price}</span> : null}
+                  </span>
+                </Link>
+              ) : (
+                <p className="min-w-0 flex-1 text-sm text-muted">{title}</p>
+              )}
+              <button type="button" className="glow-hover min-h-11 shrink-0 rounded-md border border-border px-3 text-sm font-semibold" onClick={() => onUnsave(key)}>
+                {gone ? "Remove" : "Unsave"}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function formatAbn(value: string) {
   const digits = value.replace(/\D/g, "");
   if (digits.length !== 11) return digits;
@@ -347,7 +442,8 @@ function ChangePassword({ email }: { email: string }) {
         >
           <label className="text-sm">
             <span className="mb-1 block font-medium">Temporary password</span>
-            <PasswordInput
+            <input
+              type="password"
               autoComplete="current-password"
               className="min-h-11 w-full rounded-md border border-border bg-bg px-3"
               value={current}
@@ -385,7 +481,8 @@ function ChangePassword({ email }: { email: string }) {
         >
           <label className="text-sm">
             <span className="mb-1 block font-medium">New password</span>
-            <PasswordInput
+            <input
+              type="password"
               autoComplete="new-password"
               className={`min-h-11 w-full rounded-md border bg-bg px-3 ${next.length > 0 && !ready ? "border-danger" : "border-border"}`}
               value={next}
@@ -404,7 +501,8 @@ function ChangePassword({ email }: { email: string }) {
           </ul>
           <label className="text-sm">
             <span className="mb-1 block font-medium">Confirm password</span>
-            <PasswordInput
+            <input
+              type="password"
               autoComplete="new-password"
               className={`min-h-11 w-full rounded-md border bg-bg px-3 ${confirm.length > 0 && confirm !== next ? "border-danger" : "border-border"}`}
               value={confirm}
