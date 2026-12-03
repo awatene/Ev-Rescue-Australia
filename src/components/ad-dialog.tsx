@@ -7,16 +7,17 @@ import { useMarket } from "@/components/market-provider";
 import type { Car, Part, Service } from "@/lib/market/types";
 import { Charging } from "@/components/charging";
 import { CarArt } from "@/components/car-art";
-import { FitPhoto } from "@/components/fit-photo";
 import { WriteOffTag } from "@/components/write-off-tag";
 
 export function DialogFrame({
   title,
   onClose,
+  media,
   children,
 }: {
   title: string;
   onClose: () => void;
+  media: ReactNode;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -33,32 +34,77 @@ export function DialogFrame({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="presentation">
-      <button type="button" className="absolute inset-0 bg-black/70" aria-label="Close" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-md border border-border bg-surface p-4 sm:max-w-lg sm:rounded-md sm:p-6"
-      >
-        <button
-          type="button"
-          className="glow-hover mb-3 min-h-11 rounded-md border border-border px-4 text-sm font-semibold"
-          onClick={onClose}
-        >
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-surface [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="presentation">
+      <div className="sticky top-0 z-20 flex items-center justify-between bg-black px-2 py-2">
+        <button type="button" className="min-h-11 rounded-md px-4 text-sm font-semibold text-white" onClick={onClose}>
           Back
         </button>
         <button
           type="button"
-          className="absolute right-3 top-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-white"
           onClick={onClose}
           aria-label="Close"
         >
           ×
         </button>
-        {children}
+      </div>
+      <div role="dialog" aria-modal="true" aria-label={title} className="w-full">
+        {media}
+        <div className="mx-auto w-full max-w-3xl px-4 py-4">{children}</div>
       </div>
     </div>
+  );
+}
+
+const SAVED_KEY = "evrescue_saved_ads";
+
+function savedKeys() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || "[]");
+    return Array.isArray(raw) ? raw.filter((item) => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function useSaved(key: string) {
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    setSaved(savedKeys().includes(key));
+  }, [key]);
+  function toggle() {
+    const next = savedKeys().includes(key) ? savedKeys().filter((item) => item !== key) : [...savedKeys(), key];
+    localStorage.setItem(SAVED_KEY, JSON.stringify(next));
+    setSaved(next.includes(key));
+  }
+  return [saved, toggle] as const;
+}
+
+function adLink(kind: string, id: string) {
+  const url = new URL(window.location.href);
+  url.searchParams.set("open", `${kind}:${id}`);
+  url.searchParams.delete("panel");
+  return url.toString();
+}
+
+function SellerCard({ name, detail }: { name: string; detail: string }) {
+  const letters = name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+  return (
+    <section className="mt-5 border-t border-border pt-4">
+      <h3 className="text-sm font-semibold">Seller</h3>
+      <div className="mt-3 flex items-center gap-3">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky-200 text-sm font-bold text-sky-950">{letters || "S"}</span>
+        <div>
+          <p className="font-semibold">{name}</p>
+          <p className="text-sm text-muted">{detail}</p>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -124,10 +170,10 @@ function BatteryResult({ found, make, model, year }: { found: BatteryLookup; mak
   );
 }
 
-function AdPhotos({ photos, make }: { photos: string[]; make: string }) {
+function AdPhotos({ photos, make, stage = false }: { photos: string[]; make: string; stage?: boolean }) {
   const [index, setIndex] = useState(0);
   const [large, setLarge] = useState(false);
-  const startX = useRef<number | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   const total = photos.length;
 
@@ -136,36 +182,41 @@ function AdPhotos({ photos, make }: { photos: string[]; make: string }) {
     setIndex((next + total) % total);
   }
 
-  function gesture(onNext: () => void) {
+  function gesture(onTap: () => void) {
     return {
-      onPointerDown: (event: { clientX: number }) => {
-        startX.current = event.clientX;
+      onPointerDown: (event: { clientX: number; clientY: number }) => {
+        start.current = { x: event.clientX, y: event.clientY };
       },
-      onPointerUp: (event: { clientX: number }) => {
-        if (startX.current == null) return;
-        const delta = event.clientX - startX.current;
-        startX.current = null;
-        if (delta <= -30) {
-          swiped.current = true;
-          show(index + 1);
-        } else if (delta >= 30) {
-          swiped.current = true;
-          show(index - 1);
-        }
+      onPointerUp: (event: { clientX: number; clientY: number }) => {
+        if (!start.current) return;
+        const dx = event.clientX - start.current.x;
+        const dy = event.clientY - start.current.y;
+        start.current = null;
+        if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+        swiped.current = true;
+        show(index + (dx < 0 ? 1 : -1));
       },
       onClick: () => {
         if (swiped.current) {
           swiped.current = false;
           return;
         }
-        onNext();
+        onTap();
       },
     };
   }
 
+  const photo = photos[index];
+  const counter =
+    total > 1 ? (
+      <span className="pointer-events-none absolute right-3 bottom-3 rounded bg-black/70 px-2 py-1 text-xs text-white">
+        {index + 1} / {total}
+      </span>
+    ) : null;
+
   if (!total) {
     return (
-      <div className="mb-4">
+      <div className="bg-black p-6">
         <CarArt make={make} frame={0} />
       </div>
     );
@@ -173,49 +224,124 @@ function AdPhotos({ photos, make }: { photos: string[]; make: string }) {
 
   return (
     <>
-      <div className="relative mb-4 overflow-hidden rounded-md bg-black" {...gesture(() => show(index + 1))}>
-        <FitPhoto key={photos[index]} src={photos[index]} />
-        {total > 1 ? (
-          <span className="pointer-events-none absolute right-2 bottom-2 rounded bg-black/70 px-2 py-1 text-xs text-white">
-            {index + 1} / {total}
-          </span>
-        ) : null}
-        <button
-          type="button"
-          className="absolute top-2 right-2 min-h-11 rounded bg-black/70 px-3 text-xs font-semibold text-white"
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.stopPropagation();
-            setLarge(true);
-          }}
-        >
-          Enlarge
-        </button>
+      <div className="relative bg-black touch-pan-y" {...gesture(() => setLarge(true))}>
+        <img src={photo} alt="" className="mx-auto max-h-[70vh] w-full object-contain" />
+        {counter}
       </div>
-      {total > 1 ? (
-        <div className="mb-4 grid grid-cols-4 gap-2">
-          {photos.map((src, photoIndex) => (
-            <button key={photoIndex} type="button" onClick={() => setIndex(photoIndex)} aria-label={`Photo ${photoIndex + 1}`}>
-              <img src={src} alt="" className={`aspect-square w-full rounded-md bg-black object-contain ${photoIndex === index ? "ring-2 ring-accent" : ""}`} />
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {large ? (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black">
+      {large && stage ? (
+        <div className="fixed inset-0 z-[60] bg-black">
           <button type="button" className="absolute top-4 right-4 z-10 min-h-11 min-w-11 rounded-md bg-surface text-fg" onClick={() => setLarge(false)} aria-label="Close enlarged photo">
             <X className="mx-auto h-5 w-5" />
           </button>
-          <div className="relative flex h-[100dvh] w-full items-center justify-center" {...gesture(() => show(index + 1))}>
-            <img src={photos[index]} alt="" className="h-[100dvh] w-full object-contain" />
-            {total > 1 ? (
-              <span className="pointer-events-none absolute right-3 bottom-3 rounded bg-black/70 px-2 py-1 text-xs text-white">
-                {index + 1} / {total}
-              </span>
-            ) : null}
+          <div className="flex h-[100dvh] w-full items-center justify-center touch-pan-y" {...gesture(() => show(index + 1))}>
+            <img src={photo} alt="" className="max-h-[100dvh] w-full object-contain" />
+            {counter}
           </div>
         </div>
       ) : null}
+    </>
+  );
+}
+
+function BuyerPanel({
+  kind,
+  id,
+  title,
+  price,
+  meta,
+  description,
+  extras,
+  sellerName,
+  sellerDetail,
+  messageId,
+  text,
+  onText,
+  sent,
+  sentNote,
+  onSend,
+  onSeeReply,
+  children,
+}: {
+  kind: string;
+  id: string;
+  title: string;
+  price: string;
+  meta: string;
+  description: string;
+  extras?: ReactNode;
+  sellerName: string;
+  sellerDetail: string;
+  messageId: string;
+  text: string;
+  onText: (value: string) => void;
+  sent: boolean;
+  sentNote: string;
+  onSend: (body: string) => void;
+  onSeeReply: () => void;
+  children?: ReactNode;
+}) {
+  const [saved, toggleSaved] = useSaved(`${kind}:${id}`);
+  const [shareNote, setShareNote] = useState("");
+
+  async function share() {
+    const url = adLink(kind, id);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareNote("Link copied.");
+    } catch {
+      setShareNote(url);
+    }
+  }
+
+  return (
+    <>
+      <p className="text-3xl font-bold">{price}</p>
+      <h2 className="mt-1 text-xl font-semibold">{title}</h2>
+      <p className="mt-1 text-sm text-muted">{meta}</p>
+      {extras}
+      <div className="mt-3 flex gap-2">
+        <button type="button" className="glow-hover h-8 rounded-md border border-border px-3 text-xs font-semibold" onClick={toggleSaved}>
+          {saved ? "Saved" : "Save"}
+        </button>
+        <button type="button" className="glow-hover h-8 rounded-md border border-border px-3 text-xs font-semibold" onClick={() => void share()}>
+          Share
+        </button>
+      </div>
+      {shareNote ? <p className="mt-2 text-sm text-muted">{shareNote}</p> : null}
+      <form
+        className="mt-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (sent) {
+            onSeeReply();
+            return;
+          }
+          onSend(text);
+        }}
+      >
+        <label className="mb-1 block text-sm font-medium" htmlFor={messageId}>
+          Your message
+        </label>
+        <MessageLine id={messageId} value={text} onChange={onText} />
+        <button type="submit" className="glow-hover mt-2 min-h-11 w-full rounded-md bg-accent text-sm font-semibold text-accent-ink">
+          {sent ? "See reply" : "Send message"}
+        </button>
+        {sent ? (
+          <p className="mt-3 rounded-md border border-accent bg-bg p-3 text-sm" role="status">
+            {sentNote}
+          </p>
+        ) : null}
+      </form>
+      <section className="mt-5 border-t border-border pt-4">
+        <h3 className="text-sm font-semibold">Description</h3>
+        <p className="mt-2 text-sm">{description || "No description added."}</p>
+      </section>
+      <SellerCard name={sellerName} detail={sellerDetail} />
+      {children}
     </>
   );
 }
@@ -322,67 +448,45 @@ export function CarDialog({
   }, [startLookup]);
 
   return (
-    <DialogFrame title={`${car.year} ${car.make} ${car.model}`} onClose={onClose}>
-      <AdPhotos key={car.id} photos={car.photos} make={car.make} />
+    <DialogFrame title={`${car.year} ${car.make} ${car.model}`} onClose={onClose} media={<AdPhotos key={car.id} photos={car.photos} make={car.make} stage />}>
       {reviewActions}
-      {car.writeoff ? <WriteOffTag className="mb-3" /> : null}
-      <h2 className="pr-10 text-2xl font-bold">
-        {car.year} {car.make} {car.model}
-      </h2>
-      <p className="mt-1 text-sm text-muted">
-        {car.ebike || car.id.startsWith("ebike-")
-          ? `${new Intl.NumberFormat("en-AU").format(car.km)} hours`
-          : kmLabel(car.km)} · {car.seller} · {car.city}, {car.state}
-      </p>
-      {car.registration ? (
-        <p className={`rego-plate rego-ad mt-3 ${plateClass(car.state)}`}>
-          <span style={{ fontSize: plateFont(car.registration) }}>{car.registration}</span>
-          {plateName(car.state) ? <span className="rego-legend">{plateName(car.state)}</span> : null}
-        </p>
-      ) : null}
-      <p className="mt-2 text-xl font-bold text-accent">{money(car.price)}</p>
-      {sellerDetails.length ? (
-        <div className="mt-4 rounded-md bg-bg p-3 text-sm">
-          {sellerDetails.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
-      ) : null}
-      {batteryBusy ? (
-        <Charging className="mt-3" label="Looking up battery…" />
-      ) : (
-        <button type="button" className="lookup-plate glow-hover mt-3 min-h-11 px-3 text-sm" onClick={() => void lookupBattery()}>
-          Look up battery type
-        </button>
-      )}
-      {batteryError ? <p className="mt-2 text-sm text-danger">{batteryError}</p> : null}
-      {batteryResult ? <BatteryResult found={batteryResult} make={car.make} model={car.model} year={String(car.year)} /> : null}
-      {car.note ? <p className="mt-3 text-sm text-muted">{car.note}</p> : null}
-      {car.writeoff ? (
-        <>
-          <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={openReport}>
-            Look up accident report
-          </button>
-          {reportNote ? <p className="mt-2 text-sm text-muted">{reportNote}</p> : null}
-        </>
-      ) : null}
-      <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={() => setShowParts((open) => !open)}>
-        Parts for this car
-      </button>
-      {showParts ? <NearbyParts parts={parts} car={car} onOpen={onOpenPart} /> : null}
-      <form
-        className="mt-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (sentMessage) {
-            void navigate({ to: "/inbox", search: thread ? { open: thread.id } : {} });
-            return;
-          }
+      <BuyerPanel
+        kind="car"
+        id={car.id}
+        title={`${car.year} ${car.make} ${car.model}`}
+        price={money(car.price)}
+        meta={`${
+          car.ebike || car.id.startsWith("ebike-") ? `${new Intl.NumberFormat("en-AU").format(car.km)} hours` : kmLabel(car.km)
+        } · ${car.city}, ${car.state}`}
+        description={car.note}
+        extras={
+          <>
+            {car.writeoff ? <WriteOffTag className="mt-3" /> : null}
+            {car.registration ? (
+              <p className={`rego-plate rego-ad mt-3 ${plateClass(car.state)}`}>
+                <span style={{ fontSize: plateFont(car.registration) }}>{car.registration}</span>
+                {plateName(car.state) ? <span className="rego-legend">{plateName(car.state)}</span> : null}
+              </p>
+            ) : null}
+          </>
+        }
+        sellerName={car.contactName || (car.seller === "Dealer" ? "Dealer" : "Private seller")}
+        sellerDetail={`${car.seller} · ${car.city}, ${car.state}`}
+        messageId="seller-message"
+        text={text}
+        onText={setText}
+        sent={sentMessage}
+        sentNote={
+          car.ownerEmail || car.contactEmail
+            ? "Sent. The seller will see it in Inbox when they sign in with the email on this ad. Nothing was emailed."
+            : "This demo ad has no seller account, so it was not added to an inbox."
+        }
+        onSend={(body) => {
           if (!user) {
             onMessage();
             return;
           }
-          if (!text.trim()) return;
+          if (!body.trim()) return;
           const sellerEmail = car.ownerEmail || car.contactEmail || "";
           if (sellerEmail) {
             addMessage({
@@ -393,36 +497,48 @@ export function CarDialog({
               sellerEmail,
               buyerEmail: user.email,
               buyerName: user.name,
-              text: text.trim(),
+              text: body.trim(),
               createdAt: Date.now(),
               read: false,
             });
           }
+          setText(body);
           setSent(true);
         }}
+        onSeeReply={() => {
+          void navigate({ to: "/inbox", search: thread ? { open: thread.id } : {} });
+        }}
       >
-        <label className="mb-1 block text-sm font-medium" htmlFor="seller-message">
-          Your message
-        </label>
-        <MessageLine id="seller-message" value={text} onChange={setText} />
-        <button
-          type={sentMessage ? "button" : "submit"}
-          className="glow-hover mt-2 min-h-11 w-full rounded-md bg-accent text-sm font-semibold text-accent-ink"
-          onClick={() => {
-            if (sentMessage) void navigate({ to: "/inbox", search: thread ? { open: thread.id } : {} });
-          }}
-        >
-          {sentMessage ? "See reply" : "Send message"}
-        </button>
-        {sent ? (
-          <p className="mt-3 rounded-md border border-accent bg-bg p-3 text-sm" role="status">
-            {car.ownerEmail || car.contactEmail
-              ? "Sent. The seller will see it in Inbox when they sign in with the email on this ad. Nothing was emailed."
-              : "This demo ad has no seller account, so it was not added to an inbox."}
-          </p>
+        {sellerDetails.length ? (
+          <div className="mt-4 rounded-md bg-bg p-3 text-sm">
+            {sellerDetails.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
         ) : null}
-      </form>
-      <ReportAd kind="car" id={car.id} title={`${car.year} ${car.make} ${car.model}`} startOpen={startFlag} />
+        {batteryBusy ? (
+          <Charging className="mt-3" label="Looking up battery…" />
+        ) : (
+          <button type="button" className="lookup-plate glow-hover mt-3 min-h-11 px-3 text-sm" onClick={() => void lookupBattery()}>
+            Look up battery type
+          </button>
+        )}
+        {batteryError ? <p className="mt-2 text-sm text-danger">{batteryError}</p> : null}
+        {batteryResult ? <BatteryResult found={batteryResult} make={car.make} model={car.model} year={String(car.year)} /> : null}
+        {car.writeoff ? (
+          <>
+            <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={openReport}>
+              Look up accident report
+            </button>
+            {reportNote ? <p className="mt-2 text-sm text-muted">{reportNote}</p> : null}
+          </>
+        ) : null}
+        <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={() => setShowParts((open) => !open)}>
+          Parts for this car
+        </button>
+        {showParts ? <NearbyParts parts={parts} car={car} onOpen={onOpenPart} /> : null}
+        <ReportAd kind="car" id={car.id} title={`${car.year} ${car.make} ${car.model}`} startOpen={startFlag} />
+      </BuyerPanel>
     </DialogFrame>
   );
 }
@@ -498,37 +614,32 @@ export function PartDialog({
   }, [startLookup]);
 
   return (
-    <DialogFrame title={part.title} onClose={onClose}>
-      <AdPhotos key={part.id} photos={part.photos} make={part.make} />
+    <DialogFrame title={part.title} onClose={onClose} media={<AdPhotos key={part.id} photos={part.photos} make={part.make} stage />}>
       {reviewActions}
-      <h2 className="pr-10 text-2xl font-bold">{part.title}</h2>
-      <p className="mt-2 text-xl font-bold text-accent">{money(part.price)}</p>
-      <p className="mt-1 text-sm text-muted">
-        {part.city}, {part.state} · Fits {part.make} {part.model} {part.year}
-      </p>
-      {part.description ? <p className="mt-3 text-sm">{part.description}</p> : null}
-      {batteryBusy ? (
-        <Charging className="mt-4" label="Looking up battery…" />
-      ) : (
-        <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-3 text-sm" onClick={() => void lookupBattery()}>
-          Look up battery type
-        </button>
-      )}
-      {batteryError ? <p className="mt-2 text-sm text-danger">{batteryError}</p> : null}
-      {batteryResult ? <BatteryResult found={batteryResult} make={part.make} model={part.model} year={String(part.year)} /> : null}
-      <form
-        className="mt-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (sentMessage) {
-            void navigate({ to: "/inbox", search: thread ? { open: thread.id } : {} });
-            return;
-          }
+      <BuyerPanel
+        kind="part"
+        id={part.id}
+        title={part.title}
+        price={money(part.price)}
+        meta={`${part.city}, ${part.state} · Fits ${part.make} ${part.model} ${part.year}`}
+        description={part.description}
+        sellerName={part.contactName || "Seller"}
+        sellerDetail={`${part.city}, ${part.state}`}
+        messageId="part-message"
+        text={text}
+        onText={setText}
+        sent={sentMessage}
+        sentNote={
+          part.ownerEmail || part.contactEmail
+            ? "Sent. The seller will see it in Inbox when they sign in with the email on this ad. Nothing was emailed."
+            : "This demo ad has no seller account, so it was not added to an inbox."
+        }
+        onSend={(body) => {
           if (!user) {
             onMessage();
             return;
           }
-          if (!text.trim()) return;
+          if (!body.trim()) return;
           const sellerEmail = part.ownerEmail || part.contactEmail || "";
           if (sellerEmail) {
             addMessage({
@@ -539,36 +650,29 @@ export function PartDialog({
               sellerEmail,
               buyerEmail: user.email,
               buyerName: user.name,
-              text: text.trim(),
+              text: body.trim(),
               createdAt: Date.now(),
               read: false,
             });
           }
+          setText(body);
           setSent(true);
         }}
+        onSeeReply={() => {
+          void navigate({ to: "/inbox", search: thread ? { open: thread.id } : {} });
+        }}
       >
-        <label className="mb-1 block text-sm font-medium" htmlFor="part-message">
-          Your message
-        </label>
-        <MessageLine id="part-message" value={text} onChange={setText} />
-        <button
-          type={sentMessage ? "button" : "submit"}
-          className="glow-hover mt-2 min-h-11 w-full rounded-md bg-accent text-sm font-semibold text-accent-ink"
-          onClick={() => {
-            if (sentMessage) void navigate({ to: "/inbox", search: thread ? { open: thread.id } : {} });
-          }}
-        >
-          {sentMessage ? "See reply" : "Send message"}
-        </button>
-        {sent ? (
-          <p className="mt-3 rounded-md border border-accent bg-bg p-3 text-sm" role="status">
-            {part.ownerEmail || part.contactEmail
-              ? "Sent. The seller will see it in Inbox when they sign in with the email on this ad. Nothing was emailed."
-              : "This demo ad has no seller account, so it was not added to an inbox."}
-          </p>
-        ) : null}
-      </form>
-      <ReportAd kind="part" id={part.id} title={part.title} startOpen={startFlag} />
+        {batteryBusy ? (
+          <Charging className="mt-4" label="Looking up battery…" />
+        ) : (
+          <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-3 text-sm" onClick={() => void lookupBattery()}>
+            Look up battery type
+          </button>
+        )}
+        {batteryError ? <p className="mt-2 text-sm text-danger">{batteryError}</p> : null}
+        {batteryResult ? <BatteryResult found={batteryResult} make={part.make} model={part.model} year={String(part.year)} /> : null}
+        <ReportAd kind="part" id={part.id} title={part.title} startOpen={startFlag} />
+      </BuyerPanel>
     </DialogFrame>
   );
 }
@@ -589,34 +693,54 @@ export function ServiceDialog({
   reviewActions?: ReactNode;
 }) {
   const [open, setOpen] = useState(showContact);
+  const [saved, toggleSaved] = useSaved(`service:${service.id}`);
+  const [shareNote, setShareNote] = useState("");
   useEffect(() => setOpen(showContact), [service.id, showContact]);
   const phone = service.phone && service.phone !== DEMO_PHONE ? service.phone : "";
   const email = service.email && service.email !== DEMO_EMAIL ? service.email : "";
   const tel = phone.replace(/[^\d+]/g, "");
 
+  async function share() {
+    const url = adLink("service", service.id);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: service.name, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareNote("Link copied.");
+    } catch {
+      setShareNote(url);
+    }
+  }
+
   return (
-    <DialogFrame title={service.name} onClose={onClose}>
-      <AdPhotos key={service.id} photos={service.photos} make="Other" />
+    <DialogFrame title={service.name} onClose={onClose} media={<AdPhotos key={service.id} photos={service.photos} make="Other" stage />}>
       {reviewActions}
-      <h2 className="pr-10 text-2xl font-bold">{service.name}</h2>
+      <h2 className="text-xl font-semibold">{service.name}</h2>
       <p className="mt-1 text-sm text-muted">
         {service.city}, {service.state} · {service.serviceType}
       </p>
-      {service.note ? <p className="mt-3 text-sm">{service.note}</p> : null}
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 grid gap-2">
         <button
           type="button"
-          className="contact-glow glow-hover min-h-11 rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink"
+          className="contact-glow glow-hover min-h-11 rounded-md bg-accent text-sm font-semibold text-accent-ink"
           onClick={() => {
             if (onContact()) setOpen(true);
           }}
         >
           Contact
         </button>
-        <button type="button" className="min-h-11 rounded-md border border-border px-4 text-sm" onClick={onClose}>
-          Close
-        </button>
+        <div className="mt-3 flex gap-2">
+          <button type="button" className="glow-hover h-8 rounded-md border border-border px-3 text-xs font-semibold" onClick={toggleSaved}>
+            {saved ? "Saved" : "Save"}
+          </button>
+          <button type="button" className="glow-hover h-8 rounded-md border border-border px-3 text-xs font-semibold" onClick={() => void share()}>
+            Share
+          </button>
+        </div>
       </div>
+      {shareNote ? <p className="mt-2 text-sm text-muted">{shareNote}</p> : null}
       {open ? (
         <div className="mt-4 rounded-md bg-bg p-4 text-sm" role="status">
           <p className="font-semibold">Contact details</p>
@@ -638,9 +762,13 @@ export function ServiceDialog({
               </a>
             </p>
           ) : null}
-          <p className="mt-2 text-muted">Demo contact details. On a live site these would belong to the workshop.</p>
         </div>
       ) : null}
+      <section className="mt-5 border-t border-border pt-4">
+        <h3 className="text-sm font-semibold">Description</h3>
+        <p className="mt-2 text-sm">{service.note || "No description added."}</p>
+      </section>
+      <SellerCard name={service.name} detail={`${service.serviceType} · ${service.city}, ${service.state}`} />
       <ReportAd kind="service" id={service.id} title={service.name} startOpen={startFlag} />
     </DialogFrame>
   );

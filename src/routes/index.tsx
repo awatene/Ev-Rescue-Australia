@@ -6,7 +6,7 @@ import { Logo } from "@/components/logo";
 import { useMarket } from "@/components/market-provider";
 import { CarArt } from "@/components/car-art";
 import { FitPhoto } from "@/components/fit-photo";
-import { CarDialog } from "@/components/ad-dialog";
+import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
 import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, money } from "@/lib/market/data";
@@ -155,6 +155,8 @@ function HomePage() {
   }
 
   const openCar = active?.kind === "car" ? cars.find((car) => car.id === active.id && canViewAd(car, user?.email)) : undefined;
+  const openPart = active?.kind === "part" ? parts.find((part) => part.id === active.id && canViewAd(part, user?.email)) : undefined;
+  const openService = active?.kind === "service" ? services.find((service) => service.id === active.id && canViewAd(service, user?.email)) : undefined;
 
   return (
     <Shell>
@@ -169,10 +171,19 @@ function HomePage() {
           <p className="mx-auto mt-1 line-clamp-2 max-w-xl shrink-0 text-xs text-fg md:text-sm">
             Buy and sell used electric vehicles, parts and find local EV mechanics.
           </p>
-          <div className="mt-2 flex shrink-0 flex-wrap justify-center gap-3">
-            <Link to="/cars" className="glow-hover inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink">
-              Browse EVs
-            </Link>
+          <div className="mt-2 flex shrink-0 flex-wrap justify-center gap-2">
+            <button type="button" className="glow-hover min-h-11 rounded-md border border-border bg-black/60 px-3 text-sm font-semibold text-fg" onClick={() => setActive({ kind: "car", id: "c1", message: false, lookup: false, report: false })}>
+              EV example
+            </button>
+            <button type="button" className="glow-hover min-h-11 rounded-md border border-border bg-black/60 px-3 text-sm font-semibold text-fg" onClick={() => setActive({ kind: "part", id: "p1", message: false, lookup: false, report: false })}>
+              Parts example
+            </button>
+            <button type="button" className="glow-hover min-h-11 rounded-md border border-border bg-black/60 px-3 text-sm font-semibold text-fg" onClick={() => setActive({ kind: "service", id: "s1", contact: false })}>
+              Workshop example
+            </button>
+            <button type="button" className="glow-hover min-h-11 rounded-md border border-border bg-black/60 px-3 text-sm font-semibold text-fg" onClick={() => setActive({ kind: "car", id: "ebike-stark-1", message: false, lookup: false, report: false })}>
+              eBike example
+            </button>
           </div>
           {notice ? (
             <p className="mt-4 max-w-xl rounded-md border border-accent bg-black/70 px-4 py-3 text-sm text-fg" role="status">
@@ -209,10 +220,9 @@ function HomePage() {
                   type="button"
                   className="w-64 shrink-0 overflow-hidden rounded-md border border-border bg-surface text-left"
                   onClick={() => {
-                    if (entry.kind === "car") setActive({ kind: "car", id: entry.item.id, message: false, lookup: false, report: false });
-                    if (entry.kind === "ebike") void navigate({ to: "/ebikes", search: { open: `car:${entry.item.id}` } });
-                    if (entry.kind === "part") void navigate({ to: "/parts", search: { open: `part:${entry.item.id}` } });
-                    if (entry.kind === "service") void navigate({ to: "/workshops", search: { open: `service:${entry.item.id}` } });
+                    if (entry.kind === "car" || entry.kind === "ebike") setActive({ kind: "car", id: entry.item.id, message: false, lookup: false, report: false });
+                    if (entry.kind === "part") setActive({ kind: "part", id: entry.item.id, message: false, lookup: false, report: false });
+                    if (entry.kind === "service") setActive({ kind: "service", id: entry.item.id, contact: false });
                   }}
                 >
                   <div className="relative">
@@ -285,10 +295,9 @@ function HomePage() {
                     type="button"
                     className="w-[78%] max-w-sm shrink-0 snap-center overflow-hidden rounded-md border border-border bg-bg text-left sm:w-72"
                     onClick={() => {
-                      if (entry.kind === "car") setActive({ kind: "car", id: entry.item.id, message: false, lookup: false, report: false });
-                      if (entry.kind === "ebike") void navigate({ to: "/ebikes", search: { open: `car:${entry.item.id}` } });
-                      if (entry.kind === "part") void navigate({ to: "/parts", search: { open: `part:${entry.item.id}` } });
-                      if (entry.kind === "service") void navigate({ to: "/workshops", search: { open: `service:${entry.item.id}` } });
+                      if (entry.kind === "car" || entry.kind === "ebike") setActive({ kind: "car", id: entry.item.id, message: false, lookup: false, report: false });
+                      if (entry.kind === "part") setActive({ kind: "part", id: entry.item.id, message: false, lookup: false, report: false });
+                      if (entry.kind === "service") setActive({ kind: "service", id: entry.item.id, contact: false });
                     }}
                   >
                     <div className="relative">
@@ -379,10 +388,21 @@ function HomePage() {
             });
           }}
           onMessage={() => allowMessage("car", openCar.id)}
-          onOpenPart={(id) => {
-            void navigate({ to: "/parts", search: { open: `part:${id}` } });
-          }}
+          onOpenPart={(id) => setActive({ kind: "part", id, message: false, lookup: false, report: false })}
         />
+      ) : null}
+      {openPart && active?.kind === "part" ? (
+        <PartDialog
+          part={openPart}
+          startMessage={active.message}
+          startLookup={active.lookup}
+          startFlag={Boolean(active.flag)}
+          onClose={closeDialog}
+          onMessage={() => allowMessage("part", openPart.id)}
+        />
+      ) : null}
+      {openService && active?.kind === "service" ? (
+        <ServiceDialog service={openService} showContact={active.contact} startFlag={Boolean(active.flag)} onClose={closeDialog} onContact={() => true} />
       ) : null}
     </Shell>
   );
