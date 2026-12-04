@@ -88,8 +88,7 @@ function CarsPage() {
   if (make) steps.push({ label: "Other makes", pass: (car) => matches(car, { city: true, model: true, make: true }) });
   if (stateFilter) steps.push({ label: "Other states", pass: (car) => matches(car, { city: true, model: true, make: true, state: true }) });
   if (price) steps.push({ label: "Above that price", pass: (car) => matches(car, { city: true, model: true, make: true, state: true, price: true }) });
-  if (writeoff) steps.push({ label: "Other vehicles", pass: () => true });
-  else if (steps.length > 1) steps.push({ label: "More vehicles", pass: () => true });
+  if (!writeoff && steps.length > 1) steps.push({ label: "More vehicles", pass: () => true });
   const groups = featureFirst(widen(pool, steps), FEATURED_OFFERS, "cars");
   const filterCount = [make, model, stateFilter, cityFilter, price, writeoff ? "yes" : ""].filter(Boolean).length;
   const shown = groups.reduce((sum, group) => sum + group.items.length, 0);
@@ -240,7 +239,11 @@ function CarsPage() {
             </div>
           </div>
         ))}
-        {shown === 0 ? <p className="mt-4 text-sm text-muted">No EVs listed yet.</p> : null}
+        {shown === 0 ? (
+          <p className="mt-4 text-sm text-muted">
+            {writeoff ? "No repaired write-off EVs match those filters." : "No EVs listed yet."}
+          </p>
+        ) : null}
       </main>
       {openCar && active ? (
         <CarDialog
