@@ -78,12 +78,12 @@ export function SocialAuthButtons({
       <button type="button" className={SOCIAL_BUTTON_CLASS} onClick={startFacebook}>
         <span className="inline-flex items-center justify-center gap-2">
           <FacebookIcon />
-          {facebookWarned ? "Continue to Facebook" : "Continue with Facebook"}
+          {facebookWarned ? "Continue" : "Continue with Facebook"}
         </span>
       </button>
       {facebookWarned ? (
         <p className="text-sm text-muted" role="status">
-          Facebook’s extra security check can be slow the first time you sign in on a new device. If you would rather not wait, use Google, X, or email instead.
+          Facebook’s extra security check can be slow the first time you sign in on a new device. Use another method, or press Continue.
         </p>
       ) : null}
       {pending ? <Charging label="Signing in…" /> : null}
