@@ -496,7 +496,7 @@ export function CarDialog({
         description={car.note}
         extras={
           <>
-            {car.writeoff ? <WriteOffTag className="mt-3" /> : null}
+            {car.writeoff ? <WriteOffTag pinned className="mt-3" /> : null}
             {car.registration ? (
               <p className={`rego-plate rego-ad mt-3 ${plateClass(car.state)}`}>
                 <span style={{ fontSize: plateFont(car.registration) }}>{car.registration}</span>
