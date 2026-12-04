@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Charging } from "@/components/charging";
 import { signIn, signInWithProvider, type DirectSocialProvider } from "@/lib/auth/client";
 
@@ -36,6 +37,8 @@ export function SocialAuthButtons({
   onBusy: (busy: string) => void;
   onError: (message: string) => void;
 }) {
+  const [facebookWarned, setFacebookWarned] = useState(false);
+
   function startDirect(provider: DirectSocialProvider) {
     onError("");
     onBusy(provider);
@@ -43,6 +46,14 @@ export function SocialAuthButtons({
       onBusy("");
       onError(`${LABEL[provider]} sign-in did not finish. Try again.`);
     });
+  }
+
+  function startFacebook() {
+    if (!facebookWarned) {
+      setFacebookWarned(true);
+      return;
+    }
+    startDirect("facebook");
   }
 
   function startX() {
@@ -64,12 +75,17 @@ export function SocialAuthButtons({
       <button type="button" className={SOCIAL_BUTTON_CLASS} onClick={startX}>
         Continue with X
       </button>
-      <button type="button" className={SOCIAL_BUTTON_CLASS} onClick={() => startDirect("facebook")}>
+      <button type="button" className={SOCIAL_BUTTON_CLASS} onClick={startFacebook}>
         <span className="inline-flex items-center justify-center gap-2">
           <FacebookIcon />
-          Continue with Facebook
+          {facebookWarned ? "Continue to Facebook" : "Continue with Facebook"}
         </span>
       </button>
+      {facebookWarned ? (
+        <p className="text-sm text-muted" role="status">
+          Facebook’s extra security check can be slow the first time you sign in on a new device. If you would rather not wait, use Google, X, or email instead.
+        </p>
+      ) : null}
       {pending ? <Charging label="Signing in…" /> : null}
     </>
   );
