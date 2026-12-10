@@ -296,14 +296,10 @@ export function RegionPreview({
         scrollWheelZoom: false,
         zoomControl: false,
         dragging: false,
-        touchZoom: false,
         doubleClickZoom: false,
         boxZoom: false,
         keyboard: false,
         attributionControl: false,
-        fadeAnimation: false,
-        zoomAnimation: false,
-        markerZoomAnimation: false,
       }).setView(centre ? [centre.lat, centre.lng] : [-25.6, 134.3], centre ? 9 : 4);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
       if (!centre) return;
@@ -314,7 +310,7 @@ export function RegionPreview({
         fillColor: "#22c55e",
         fillOpacity: 0.2,
       }).addTo(map);
-      map.fitBounds(circle.getBounds(), { padding: [12, 12], animate: false });
+      map.fitBounds(circle.getBounds(), { padding: [12, 12] });
       window.setTimeout(() => map?.invalidateSize(), 80);
     })();
     return () => {
