@@ -1,9 +1,7 @@
-import { useEffect } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 
 const FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
-const RELOAD_KEY = "evr-chunk-reload";
 
 function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
@@ -11,23 +9,7 @@ function errorMessage(error: unknown): string {
   return FALLBACK_MESSAGE;
 }
 
-function staleChunk(error: unknown) {
-  const message = errorMessage(error);
-  return /dynamically imported module|Importing a module script failed|Failed to fetch/i.test(message);
-}
-
 export function AppErrorComponent({ error }: ErrorComponentProps) {
-  useEffect(() => {
-    if (!staleChunk(error)) return;
-    try {
-      if (sessionStorage.getItem(RELOAD_KEY) === "1") return;
-      sessionStorage.setItem(RELOAD_KEY, "1");
-    } catch {
-      return;
-    }
-    window.location.reload();
-  }, [error]);
-
   return (
     <main
       className={

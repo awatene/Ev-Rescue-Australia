@@ -1,37 +1,10 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { MarketProvider } from "@/components/market-provider";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "EV Rescue Australia";
-
-function Root() {
-  useEffect(() => {
-    try {
-      sessionStorage.removeItem("evr-chunk-reload");
-    } catch {
-      /* ignore */
-    }
-  }, []);
-  return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <HeadContent />
-      </head>
-      <body className="min-h-screen bg-bg text-fg antialiased" suppressHydrationWarning>
-        <PreviewHostBridge />
-        <AuthProvider>
-          <MarketProvider>
-            <Outlet />
-          </MarketProvider>
-        </AuthProvider>
-        <Scripts />
-      </body>
-    </html>
-  );
-}
 
 export const Route = createRootRoute({
   head: () => ({
@@ -60,5 +33,20 @@ export const Route = createRootRoute({
       { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
     ],
   }),
-  component: Root,
+  component: () => (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <HeadContent />
+      </head>
+      <body className="min-h-screen bg-bg text-fg antialiased" suppressHydrationWarning>
+        <PreviewHostBridge />
+        <AuthProvider>
+          <MarketProvider>
+            <Outlet />
+          </MarketProvider>
+        </AuthProvider>
+        <Scripts />
+      </body>
+    </html>
+  ),
 });
