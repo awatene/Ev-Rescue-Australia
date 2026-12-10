@@ -83,9 +83,8 @@ export function RegionMap({
       const L = loaded.default?.map ? loaded.default : loaded;
       const chosen = placeFor(placeRef.current.state, placeRef.current.city);
       const map = L.map(node, { scrollWheelZoom: false }).setView(chosen ? [chosen.lat, chosen.lng] : [-25.6, 134.3], chosen ? 9 : 4);
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-        attribution: "&copy; OpenStreetMap &copy; CARTO",
-        subdomains: "abcd",
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap",
         maxZoom: 19,
       }).addTo(map);
       const circle = L.circle(chosen ? [chosen.lat, chosen.lng] : [-25.6, 134.3], {
@@ -148,7 +147,7 @@ export function RegionMap({
       </label>
       <div
         ref={box}
-        className={`mt-2 h-72 w-full overflow-hidden rounded-md border ${invalid ? "border-danger" : "border-border"}`}
+        className={`region-map mt-2 h-72 w-full overflow-hidden rounded-md border ${invalid ? "border-danger" : "border-border"}`}
         aria-label="Map showing a 50 kilometre radius"
       />
       <p className="mt-1 text-xs text-muted">
