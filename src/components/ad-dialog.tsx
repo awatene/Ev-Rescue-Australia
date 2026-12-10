@@ -799,6 +799,14 @@ export function ServiceDialog({
               </a>
             </p>
           ) : null}
+          {service.website ? (
+            <p>
+              Website:{" "}
+              <a className="text-accent underline" href={service.website.startsWith("http") ? service.website : `https://${service.website}`} target="_blank" rel="noreferrer">
+                {service.website}
+              </a>
+            </p>
+          ) : null}
         </div>
       ) : null}
       <section className="mt-5 border-t border-border pt-4">

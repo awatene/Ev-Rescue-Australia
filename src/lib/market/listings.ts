@@ -99,6 +99,7 @@ function serviceFrom(row: Record<string, unknown>): Service {
     featured: stillFeatured(row),
     phone: text(row.phone, 40),
     email: text(row.email),
+    website: text(row.website) || undefined,
     ownerEmail: text(row.owner_email) || undefined,
     review: adReview(row.review),
   };
@@ -240,11 +241,11 @@ export const saveService = createServerFn({ method: "POST" })
     const serviceType: ServiceType = data.serviceType === "Panel" || data.serviceType === "Both" ? data.serviceType : "Mechanical";
     await sql`
       insert into services (
-        id, name, service_type, state, city, note, photos, featured, phone, email, owner_email, review
+        id, name, service_type, state, city, note, photos, featured, phone, email, website, owner_email, review
       ) values (
         ${text(data.id, 80)}, ${text(data.name)}, ${serviceType}, ${text(data.state, 10)}, ${text(data.city)},
         ${text(data.note, 2000)}, ${JSON.stringify(photosOf(data.photos))}::jsonb, ${Boolean(data.featured)},
-        ${text(data.phone, 40)}, ${text(data.email)}, ${text(data.ownerEmail) || null},
+        ${text(data.phone, 40)}, ${text(data.email)}, ${text(data.website, 200)}, ${text(data.ownerEmail) || null},
         ${reviewValue(data.review)}
       )
       on conflict (id) do update set
@@ -257,6 +258,7 @@ export const saveService = createServerFn({ method: "POST" })
         featured = excluded.featured,
         phone = excluded.phone,
         email = excluded.email,
+        website = excluded.website,
         owner_email = excluded.owner_email,
         review = excluded.review
     `;

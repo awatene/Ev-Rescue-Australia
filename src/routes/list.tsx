@@ -50,6 +50,7 @@ type ListForm = {
   svcState: string;
   svcCity: string;
   svcNote: string;
+  svcWebsite: string;
   contactName: string;
   contactEmail: string;
   contactPhone: string;
@@ -89,6 +90,7 @@ function blankForm(user: User): ListForm {
     svcState: "",
     svcCity: "",
     svcNote: "",
+    svcWebsite: "",
     contactName: user.name,
     contactEmail: user.email,
     contactPhone: user.phone,
@@ -172,6 +174,7 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
     svcState: service.state,
     svcCity: service.city,
     svcNote: service.note === "Newly listed workshop." ? "" : service.note,
+    svcWebsite: service.website || "",
     feature: service.featured,
     photos: service.photos,
     contactName: user.name,
@@ -481,6 +484,7 @@ function ListPage() {
         featured,
         phone: form.contactPhone.trim(),
         email: form.contactEmail.trim() || user.email,
+        website: form.svcWebsite.trim() || undefined,
         ownerEmail: user.email,
         review,
       });
@@ -737,6 +741,9 @@ function ListPage() {
               </label>
               <Select id="svc-state" invalid={missed.includes("svc-state") && !form.svcState} label="State" value={form.svcState} options={[...STATES]} onChange={(svcState) => update({ svcState, svcCity: "" })} />
               <Select id="svc-city" invalid={missed.includes("svc-city") && !form.svcCity} label="City" value={form.svcCity} options={svcCities} placeholder="Select city" onChange={(svcCity) => update({ svcCity })} />
+              <Field label="Email" value={form.contactEmail} onChange={(contactEmail) => update({ contactEmail })} />
+              <Field id="svc-phone" invalid={missed.includes("svc-phone") && !form.contactPhone.trim()} label="Phone number" value={form.contactPhone} onChange={(contactPhone) => update({ contactPhone })} />
+              <Field label="Website address" value={form.svcWebsite} onChange={(svcWebsite) => update({ svcWebsite })} />
               <label className="block text-sm sm:col-span-2">
                 <span className="mb-1 block font-medium">Notes (optional)</span>
                 <textarea className="min-h-24 w-full rounded-md border border-border bg-bg px-3 py-2" value={form.svcNote} onChange={(event) => update({ svcNote: event.target.value })} />
@@ -752,12 +759,9 @@ function ListPage() {
           <fieldset className="rounded-md border border-border p-3">
             <legend className="px-1 text-sm font-semibold">Contact details from your account</legend>
             <p className="mb-3 text-xs text-muted">Filled in for you. You do not need to retype them.</p>
-            <div className={`grid gap-3 ${form.type === "service" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Name" value={form.contactName} onChange={(contactName) => update({ contactName })} />
-              <Field label="Email" value={form.contactEmail} onChange={(contactEmail) => update({ contactEmail })} />
-              {form.type === "service" ? (
-                <Field id="svc-phone" invalid={missed.includes("svc-phone") && !form.contactPhone.trim()} label="Phone" value={form.contactPhone} onChange={(contactPhone) => update({ contactPhone })} />
-              ) : null}
+              {form.type === "service" ? null : <Field label="Email" value={form.contactEmail} onChange={(contactEmail) => update({ contactEmail })} />}
             </div>
           </fieldset>
 
