@@ -36,7 +36,7 @@ export function DialogFrame({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-surface [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="presentation">
+    <div className="fixed inset-0 z-[1300] overflow-y-auto bg-surface [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="presentation">
       <div className="sticky top-0 z-20 flex items-center justify-between bg-black px-2 py-2">
         <button type="button" className="min-h-11 rounded-md px-4 text-sm font-semibold text-white" onClick={onClose}>
           Back
