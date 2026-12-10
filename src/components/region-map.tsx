@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import suburbs from "@/lib/market/suburbs.json";
 import { STATES } from "@/lib/market/data";
@@ -84,7 +84,7 @@ function showArea(
     return;
   }
   circle.setLatLng([centre.lat, centre.lng]);
-  if (chosen) {
+  if (suburb) {
     circle.setStyle({ opacity: 1, fillOpacity: 0.2 });
     map.fitBounds(circle.getBounds(), { padding: [18, 18] });
     return;
@@ -176,6 +176,11 @@ export function RegionMap({
 
   const cities = state ? Object.keys(DATA[state] || {}) : [];
   const suburbNames = state && city ? (DATA[state]?.[city] || []).map((row) => row[0]) : [];
+  const [custom, setCustom] = useState(false);
+  const other = Boolean(city) && (custom || (Boolean(suburb) && !suburbNames.includes(suburb)));
+  useEffect(() => {
+    if (suburb && suburbNames.includes(suburb)) setCustom(false);
+  }, [suburb, state, city]);
   const selectClass = (empty: boolean) =>
     `min-h-11 w-full rounded-md border bg-bg px-3 text-sm ${invalid && empty ? "border-danger ring-2 ring-danger" : "border-border"}`;
 
@@ -219,10 +224,18 @@ export function RegionMap({
           <span className="mb-1 block font-medium">Suburb</span>
           <select
             id="svc-suburb"
-            className={selectClass(Boolean(city) && !suburb)}
-            value={suburb}
+            className={selectClass(Boolean(city) && !suburb && !other)}
+            value={other ? "__other__" : suburb}
             disabled={!city}
-            onChange={(event) => onPick({ state, city, suburb: event.target.value })}
+            onChange={(event) => {
+              if (event.target.value === "__other__") {
+                setCustom(true);
+                if (suburbNames.includes(suburb)) onPick({ state, city, suburb: "" });
+                return;
+              }
+              setCustom(false);
+              onPick({ state, city, suburb: event.target.value });
+            }}
           >
             <option value="">Select suburb</option>
             {suburbNames.map((item) => (
@@ -230,7 +243,19 @@ export function RegionMap({
                 {item}
               </option>
             ))}
+            <option value="__other__">My suburb is not listed</option>
           </select>
+          {other ? (
+            <input
+              id="svc-suburb-custom"
+              className={`mt-2 ${selectClass(!suburb)}`}
+              value={suburb}
+              maxLength={60}
+              placeholder="Type your suburb"
+              aria-label="Type your suburb"
+              onChange={(event) => onPick({ state, city, suburb: event.target.value })}
+            />
+          ) : null}
         </label>
       </div>
       <div className="relative mt-2">
@@ -260,8 +285,10 @@ export function RegionMap({
       </div>
       <p className="mt-1 text-xs text-muted">
         {suburb
-          ? `${km} km around ${suburb}, ${city}. Use + and − or the scroll wheel to change the radius.`
-          : "Choose a suburb or tap the map. Then use + and − to change the radius."}
+          ? suburbNames.includes(suburb)
+            ? `${km} km around ${suburb}, ${city}. Use + and − or the scroll wheel to change the radius.`
+            : `${km} km around ${city}. ${suburb} is not on the map list, so the circle is centred on the city.`
+          : "Choose a suburb, type one if it is not listed, or tap the map. Then use + and − to change the radius."}
       </p>
     </div>
   );
