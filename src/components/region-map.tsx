@@ -24,7 +24,9 @@ function allSpots() {
 }
 
 function suburbSpot(state: string, city: string, suburb: string) {
-  const row = DATA[state]?.[city]?.find((item) => item[0] === suburb);
+  const wanted = suburb.trim().toLowerCase();
+  if (!wanted) return null;
+  const row = DATA[state]?.[city]?.find((item) => item[0].toLowerCase() === wanted);
   return row ? { lat: row[1], lng: row[2] } : null;
 }
 
@@ -175,7 +177,6 @@ export function RegionMap({
   }, [state, city, suburb, radius]);
 
   const cities = state ? Object.keys(DATA[state] || {}) : [];
-  const suburbNames = state && city ? (DATA[state]?.[city] || []).map((row) => row[0]) : [];
   const selectClass = (empty: boolean) =>
     `min-h-11 w-full rounded-md border bg-bg px-3 text-sm ${invalid && empty ? "border-danger ring-2 ring-danger" : "border-border"}`;
 
@@ -217,20 +218,15 @@ export function RegionMap({
         </label>
         <label className="block text-sm" htmlFor="svc-suburb">
           <span className="mb-1 block font-medium">Suburb</span>
-          <select
+          <input
             id="svc-suburb"
-            className={selectClass(Boolean(city) && !suburb)}
+            className={selectClass(Boolean(city) && !suburb.trim())}
             value={suburb}
             disabled={!city}
+            placeholder={city ? "Type your suburb" : "Select a city first"}
+            autoComplete="address-level2"
             onChange={(event) => onPick({ state, city, suburb: event.target.value })}
-          >
-            <option value="">Select suburb</option>
-            {suburbNames.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
+          />
         </label>
       </div>
       <div className="relative mt-2">
@@ -261,7 +257,7 @@ export function RegionMap({
       <p className="mt-1 text-xs text-muted">
         {suburb
           ? `${km} km around ${suburb}, ${city}. Use + and − or the scroll wheel to change the radius.`
-          : "Choose a suburb or tap the map. Then use + and − to change the radius."}
+          : "Type your suburb or tap the map. Then use + and − to change the radius."}
       </p>
     </div>
   );
