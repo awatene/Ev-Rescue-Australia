@@ -176,11 +176,13 @@ export function RegionMap({
 
   const cities = state ? Object.keys(DATA[state] || {}) : [];
   const suburbNames = state && city ? (DATA[state]?.[city] || []).map((row) => row[0]) : [];
-  const [custom, setCustom] = useState(false);
-  const other = Boolean(city) && (custom || (Boolean(suburb) && !suburbNames.includes(suburb)));
-  useEffect(() => {
-    if (suburb && suburbNames.includes(suburb)) setCustom(false);
-  }, [suburb, state, city]);
+  const [open, setOpen] = useState(false);
+  const query = suburb.trim().toLowerCase();
+  const matches = suburbNames
+    .filter((name) => !query || name.toLowerCase().includes(query))
+    .sort((a, b) => Number(!a.toLowerCase().startsWith(query)) - Number(!b.toLowerCase().startsWith(query)) || a.localeCompare(b))
+    .slice(0, 12);
+  const exact = suburbNames.some((name) => name.toLowerCase() === query);
   const selectClass = (empty: boolean) =>
     `min-h-11 w-full rounded-md border bg-bg px-3 text-sm ${invalid && empty ? "border-danger ring-2 ring-danger" : "border-border"}`;
 
@@ -220,43 +222,65 @@ export function RegionMap({
             ))}
           </select>
         </label>
-        <label className="block text-sm" htmlFor="svc-suburb">
-          <span className="mb-1 block font-medium">Suburb</span>
-          <select
+        <div className="relative block text-sm">
+          <label className="mb-1 block font-medium" htmlFor="svc-suburb">
+            Suburb
+          </label>
+          <input
             id="svc-suburb"
-            className={selectClass(Boolean(city) && !suburb && !other)}
-            value={other ? "__other__" : suburb}
+            className={selectClass(Boolean(city) && !suburb.trim())}
+            value={suburb}
             disabled={!city}
+            maxLength={60}
+            placeholder="Type your suburb"
+            autoComplete="off"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls="svc-suburb-list"
+            onFocus={() => setOpen(true)}
+            onBlur={() => window.setTimeout(() => setOpen(false), 160)}
             onChange={(event) => {
-              if (event.target.value === "__other__") {
-                setCustom(true);
-                if (suburbNames.includes(suburb)) onPick({ state, city, suburb: "" });
-                return;
-              }
-              setCustom(false);
+              setOpen(true);
               onPick({ state, city, suburb: event.target.value });
             }}
-          >
-            <option value="">Select suburb</option>
-            {suburbNames.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-            <option value="__other__">My suburb is not listed</option>
-          </select>
-          {other ? (
-            <input
-              id="svc-suburb-custom"
-              className={`mt-2 ${selectClass(!suburb)}`}
-              value={suburb}
-              maxLength={60}
-              placeholder="Type your suburb"
-              aria-label="Type your suburb"
-              onChange={(event) => onPick({ state, city, suburb: event.target.value })}
-            />
+          />
+          {open && city ? (
+            <ul id="svc-suburb-list" role="listbox" className="absolute z-[1100] mt-1 max-h-52 w-full overflow-auto rounded-md border border-border bg-bg shadow">
+              {suburb.trim() && !exact ? (
+                <li>
+                  <button
+                    type="button"
+                    className="block w-full px-3 py-2 text-left text-sm font-semibold"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      onPick({ state, city, suburb: suburb.trim() });
+                      setOpen(false);
+                    }}
+                  >
+                    Use “{suburb.trim()}”
+                  </button>
+                </li>
+              ) : null}
+              {matches.map((item) => (
+                <li key={item}>
+                  <button
+                    type="button"
+                    role="option"
+                    className="block w-full px-3 py-2 text-left text-sm hover:bg-surface"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      onPick({ state, city, suburb: item });
+                      setOpen(false);
+                    }}
+                  >
+                    {item}
+                  </button>
+                </li>
+              ))}
+              {matches.length === 0 && !suburb.trim() ? <li className="px-3 py-2 text-sm text-muted">Type your suburb</li> : null}
+            </ul>
           ) : null}
-        </label>
+        </div>
       </div>
       <div className="relative mt-2">
         <div
@@ -288,7 +312,7 @@ export function RegionMap({
           ? suburbNames.includes(suburb)
             ? `${km} km around ${suburb}, ${city}. Use + and − or the scroll wheel to change the radius.`
             : `${km} km around ${city}. ${suburb} is not on the map list, so the circle is centred on the city.`
-          : "Choose a suburb, type one if it is not listed, or tap the map. Then use + and − to change the radius."}
+          : "Type your suburb. The list narrows as you type. Then use + and − to change the radius."}
       </p>
     </div>
   );
