@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Shell } from "@/components/shell";
 import { useMarket } from "@/components/market-provider";
-import { isEbikeCar, money } from "@/lib/market/data";
+import { isEbikeCar, money, servicePlace } from "@/lib/market/data";
 
 export const Route = createFileRoute("/my-ads")({
   component: MyAdsPage,
@@ -183,7 +183,7 @@ function MyAdsPage() {
                 <span>
                   <span className="block font-semibold">{service.name}</span>
                   <span className="block text-sm text-muted">
-                    {service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType} · {service.city}, {service.state}
+                    {service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType} · {servicePlace(service)}
                     {service.featured ? " · Featured" : ""}
                     {service.review === "pending" ? " · Waiting for a check" : ""}
                     {service.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}

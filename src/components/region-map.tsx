@@ -1,111 +1,166 @@
 import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
+import suburbs from "@/lib/market/suburbs.json";
+import { STATES } from "@/lib/market/data";
 
-type Place = { state: string; city: string; lat: number; lng: number };
+type SuburbRow = [string, number, number];
+type SuburbData = Record<string, Record<string, SuburbRow[]>>;
+type Spot = { state: string; city: string; suburb: string; lat: number; lng: number };
 
-const PLACES: Place[] = [
-  { state: "QLD", city: "Brisbane", lat: -27.4698, lng: 153.0251 },
-  { state: "QLD", city: "Gold Coast", lat: -28.0167, lng: 153.4 },
-  { state: "QLD", city: "Sunshine Coast", lat: -26.65, lng: 153.0667 },
-  { state: "QLD", city: "Townsville", lat: -19.259, lng: 146.8169 },
-  { state: "QLD", city: "Cairns", lat: -16.9186, lng: 145.7781 },
-  { state: "QLD", city: "Toowoomba", lat: -27.5598, lng: 151.9507 },
-  { state: "NSW", city: "Sydney", lat: -33.8688, lng: 151.2093 },
-  { state: "NSW", city: "Newcastle", lat: -32.9283, lng: 151.7817 },
-  { state: "NSW", city: "Wollongong", lat: -34.4278, lng: 150.8931 },
-  { state: "NSW", city: "Central Coast", lat: -33.4267, lng: 151.3417 },
-  { state: "NSW", city: "Albury", lat: -36.0737, lng: 146.9135 },
-  { state: "VIC", city: "Melbourne", lat: -37.8136, lng: 144.9631 },
-  { state: "VIC", city: "Geelong", lat: -38.1499, lng: 144.3617 },
-  { state: "VIC", city: "Ballarat", lat: -37.5622, lng: 143.8503 },
-  { state: "VIC", city: "Bendigo", lat: -36.757, lng: 144.2794 },
-  { state: "SA", city: "Adelaide", lat: -34.9285, lng: 138.6007 },
-  { state: "SA", city: "Mount Gambier", lat: -37.8292, lng: 140.7828 },
-  { state: "WA", city: "Perth", lat: -31.9523, lng: 115.8613 },
-  { state: "WA", city: "Fremantle", lat: -32.0569, lng: 115.7439 },
-  { state: "WA", city: "Bunbury", lat: -33.3271, lng: 115.6414 },
-  { state: "TAS", city: "Hobart", lat: -42.8821, lng: 147.3272 },
-  { state: "TAS", city: "Launceston", lat: -41.4332, lng: 147.1441 },
-  { state: "ACT", city: "Canberra", lat: -35.2809, lng: 149.13 },
-  { state: "NT", city: "Darwin", lat: -12.4634, lng: 130.8456 },
-  { state: "NT", city: "Alice Springs", lat: -23.698, lng: 133.8807 },
-];
+const DATA = suburbs as SuburbData;
 
-function placeFor(state: string, city: string) {
-  return PLACES.find((place) => place.state === state && place.city === city);
+let spots: Spot[] | null = null;
+
+function allSpots() {
+  if (spots) return spots;
+  const next: Spot[] = [];
+  for (const state of Object.keys(DATA)) {
+    for (const city of Object.keys(DATA[state])) {
+      for (const [suburb, lat, lng] of DATA[state][city]) next.push({ state, city, suburb, lat, lng });
+    }
+  }
+  spots = next;
+  return next;
 }
 
-function nearestPlace(lat: number, lng: number) {
-  let best = PLACES[0];
+function suburbSpot(state: string, city: string, suburb: string) {
+  const row = DATA[state]?.[city]?.find((item) => item[0] === suburb);
+  return row ? { lat: row[1], lng: row[2] } : null;
+}
+
+function cityCentre(state: string, city: string) {
+  const rows = DATA[state]?.[city];
+  if (!rows?.length) return null;
+  const lat = rows.reduce((sum, row) => sum + row[1], 0) / rows.length;
+  const lng = rows.reduce((sum, row) => sum + row[2], 0) / rows.length;
+  return { lat, lng };
+}
+
+function nearestSpot(lat: number, lng: number) {
+  let best = allSpots()[0];
   let bestDistance = Number.POSITIVE_INFINITY;
-  for (const place of PLACES) {
-    const dLat = ((place.lat - lat) * Math.PI) / 180;
-    const dLng = ((place.lng - lng) * Math.PI) / 180;
+  for (const spot of allSpots()) {
+    const dLat = ((spot.lat - lat) * Math.PI) / 180;
+    const dLng = ((spot.lng - lng) * Math.PI) / 180;
     const a =
       Math.sin(dLat / 2) ** 2 +
-      Math.cos((lat * Math.PI) / 180) * Math.cos((place.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+      Math.cos((lat * Math.PI) / 180) * Math.cos((spot.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
     const km = 2 * 6371 * Math.asin(Math.sqrt(a));
     if (km < bestDistance) {
-      best = place;
+      best = spot;
       bestDistance = km;
     }
   }
   return best;
 }
 
+const RADII = [5, 10, 25, 50, 100, 200];
+
+function nearestRadius(km: number) {
+  return RADII.reduce((best, item) => (Math.abs(item - km) < Math.abs(best - km) ? item : best), RADII[2]);
+}
+
+function stepRadius(km: number, toward: "in" | "out") {
+  const current = nearestRadius(km);
+  const index = RADII.indexOf(current);
+  const next = toward === "in" ? Math.max(0, index - 1) : Math.min(RADII.length - 1, index + 1);
+  return RADII[next];
+}
+
+function showArea(
+  map: import("leaflet").Map,
+  circle: import("leaflet").Circle,
+  state: string,
+  city: string,
+  suburb: string,
+  radiusKm: number,
+) {
+  const chosen = suburb ? suburbSpot(state, city, suburb) : null;
+  const centre = chosen || (city ? cityCentre(state, city) : null);
+  circle.setRadius(nearestRadius(radiusKm) * 1000);
+  if (!centre) {
+    map.setView([-25.6, 134.3], 4);
+    circle.setStyle({ opacity: 0, fillOpacity: 0 });
+    return;
+  }
+  circle.setLatLng([centre.lat, centre.lng]);
+  if (chosen) {
+    circle.setStyle({ opacity: 1, fillOpacity: 0.2 });
+    map.fitBounds(circle.getBounds(), { padding: [18, 18] });
+    return;
+  }
+  circle.setStyle({ opacity: 0, fillOpacity: 0 });
+  map.setView([centre.lat, centre.lng], 10);
+}
+
 export function RegionMap({
   state,
   city,
+  suburb,
+  radius,
   invalid,
   onPick,
+  onRadius,
 }: {
   state: string;
   city: string;
+  suburb: string;
+  radius: number;
   invalid?: boolean;
-  onPick: (place: { state: string; city: string }) => void;
+  onPick: (place: { state: string; city: string; suburb: string }) => void;
+  onRadius: (km: number) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
   const circleRef = useRef<import("leaflet").Circle | null>(null);
   const onPickRef = useRef(onPick);
-  const placeRef = useRef({ state, city });
+  const onRadiusRef = useRef(onRadius);
+  const placeRef = useRef({ state, city, suburb, radius });
   onPickRef.current = onPick;
-  placeRef.current = { state, city };
+  onRadiusRef.current = onRadius;
+  placeRef.current = { state, city, suburb, radius };
+  const km = nearestRadius(radius);
 
   useEffect(() => {
     let dead = false;
     const node = box.current;
     if (!node) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const toward = event.deltaY > 0 ? "out" : "in";
+      onRadiusRef.current(stepRadius(placeRef.current.radius, toward));
+    };
+    node.addEventListener("wheel", onWheel, { passive: false });
     void (async () => {
       const leaflet = await import("leaflet");
       const loaded = leaflet as typeof import("leaflet") & { default?: typeof import("leaflet") };
       if (dead || mapRef.current) return;
       const L = loaded.default?.map ? loaded.default : loaded;
-      const chosen = placeFor(placeRef.current.state, placeRef.current.city);
-      const map = L.map(node, { scrollWheelZoom: false }).setView(chosen ? [chosen.lat, chosen.lng] : [-25.6, 134.3], chosen ? 9 : 4);
+      const map = L.map(node, { scrollWheelZoom: false, zoomControl: false }).setView([-25.6, 134.3], 4);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "&copy; OpenStreetMap",
         maxZoom: 19,
       }).addTo(map);
-      const circle = L.circle(chosen ? [chosen.lat, chosen.lng] : [-25.6, 134.3], {
-        radius: 50000,
+      const circle = L.circle([-25.6, 134.3], {
+        radius: nearestRadius(placeRef.current.radius) * 1000,
         color: "#22c55e",
         weight: 2,
         fillColor: "#22c55e",
-        fillOpacity: chosen ? 0.2 : 0,
-        opacity: chosen ? 1 : 0,
+        fillOpacity: 0,
+        opacity: 0,
       }).addTo(map);
-      if (chosen) map.fitBounds(circle.getBounds(), { padding: [18, 18] });
       map.on("click", (event) => {
-        const next = nearestPlace(event.latlng.lat, event.latlng.lng);
-        onPickRef.current({ state: next.state, city: next.city });
+        const next = nearestSpot(event.latlng.lat, event.latlng.lng);
+        onPickRef.current({ state: next.state, city: next.city, suburb: next.suburb });
       });
       mapRef.current = map;
       circleRef.current = circle;
+      showArea(map, circle, placeRef.current.state, placeRef.current.city, placeRef.current.suburb, placeRef.current.radius);
       window.setTimeout(() => map.invalidateSize(), 80);
     })();
     return () => {
       dead = true;
+      node.removeEventListener("wheel", onWheel);
       mapRef.current?.remove();
       mapRef.current = null;
       circleRef.current = null;
@@ -113,45 +168,100 @@ export function RegionMap({
   }, []);
 
   useEffect(() => {
-    const place = placeFor(state, city);
     const map = mapRef.current;
     const circle = circleRef.current;
-    if (!place || !map || !circle) return;
-    circle.setLatLng([place.lat, place.lng]);
-    circle.setStyle({ opacity: 1, fillOpacity: 0.2 });
-    map.fitBounds(circle.getBounds(), { padding: [18, 18] });
-  }, [state, city]);
+    if (!map || !circle) return;
+    showArea(map, circle, state, city, suburb, radius);
+  }, [state, city, suburb, radius]);
 
-  const value = state && city ? `${state}|${city}` : "";
+  const cities = state ? Object.keys(DATA[state] || {}) : [];
+  const suburbNames = state && city ? (DATA[state]?.[city] || []).map((row) => row[0]) : [];
+  const selectClass = (empty: boolean) =>
+    `min-h-11 w-full rounded-md border bg-bg px-3 text-sm ${invalid && empty ? "border-danger ring-2 ring-danger" : "border-border"}`;
 
   return (
     <div className="sm:col-span-2">
-      <label className="block text-sm" htmlFor="svc-region">
-        <span className="mb-1 block font-medium">Region</span>
-        <select
-          id="svc-region"
-          className={`min-h-11 w-full rounded-md border bg-bg px-3 text-sm ${invalid ? "border-danger ring-2 ring-danger" : "border-border"}`}
-          value={value}
-          onChange={(event) => {
-            const [nextState, nextCity] = event.target.value.split("|");
-            if (nextState && nextCity) onPick({ state: nextState, city: nextCity });
-          }}
-        >
-          <option value="">Choose a city</option>
-          {PLACES.map((place) => (
-            <option key={`${place.state}-${place.city}`} value={`${place.state}|${place.city}`}>
-              {place.city}, {place.state}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div
-        ref={box}
-        className={`region-map mt-2 h-72 w-full overflow-hidden rounded-md border ${invalid ? "border-danger" : "border-border"}`}
-        aria-label="Map showing a 50 kilometre radius"
-      />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="block text-sm" htmlFor="svc-region">
+          <span className="mb-1 block font-medium">State</span>
+          <select
+            id="svc-region"
+            className={selectClass(!state)}
+            value={state}
+            onChange={(event) => onPick({ state: event.target.value, city: "", suburb: "" })}
+          >
+            <option value="">Select state</option>
+            {STATES.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm" htmlFor="svc-city">
+          <span className="mb-1 block font-medium">City</span>
+          <select
+            id="svc-city"
+            className={selectClass(Boolean(state) && !city)}
+            value={city}
+            disabled={!state}
+            onChange={(event) => onPick({ state, city: event.target.value, suburb: "" })}
+          >
+            <option value="">Select city</option>
+            {cities.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm" htmlFor="svc-suburb">
+          <span className="mb-1 block font-medium">Suburb</span>
+          <select
+            id="svc-suburb"
+            className={selectClass(Boolean(city) && !suburb)}
+            value={suburb}
+            disabled={!city}
+            onChange={(event) => onPick({ state, city, suburb: event.target.value })}
+          >
+            <option value="">Select suburb</option>
+            {suburbNames.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="relative mt-2">
+        <div
+          ref={box}
+          className={`region-map h-72 w-full overflow-hidden rounded-md border ${invalid ? "border-danger" : "border-border"}`}
+          aria-label={`Map showing a ${km} kilometre radius`}
+        />
+        <div className="absolute top-2 left-2 z-[1000] grid overflow-hidden rounded border border-neutral-300 bg-white text-black shadow">
+          <button
+            type="button"
+            className="h-8 w-8 text-lg leading-none font-semibold"
+            aria-label="Zoom radius in"
+            onClick={() => onRadius(stepRadius(km, "in"))}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            className="h-8 w-8 border-t border-neutral-300 text-lg leading-none font-semibold"
+            aria-label="Zoom radius out"
+            onClick={() => onRadius(stepRadius(km, "out"))}
+          >
+            −
+          </button>
+        </div>
+      </div>
       <p className="mt-1 text-xs text-muted">
-        {city ? `50 km around ${city}, ${state}.` : "The green circle is a 50 km radius. Tap the map or choose a city."}
+        {suburb
+          ? `${km} km around ${suburb}, ${city}. Use + and − or the scroll wheel to change the radius.`
+          : "Choose a suburb or tap the map. Then use + and − to change the radius."}
       </p>
     </div>
   );

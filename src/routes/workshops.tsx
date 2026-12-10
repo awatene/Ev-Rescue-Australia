@@ -6,7 +6,7 @@ import { FitPhoto } from "@/components/fit-photo";
 import { ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, FEATURED_OFFERS, STATES, canViewAd, isPublicAd } from "@/lib/market/data";
+import { CITIES, FEATURED_OFFERS, STATES, canViewAd, isPublicAd, servicePlace } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type WorkshopsSearch = { state?: string; open?: string; panel?: string; notice?: string };
@@ -164,7 +164,7 @@ function WorkshopsPage() {
                   <p className="text-sm text-muted">{service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType}</p>
                   <p className="mt-1 text-sm text-muted">{service.note}</p>
                   <p className="text-sm text-muted">
-                    {service.city}, {service.state}
+                    {service.radiusKm || 50} km around {servicePlace(service)}
                   </p>
                 </div>
               </button>

@@ -94,6 +94,8 @@ function serviceFrom(row: Record<string, unknown>): Service {
     serviceType,
     state: text(row.state, 10),
     city: text(row.city),
+    suburb: text(row.suburb) || undefined,
+    radiusKm: Number(row.radius_km) || 50,
     note: text(row.note, 2000),
     photos: photosOf(jsonValue(row.photos)),
     featured: stillFeatured(row),
@@ -242,10 +244,10 @@ export const saveService = createServerFn({ method: "POST" })
     const serviceType: ServiceType = data.serviceType === "Panel" || data.serviceType === "Both" ? data.serviceType : "Mechanical";
     await sql`
       insert into services (
-        id, name, service_type, state, city, note, photos, featured, phone, email, website, mobile, owner_email, review
+        id, name, service_type, state, city, suburb, radius_km, note, photos, featured, phone, email, website, mobile, owner_email, review
       ) values (
         ${text(data.id, 80)}, ${text(data.name)}, ${serviceType}, ${text(data.state, 10)}, ${text(data.city)},
-        ${text(data.note, 2000)}, ${JSON.stringify(photosOf(data.photos))}::jsonb, ${Boolean(data.featured)},
+        ${text(data.suburb)}, ${Number(data.radiusKm) || 50}, ${text(data.note, 2000)}, ${JSON.stringify(photosOf(data.photos))}::jsonb, ${Boolean(data.featured)},
         ${text(data.phone, 40)}, ${text(data.email)}, ${text(data.website, 200)}, ${Boolean(data.mobile)}, ${text(data.ownerEmail) || null},
         ${reviewValue(data.review)}
       )
@@ -254,6 +256,8 @@ export const saveService = createServerFn({ method: "POST" })
         service_type = excluded.service_type,
         state = excluded.state,
         city = excluded.city,
+        suburb = excluded.suburb,
+        radius_km = excluded.radius_km,
         note = excluded.note,
         photos = case when excluded.photos = '[]'::jsonb and services.photos <> '[]'::jsonb then services.photos else excluded.photos end,
         featured = excluded.featured,

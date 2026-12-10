@@ -77,6 +77,8 @@ export type Service = {
   serviceType: ServiceType;
   state: string;
   city: string;
+  suburb?: string;
+  radiusKm?: number;
   note: string;
   photos: string[];
   featured: boolean;

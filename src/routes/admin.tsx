@@ -4,7 +4,7 @@ import { Shell } from "@/components/shell";
 import { FitPhoto } from "@/components/fit-photo";
 import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
-import { SITE_EMAIL, money } from "@/lib/market/data";
+import { SITE_EMAIL, money, servicePlace } from "@/lib/market/data";
 import { markAdsChecked } from "@/lib/market/review-day";
 
 export const Route = createFileRoute("/admin")({
@@ -117,7 +117,7 @@ function AdminPage() {
                   <PhotoStrip photos={service.photos} />
                   <h2 className="font-semibold">{service.name}</h2>
                   <p className="text-sm text-muted">
-                    {service.city}, {service.state} · Workshop · {service.serviceType}
+                    {servicePlace(service)} · Workshop · {service.serviceType}
                     {service.photos.length ? ` · ${service.photos.length} photo${service.photos.length === 1 ? "" : "s"}` : " · No photos"}
                   </p>
                   <p className="mt-2 text-sm">{service.note}</p>

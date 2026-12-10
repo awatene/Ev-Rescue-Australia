@@ -50,6 +50,8 @@ type ListForm = {
   svcType: "" | ServiceType;
   svcState: string;
   svcCity: string;
+  svcSuburb: string;
+  svcRadius: number;
   svcNote: string;
   svcWebsite: string;
   contactName: string;
@@ -90,6 +92,8 @@ function blankForm(user: User): ListForm {
     svcType: "",
     svcState: "",
     svcCity: "",
+    svcSuburb: "",
+    svcRadius: 50,
     svcNote: "",
     svcWebsite: "",
     contactName: user.name,
@@ -174,6 +178,8 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
     svcType: service.serviceType,
     svcState: service.state,
     svcCity: service.city,
+    svcSuburb: service.suburb || "",
+    svcRadius: service.radiusKm || 50,
     svcNote: service.note === "Newly listed workshop." ? "" : service.note,
     svcWebsite: service.website || "",
     feature: service.featured,
@@ -328,7 +334,7 @@ function ListPage() {
           : [
               ["svc-name", form.svcName.trim(), "Business name is required."],
               ["svc-type", form.svcType, "Service type is required."],
-              ["svc-region", form.svcCity, "Region is required."],
+              ["svc-region", form.svcState && form.svcCity && form.svcSuburb, "State, city and suburb are required."],
               ["svc-phone", form.contactPhone.trim(), "Phone is required."],
             ];
     const missedIds = missing.filter((item) => !item[1]).map((item) => item[0]);
@@ -478,6 +484,8 @@ function ListPage() {
         serviceType: form.svcType || "Mechanical",
         state: form.svcState,
         city: form.svcCity,
+        suburb: form.svcSuburb,
+        radiusKm: form.svcRadius,
         note: form.svcNote.trim() || "Newly listed workshop.",
         photos,
         featured,
@@ -500,7 +508,7 @@ function ListPage() {
             ? form.svcName.trim()
             : `${form.year} ${form.make} ${form.model}`.trim();
       const place =
-        form.type === "parts" ? `${form.partCity}, ${form.partState}` : form.type === "service" || form.type === "mobile" ? `${form.svcCity}, ${form.svcState}` : `${form.city}, ${form.state}`;
+        form.type === "parts" ? `${form.partCity}, ${form.partState}` : form.type === "service" || form.type === "mobile" ? [form.svcSuburb, form.svcCity, form.svcState].filter(Boolean).join(", ") : `${form.city}, ${form.state}`;
       const kind = form.type === "parts" ? "part" : form.type === "service" || form.type === "mobile" ? "service" : "car";
       const root = window.location.pathname.replace(/\/list\/?$/, "");
       const link = `${window.location.origin}${root}/admin?open=${encodeURIComponent(`${kind}:${id}`)}`;
@@ -743,8 +751,11 @@ function ListPage() {
               <RegionMap
                 state={form.svcState}
                 city={form.svcCity}
-                invalid={missed.includes("svc-region") && !form.svcCity}
-                onPick={({ state: svcState, city: svcCity }) => update({ svcState, svcCity })}
+                suburb={form.svcSuburb}
+                radius={form.svcRadius}
+                invalid={missed.includes("svc-region") && !(form.svcState && form.svcCity && form.svcSuburb)}
+                onPick={({ state: svcState, city: svcCity, suburb: svcSuburb }) => update({ svcState, svcCity, svcSuburb })}
+                onRadius={(svcRadius) => update({ svcRadius })}
               />
               <Field label="Email" value={form.contactEmail} onChange={(contactEmail) => update({ contactEmail })} />
               <Field id="svc-phone" invalid={missed.includes("svc-phone") && !form.contactPhone.trim()} label="Phone number" value={form.contactPhone} onChange={(contactPhone) => update({ contactPhone })} />

@@ -51,6 +51,10 @@ export function plateName(state?: string) {
   }
 }
 
+export function servicePlace(service: { suburb?: string; city: string; state: string }) {
+  return [service.suburb, service.city, service.state].filter(Boolean).join(", ");
+}
+
 export const CITIES: Record<string, string[]> = {
   QLD: ["Brisbane", "Gold Coast", "Sunshine Coast", "Townsville", "Cairns", "Toowoomba"],
   NSW: ["Sydney", "Newcastle", "Wollongong", "Central Coast", "Albury"],

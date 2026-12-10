@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { money, kmLabel, DEMO_EMAIL, DEMO_PHONE, isPublicAd, plateClass, plateFont, plateName } from "@/lib/market/data";
+import { money, kmLabel, DEMO_EMAIL, DEMO_PHONE, isPublicAd, plateClass, plateFont, plateName, servicePlace } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
@@ -756,7 +756,7 @@ export function ServiceDialog({
       {reviewActions}
       <h2 className="text-xl font-semibold">{service.name}</h2>
       <p className="mt-1 text-sm text-muted">
-        {service.city}, {service.state} · {service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType}
+        {service.radiusKm || 50} km around {servicePlace(service)} · {service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType}
       </p>
       <div className="mt-4 grid gap-2">
         <button
@@ -813,7 +813,7 @@ export function ServiceDialog({
         <h3 className="text-sm font-semibold">Description</h3>
         <p className="mt-2 text-sm">{service.note || "No description added."}</p>
       </section>
-      <SellerCard name={service.name} detail={`${service.serviceType} · ${service.city}, ${service.state}`} email={service.ownerEmail || service.email} />
+      <SellerCard name={service.name} detail={`${service.serviceType} · ${servicePlace(service)}`} email={service.ownerEmail || service.email} />
       <ReportAd kind="service" id={service.id} title={service.name} startOpen={startFlag} />
     </DialogFrame>
   );
