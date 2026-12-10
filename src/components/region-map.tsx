@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import suburbs from "@/lib/market/suburbs.json";
 import { STATES } from "@/lib/market/data";
@@ -177,6 +177,13 @@ export function RegionMap({
   }, [state, city, suburb, radius]);
 
   const cities = state ? Object.keys(DATA[state] || {}) : [];
+  const suburbNames = state && city ? (DATA[state]?.[city] || []).map((row) => row[0]) : [];
+  const [open, setOpen] = useState(false);
+  const query = suburb.trim().toLowerCase();
+  const matches = suburbNames
+    .filter((name) => !query || name.toLowerCase().includes(query))
+    .sort((a, b) => Number(!a.toLowerCase().startsWith(query)) - Number(!b.toLowerCase().startsWith(query)) || a.localeCompare(b))
+    .slice(0, 12);
   const selectClass = (empty: boolean) =>
     `min-h-11 w-full rounded-md border bg-bg px-3 text-sm ${invalid && empty ? "border-danger ring-2 ring-danger" : "border-border"}`;
 
@@ -216,18 +223,54 @@ export function RegionMap({
             ))}
           </select>
         </label>
-        <label className="block text-sm" htmlFor="svc-suburb">
-          <span className="mb-1 block font-medium">Suburb</span>
+        <div className="relative block text-sm">
+          <label className="mb-1 block font-medium" htmlFor="svc-suburb">
+            Suburb
+          </label>
           <input
             id="svc-suburb"
             className={selectClass(Boolean(city) && !suburb.trim())}
             value={suburb}
             disabled={!city}
+            maxLength={60}
             placeholder={city ? "Type your suburb" : "Select a city first"}
-            autoComplete="address-level2"
-            onChange={(event) => onPick({ state, city, suburb: event.target.value })}
+            autoComplete="off"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls="svc-suburb-list"
+            onFocus={() => setOpen(true)}
+            onBlur={() => window.setTimeout(() => setOpen(false), 160)}
+            onChange={(event) => {
+              setOpen(true);
+              onPick({ state, city, suburb: event.target.value });
+            }}
           />
-        </label>
+          {open && city ? (
+            <ul
+              id="svc-suburb-list"
+              role="listbox"
+              className="absolute z-[1100] mt-1 max-h-52 w-full overflow-auto rounded-md border border-border bg-bg shadow"
+            >
+              {matches.map((item) => (
+                <li key={item}>
+                  <button
+                    type="button"
+                    role="option"
+                    className="block w-full px-3 py-2 text-left text-sm hover:bg-surface"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      onPick({ state, city, suburb: item });
+                      setOpen(false);
+                    }}
+                  >
+                    {item}
+                  </button>
+                </li>
+              ))}
+              {matches.length === 0 ? <li className="px-3 py-2 text-sm text-muted">No suburb matches that</li> : null}
+            </ul>
+          ) : null}
+        </div>
       </div>
       <div className="relative mt-2">
         <div
@@ -257,7 +300,7 @@ export function RegionMap({
       <p className="mt-1 text-xs text-muted">
         {suburb
           ? `${km} km around ${suburb}, ${city}. Use + and − or the scroll wheel to change the radius.`
-          : "Type your suburb or tap the map. Then use + and − to change the radius."}
+          : "Type your suburb. The list finds it as you type."}
       </p>
     </div>
   );
