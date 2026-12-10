@@ -1,10 +1,37 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { MarketProvider } from "@/components/market-provider";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "EV Rescue Australia";
+
+function Root() {
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem("evr-chunk-reload");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <HeadContent />
+      </head>
+      <body className="min-h-screen bg-bg text-fg antialiased" suppressHydrationWarning>
+        <PreviewHostBridge />
+        <AuthProvider>
+          <MarketProvider>
+            <Outlet />
+          </MarketProvider>
+        </AuthProvider>
+        <Scripts />
+      </body>
+    </html>
+  );
+}
 
 export const Route = createRootRoute({
   head: () => ({
@@ -20,7 +47,8 @@ export const Route = createRootRoute({
       },
     ],
     links: [
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "icon", type: "image/png", sizes: "192x192", href: "/favicon-192.png" },
+      { rel: "icon", type: "image/png", sizes: "48x48", href: "/favicon-48.png" },
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
@@ -32,20 +60,5 @@ export const Route = createRootRoute({
       { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
     ],
   }),
-  component: () => (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <HeadContent />
-      </head>
-      <body className="min-h-screen bg-bg text-fg antialiased" suppressHydrationWarning>
-        <PreviewHostBridge />
-        <AuthProvider>
-          <MarketProvider>
-            <Outlet />
-          </MarketProvider>
-        </AuthProvider>
-        <Scripts />
-      </body>
-    </html>
-  ),
+  component: Root,
 });
