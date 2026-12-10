@@ -183,7 +183,7 @@ function MyAdsPage() {
                 <span>
                   <span className="block font-semibold">{service.name}</span>
                   <span className="block text-sm text-muted">
-                    {service.serviceType} · {service.city}, {service.state}
+                    {service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType} · {service.city}, {service.state}
                     {service.featured ? " · Featured" : ""}
                     {service.review === "pending" ? " · Waiting for a check" : ""}
                     {service.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}

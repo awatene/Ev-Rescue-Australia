@@ -83,6 +83,7 @@ export type Service = {
   phone: string;
   email: string;
   website?: string;
+  mobile?: boolean;
   ownerEmail?: string;
   review?: "pending" | "rejected" | "paused";
 };

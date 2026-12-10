@@ -22,7 +22,7 @@ export const Route = createFileRoute("/list")({
 });
 
 type ListForm = {
-  type: "" | "ev" | "parts" | "service" | "ebike";
+  type: "" | "ev" | "parts" | "service" | "mobile" | "ebike";
   make: string;
   model: string;
   year: string;
@@ -169,7 +169,7 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
   if (!service || kind !== "service") return null;
   return {
     ...base,
-    type: "service",
+    type: service.mobile ? "mobile" : "service",
     svcName: service.name,
     svcType: service.serviceType,
     svcState: service.state,
@@ -375,7 +375,7 @@ function ListPage() {
     const existing =
       form.type === "parts"
         ? ownedParts.find((part) => part.id === editingId)
-        : form.type === "service"
+        : form.type === "service" || form.type === "mobile"
           ? ownedServices.find((service) => service.id === editingId)
           : ownedCars.find((car) => car.id === (editingId || carId));
     const live = (status?: "pending" | "rejected" | "paused") => status !== "pending" && status !== "rejected";
@@ -484,6 +484,7 @@ function ListPage() {
         phone: form.contactPhone.trim(),
         email: form.contactEmail.trim() || user.email,
         website: form.svcWebsite.trim() || undefined,
+        mobile: form.type === "mobile",
         ownerEmail: user.email,
         review,
       });
@@ -495,12 +496,12 @@ function ListPage() {
       const title =
         form.type === "parts"
           ? form.partDesc.trim() || `${form.partYear} ${form.partMake} ${form.partModel}`.trim()
-          : form.type === "service"
+          : form.type === "service" || form.type === "mobile"
             ? form.svcName.trim()
             : `${form.year} ${form.make} ${form.model}`.trim();
       const place =
-        form.type === "parts" ? `${form.partCity}, ${form.partState}` : form.type === "service" ? `${form.svcCity}, ${form.svcState}` : `${form.city}, ${form.state}`;
-      const kind = form.type === "parts" ? "part" : form.type === "service" ? "service" : "car";
+        form.type === "parts" ? `${form.partCity}, ${form.partState}` : form.type === "service" || form.type === "mobile" ? `${form.svcCity}, ${form.svcState}` : `${form.city}, ${form.state}`;
+      const kind = form.type === "parts" ? "part" : form.type === "service" || form.type === "mobile" ? "service" : "car";
       const root = window.location.pathname.replace(/\/list\/?$/, "");
       const link = `${window.location.origin}${root}/admin?open=${encodeURIComponent(`${kind}:${id}`)}`;
       notifyAdmin({
@@ -527,7 +528,7 @@ function ListPage() {
       return;
     }
     if (payForFeature) {
-      const kind = form.type === "parts" ? "part" : form.type === "service" ? "service" : "car";
+      const kind = form.type === "parts" ? "part" : form.type === "service" || form.type === "mobile" ? "service" : "car";
       setPendingPay({ kind, id });
       void navigate({ to: "/pay" });
       return;
@@ -605,7 +606,8 @@ function ListPage() {
               <option value="ev">EV</option>
               <option value="ebike">eBike</option>
               <option value="parts">Parts</option>
-              <option value="service">Service</option>
+              <option value="service">Service centres</option>
+              <option value="mobile">Mobile services</option>
             </select>
           </label>
 
@@ -723,7 +725,7 @@ function ListPage() {
             </div>
           ) : null}
 
-          {form.type === "service" ? (
+          {form.type === "service" || form.type === "mobile" ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm sm:col-span-2">
                 <span className="mb-1 block font-medium">Business name</span>
@@ -764,7 +766,7 @@ function ListPage() {
             <p className="mb-3 text-xs text-muted">Filled in for you. You do not need to retype them.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Name" value={form.contactName} onChange={(contactName) => update({ contactName })} />
-              {form.type === "service" ? null : <Field label="Email" value={form.contactEmail} onChange={(contactEmail) => update({ contactEmail })} />}
+              {form.type === "service" || form.type === "mobile" ? null : <Field label="Email" value={form.contactEmail} onChange={(contactEmail) => update({ contactEmail })} />}
             </div>
           </fieldset>
 

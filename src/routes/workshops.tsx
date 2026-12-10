@@ -161,7 +161,7 @@ function WorkshopsPage() {
                 {service.photos[0] ? <FitPhoto src={service.photos[0]} /> : <CarArt make="Other" frame={1} />}
                 <div className="p-4">
                   <h2 className="font-semibold">{service.name}</h2>
-                  <p className="text-sm text-muted">{service.serviceType}</p>
+                  <p className="text-sm text-muted">{service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType}</p>
                   <p className="mt-1 text-sm text-muted">{service.note}</p>
                   <p className="text-sm text-muted">
                     {service.city}, {service.state}

@@ -165,6 +165,7 @@ function normalizeService(value: unknown, index: number): Service {
     phone: str(raw.phone, "0400 000 000"),
     email: str(raw.email, "workshop@example.com"),
     website: str(raw.website) || undefined,
+    mobile: Boolean(raw.mobile),
     ownerEmail: str(raw.ownerEmail) || undefined,
     review: adReview(raw.review),
   };

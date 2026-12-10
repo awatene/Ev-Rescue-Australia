@@ -756,7 +756,7 @@ export function ServiceDialog({
       {reviewActions}
       <h2 className="text-xl font-semibold">{service.name}</h2>
       <p className="mt-1 text-sm text-muted">
-        {service.city}, {service.state} · {service.serviceType}
+        {service.city}, {service.state} · {service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType}
       </p>
       <div className="mt-4 grid gap-2">
         <button
