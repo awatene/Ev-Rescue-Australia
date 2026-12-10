@@ -179,7 +179,17 @@ export function RegionMap({
   const cities = state ? Object.keys(DATA[state] || {}) : [];
   const suburbNames = state && city ? (DATA[state]?.[city] || []).map((row) => row[0]) : [];
   const [open, setOpen] = useState(false);
+  const [cityOpen, setCityOpen] = useState(false);
+  const [cityQuery, setCityQuery] = useState(city);
+  useEffect(() => {
+    setCityQuery(city);
+  }, [city]);
   const query = suburb.trim().toLowerCase();
+  const cityText = cityQuery.trim().toLowerCase();
+  const cityMatches = cities
+    .filter((name) => !cityText || name.toLowerCase().includes(cityText))
+    .sort((a, b) => Number(!a.toLowerCase().startsWith(cityText)) - Number(!b.toLowerCase().startsWith(cityText)) || a.localeCompare(b))
+    .slice(0, 12);
   const matches = suburbNames
     .filter((name) => !query || name.toLowerCase().includes(query))
     .sort((a, b) => Number(!a.toLowerCase().startsWith(query)) - Number(!b.toLowerCase().startsWith(query)) || a.localeCompare(b))
@@ -206,23 +216,60 @@ export function RegionMap({
             ))}
           </select>
         </label>
-        <label className="block text-sm" htmlFor="svc-city">
-          <span className="mb-1 block font-medium">City</span>
-          <select
+        <div className="relative block text-sm">
+          <label className="mb-1 block font-medium" htmlFor="svc-city">
+            City
+          </label>
+          <input
             id="svc-city"
             className={selectClass(Boolean(state) && !city)}
-            value={city}
+            value={cityQuery}
             disabled={!state}
-            onChange={(event) => onPick({ state, city: event.target.value, suburb: "" })}
-          >
-            <option value="">Select city</option>
-            {cities.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </label>
+            maxLength={60}
+            placeholder={state ? "Type your city" : "Select a state first"}
+            autoComplete="off"
+            role="combobox"
+            aria-expanded={cityOpen}
+            aria-controls="svc-city-list"
+            onFocus={() => setCityOpen(true)}
+            onBlur={() =>
+              window.setTimeout(() => {
+                setCityOpen(false);
+                setCityQuery(city);
+              }, 160)
+            }
+            onChange={(event) => {
+              setCityQuery(event.target.value);
+              setCityOpen(true);
+            }}
+          />
+          {cityOpen && state ? (
+            <ul
+              id="svc-city-list"
+              role="listbox"
+              className="absolute z-[1100] mt-1 max-h-52 w-full overflow-auto rounded-md border border-border bg-bg shadow"
+            >
+              {cityMatches.map((item) => (
+                <li key={item}>
+                  <button
+                    type="button"
+                    role="option"
+                    className="block w-full px-3 py-2 text-left text-sm hover:bg-surface"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      onPick({ state, city: item, suburb: item === city ? suburb : "" });
+                      setCityQuery(item);
+                      setCityOpen(false);
+                    }}
+                  >
+                    {item}
+                  </button>
+                </li>
+              ))}
+              {cityMatches.length === 0 ? <li className="px-3 py-2 text-sm text-muted">No city matches that</li> : null}
+            </ul>
+          ) : null}
+        </div>
         <div className="relative block text-sm">
           <label className="mb-1 block font-medium" htmlFor="svc-suburb">
             Suburb
