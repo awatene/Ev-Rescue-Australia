@@ -10,7 +10,6 @@ import type { Car, Part, Service } from "@/lib/market/types";
 import { Charging } from "@/components/charging";
 import { CarArt } from "@/components/car-art";
 import { WriteOffTag } from "@/components/write-off-tag";
-import { RegionPreview } from "@/components/region-map";
 
 export function DialogFrame({
   title,
@@ -776,7 +775,6 @@ export function ServiceDialog({
         <p className="mt-2 text-sm">{service.note || "No description added."}</p>
       </section>
       <SellerCard name={service.name} detail={`${service.serviceType} · ${servicePlace(service)}`} email={service.ownerEmail || service.email} />
-      <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} />
       <ReportAd kind="service" id={service.id} title={service.name} startOpen={startFlag} />
     </DialogFrame>
   );
