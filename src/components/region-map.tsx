@@ -118,9 +118,12 @@ export function RegionMap({
   const onPickRef = useRef(onPick);
   const onRadiusRef = useRef(onRadius);
   const placeRef = useRef({ state, city, suburb, radius });
+  const cityRef = useRef(city);
+  const applyPickRef = useRef<(place: { state: string; city: string; suburb: string }) => void>(() => {});
   onPickRef.current = onPick;
   onRadiusRef.current = onRadius;
   placeRef.current = { state, city, suburb, radius };
+  cityRef.current = city;
   const km = nearestRadius(radius);
 
   useEffect(() => {
@@ -153,7 +156,7 @@ export function RegionMap({
       }).addTo(map);
       map.on("click", (event) => {
         const next = nearestSpot(event.latlng.lat, event.latlng.lng);
-        onPickRef.current({ state: next.state, city: next.city, suburb: next.suburb });
+        applyPickRef.current({ state: next.state, city: next.city, suburb: next.suburb });
       });
       mapRef.current = map;
       circleRef.current = circle;
@@ -181,6 +184,13 @@ export function RegionMap({
   const [open, setOpen] = useState(false);
   const [cityOpen, setCityOpen] = useState(false);
   const [cityQuery, setCityQuery] = useState(city);
+  applyPickRef.current = (place) => {
+    cityRef.current = place.city;
+    setCityQuery(place.city);
+    setCityOpen(false);
+    setOpen(false);
+    onPick(place);
+  };
   useEffect(() => {
     setCityQuery(city);
   }, [city]);
@@ -235,7 +245,7 @@ export function RegionMap({
             onBlur={() =>
               window.setTimeout(() => {
                 setCityOpen(false);
-                setCityQuery(city);
+                setCityQuery(cityRef.current);
               }, 160)
             }
             onChange={(event) => {
@@ -347,7 +357,7 @@ export function RegionMap({
       <p className="mt-1 text-xs text-muted">
         {suburb
           ? `${km} km around ${suburb}, ${city}. Use + and − or the scroll wheel to change the radius.`
-          : "Type your suburb. The list finds it as you type."}
+          : "Type a suburb, or click the map to find it."}
       </p>
     </div>
   );
