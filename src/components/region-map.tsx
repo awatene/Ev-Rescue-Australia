@@ -434,7 +434,7 @@ export function RegionPreview({
     <div className="pointer-events-none mt-3">
       <div
         ref={box}
-        className="region-map h-36 w-full overflow-hidden rounded-md border border-border"
+        className="region-map h-20 w-full overflow-hidden rounded-md border border-border"
         aria-label={`Map showing ${km} kilometres around ${suburb || city}`}
       />
       <p className="mt-1 text-[10px] text-muted">© OpenStreetMap</p>
