@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { money, kmLabel, isPublicAd, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
+import { money, kmLabel, DEMO_PHONE, isPublicAd, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
@@ -728,6 +728,8 @@ export function ServiceDialog({
   reviewActions?: ReactNode;
 }) {
   const website = serviceWebsite(service.website);
+  const phone = service.phone && service.phone !== DEMO_PHONE ? service.phone : "";
+  const tel = phone.replace(/[^\d+]/g, "");
   const [saved, toggleSaved] = useSaved(`service:${service.id}`);
   const [shareNote, setShareNote] = useState("");
 
@@ -759,6 +761,16 @@ export function ServiceDialog({
           </a>
         ) : (
           <p className="text-sm text-muted">No website listed</p>
+        )}
+        {phone ? (
+          <p className="text-sm">
+            Phone:{" "}
+            <a className="text-accent underline" href={`tel:${tel}`}>
+              {phone}
+            </a>
+          </p>
+        ) : (
+          <p className="text-sm text-muted">No phone number listed</p>
         )}
         <div className="mt-3 flex gap-2">
           <button type="button" className="glow-hover h-8 rounded-md border border-border px-3 text-xs font-semibold" onClick={toggleSaved}>
