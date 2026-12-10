@@ -438,10 +438,7 @@
   }
 }
 
-.region-map .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(180deg) brightness(0.92) contrast(0.9);
-}
-
 .region-map img.leaflet-tile {
+  filter: invert(100%) hue-rotate(180deg) brightness(0.92) contrast(0.9);
   mix-blend-mode: normal !important;
 }
