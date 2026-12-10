@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { money, kmLabel, DEMO_EMAIL, DEMO_PHONE, isPublicAd, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
+import { money, kmLabel, isPublicAd, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
@@ -716,10 +716,8 @@ export function PartDialog({
 
 export function ServiceDialog({
   service,
-  showContact,
   startFlag = false,
   onClose,
-  onContact,
   reviewActions,
 }: {
   service: Service;
@@ -730,13 +728,8 @@ export function ServiceDialog({
   reviewActions?: ReactNode;
 }) {
   const website = serviceWebsite(service.website);
-  const [open, setOpen] = useState(showContact && !website);
   const [saved, toggleSaved] = useSaved(`service:${service.id}`);
   const [shareNote, setShareNote] = useState("");
-  useEffect(() => setOpen(showContact && !website), [service.id, showContact, website]);
-  const phone = service.phone && service.phone !== DEMO_PHONE ? service.phone : "";
-  const email = service.email && service.email !== DEMO_EMAIL ? service.email : "";
-  const tel = phone.replace(/[^\d+]/g, "");
 
   async function share() {
     const url = adLink("service", service.id);
@@ -760,21 +753,13 @@ export function ServiceDialog({
         {service.radiusKm || 50} km around {servicePlace(service)} · {service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType}
       </p>
       <div className="mt-4 grid gap-2">
-        <button
-          type="button"
-          className="contact-glow glow-hover min-h-11 rounded-md bg-accent text-sm font-semibold text-accent-ink"
-          onClick={() => {
-            if (!onContact()) return;
-            const href = serviceWebsite(service.website);
-            if (href) {
-              window.open(href, "_blank", "noopener,noreferrer");
-              return;
-            }
-            setOpen(true);
-          }}
-        >
-          Contact
-        </button>
+        {website ? (
+          <a className="text-sm break-all text-accent underline" href={website} target="_blank" rel="noreferrer">
+            {service.website}
+          </a>
+        ) : (
+          <p className="text-sm text-muted">No website listed</p>
+        )}
         <div className="mt-3 flex gap-2">
           <button type="button" className="glow-hover h-8 rounded-md border border-border px-3 text-xs font-semibold" onClick={toggleSaved}>
             {saved ? "Saved" : "Save"}
@@ -785,37 +770,6 @@ export function ServiceDialog({
         </div>
       </div>
       {shareNote ? <p className="mt-2 text-sm text-muted">{shareNote}</p> : null}
-      {open ? (
-        <div className="mt-4 rounded-md bg-bg p-4 text-sm" role="status">
-          <p className="font-semibold">Contact details</p>
-          {phone ? (
-            <p className="mt-2">
-              Phone:{" "}
-              <a className="text-accent underline" href={`tel:${tel}`}>
-                {phone}
-              </a>
-            </p>
-          ) : (
-            <p className="mt-2">No phone number is listed.</p>
-          )}
-          {email ? (
-            <p>
-              Email:{" "}
-              <a className="text-accent underline" href={`mailto:${email}`}>
-                {email}
-              </a>
-            </p>
-          ) : null}
-          {service.website ? (
-            <p>
-              Website:{" "}
-              <a className="text-accent underline" href={serviceWebsite(service.website)} target="_blank" rel="noreferrer">
-                {service.website}
-              </a>
-            </p>
-          ) : null}
-        </div>
-      ) : null}
       <section className="mt-5 border-t border-border pt-4">
         <h3 className="text-sm font-semibold">Description</h3>
         <p className="mt-2 text-sm">{service.note || "No description added."}</p>

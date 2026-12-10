@@ -174,21 +174,18 @@ function WorkshopsPage() {
                 </div>
               </button>
               <div className="px-4 pb-4">
-                <button
-                  type="button"
-                  className="contact-glow glow-hover min-h-11 rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink"
-                  onClick={() => {
-                    if (!allowContact(service.id)) return;
-                    const href = serviceWebsite(service.website);
-                    if (href) {
-                      window.open(href, "_blank", "noopener,noreferrer");
-                      return;
-                    }
-                    setActive({ id: service.id, contact: true, flag: false });
-                  }}
-                >
-                  Contact
-                </button>
+                {serviceWebsite(service.website) ? (
+                  <a
+                    className="text-sm break-all text-accent underline"
+                    href={serviceWebsite(service.website)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {service.website}
+                  </a>
+                ) : (
+                  <p className="text-sm text-muted">No website listed</p>
+                )}
               </div>
             </article>
               ))}
