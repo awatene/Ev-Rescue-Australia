@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Charging } from "@/components/charging";
 import { Shell } from "@/components/shell";
 import { PhotoPicker } from "@/components/photo-picker";
+import { RegionMap } from "@/components/region-map";
 import { useMarket } from "@/components/market-provider";
 import { CITIES, E_MOTO_MAKES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, YEARS, plateClass, plateFont, plateName } from "@/lib/market/data";
 import { packPhotos } from "@/lib/market/images";
@@ -283,7 +284,6 @@ function ListPage() {
 
   const cities = CITIES[form.state] ?? [];
   const partCities = CITIES[form.partState] ?? [];
-  const svcCities = CITIES[form.svcState] ?? [];
   const models = MODELS_BY_MAKE[form.make] ?? [];
   const partModels = MODELS_BY_MAKE[form.partMake] ?? [];
 
@@ -328,8 +328,7 @@ function ListPage() {
           : [
               ["svc-name", form.svcName.trim(), "Business name is required."],
               ["svc-type", form.svcType, "Service type is required."],
-              ["svc-state", form.svcState, "State is required."],
-              ["svc-city", form.svcCity, "City is required."],
+              ["svc-region", form.svcCity, "Region is required."],
               ["svc-phone", form.contactPhone.trim(), "Phone is required."],
             ];
     const missedIds = missing.filter((item) => !item[1]).map((item) => item[0]);
@@ -739,8 +738,12 @@ function ListPage() {
                   <option value="Both">Both</option>
                 </select>
               </label>
-              <Select id="svc-state" invalid={missed.includes("svc-state") && !form.svcState} label="State" value={form.svcState} options={[...STATES]} onChange={(svcState) => update({ svcState, svcCity: "" })} />
-              <Select id="svc-city" invalid={missed.includes("svc-city") && !form.svcCity} label="City" value={form.svcCity} options={svcCities} placeholder="Select city" onChange={(svcCity) => update({ svcCity })} />
+              <RegionMap
+                state={form.svcState}
+                city={form.svcCity}
+                invalid={missed.includes("svc-region") && !form.svcCity}
+                onPick={({ state: svcState, city: svcCity }) => update({ svcState, svcCity })}
+              />
               <Field label="Email" value={form.contactEmail} onChange={(contactEmail) => update({ contactEmail })} />
               <Field id="svc-phone" invalid={missed.includes("svc-phone") && !form.contactPhone.trim()} label="Phone number" value={form.contactPhone} onChange={(contactPhone) => update({ contactPhone })} />
               <Field label="Website address" value={form.svcWebsite} onChange={(svcWebsite) => update({ svcWebsite })} />
