@@ -7,9 +7,10 @@ import { useMarket } from "@/components/market-provider";
 import { CarArt } from "@/components/car-art";
 import { FitPhoto } from "@/components/fit-photo";
 import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
+import { RegionPreview } from "@/components/region-map";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, money } from "@/lib/market/data";
+import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, listedEmail, money } from "@/lib/market/data";
 import { randomFeatured } from "@/lib/market/widen";
 import type { HomeSearch } from "@/lib/market/types";
 
@@ -203,7 +204,7 @@ function HomePage() {
                   : entry.kind === "part"
                     ? entry.item.title
                     : entry.item.name;
-              const place = `${entry.item.city}, ${entry.item.state}`;
+              const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : `${entry.item.city}, ${entry.item.state}`;
               const priceLabel = entry.kind === "service" ? entry.item.serviceType : money(entry.item.price);
               return (
                 <button
@@ -230,7 +231,16 @@ function HomePage() {
                     <p className="text-xs font-semibold text-accent">Featured</p>
                     <p className="font-semibold">{title}</p>
                     <p className="text-sm text-muted">{place}</p>
-                    <p className="text-sm font-semibold">{priceLabel}</p>
+                    {entry.kind === "service" ? (
+                      <>
+                        <p className="text-sm break-all">Email: {listedEmail(entry.item.email)}</p>
+                        <p className="text-sm">Phone: {entry.item.phone}</p>
+                        <p className="text-sm break-all">Website: {entry.item.website || "Not listed"}</p>
+                        <RegionPreview state={entry.item.state} city={entry.item.city} suburb={entry.item.suburb} radius={entry.item.radiusKm} />
+                      </>
+                    ) : (
+                      <p className="text-sm font-semibold">{priceLabel}</p>
+                    )}
                   </div>
                 </button>
               );
@@ -276,7 +286,7 @@ function HomePage() {
                     : entry.kind === "part"
                       ? entry.item.title
                       : entry.item.name;
-                const place = `${entry.item.city}, ${entry.item.state}`;
+                const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : `${entry.item.city}, ${entry.item.state}`;
                 const priceLabel = entry.kind === "service" ? entry.item.serviceType : money(entry.item.price);
                 const label = entry.kind === "car" ? "EV" : entry.kind === "ebike" ? "eBike" : entry.kind === "part" ? "EV part" : "EV workshop";
                 const photo = entry.item.photos[0];
@@ -299,7 +309,16 @@ function HomePage() {
                       <p className="text-xs font-semibold text-accent">{label}</p>
                       <p className="font-semibold">{title}</p>
                       <p className="text-sm text-muted">{place}</p>
-                      <p className="text-sm font-semibold">{priceLabel}</p>
+                      {entry.kind === "service" ? (
+                        <>
+                          <p className="text-sm break-all">Email: {listedEmail(entry.item.email)}</p>
+                          <p className="text-sm">Phone: {entry.item.phone}</p>
+                          <p className="text-sm break-all">Website: {entry.item.website || "Not listed"}</p>
+                          <RegionPreview state={entry.item.state} city={entry.item.city} suburb={entry.item.suburb} radius={entry.item.radiusKm} />
+                        </>
+                      ) : (
+                        <p className="text-sm font-semibold">{priceLabel}</p>
+                      )}
                     </div>
                   </button>
                 );

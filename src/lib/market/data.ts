@@ -55,6 +55,12 @@ export function servicePlace(service: { suburb?: string; city: string; state: st
   return [service.suburb, service.city, service.state].filter(Boolean).join(", ");
 }
 
+export function listedEmail(email?: string) {
+  const value = email?.trim();
+  if (!value || value === DEMO_EMAIL) return "";
+  return value;
+}
+
 export function serviceWebsite(website?: string) {
   const value = website?.trim();
   if (!value) return "";

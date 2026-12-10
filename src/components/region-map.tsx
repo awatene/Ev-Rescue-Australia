@@ -266,3 +266,67 @@ export function RegionMap({
     </div>
   );
 }
+
+export function RegionPreview({
+  state,
+  city,
+  suburb,
+  radius,
+}: {
+  state: string;
+  city: string;
+  suburb?: string;
+  radius?: number;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const km = nearestRadius(radius || 50);
+
+  useEffect(() => {
+    let dead = false;
+    const node = box.current;
+    if (!node) return;
+    let map: import("leaflet").Map | null = null;
+    void (async () => {
+      const leaflet = await import("leaflet");
+      const loaded = leaflet as typeof import("leaflet") & { default?: typeof import("leaflet") };
+      if (dead) return;
+      const L = loaded.default?.map ? loaded.default : loaded;
+      const centre = (suburb && suburbSpot(state, city, suburb)) || cityCentre(state, city);
+      map = L.map(node, {
+        scrollWheelZoom: false,
+        zoomControl: false,
+        dragging: false,
+        doubleClickZoom: false,
+        boxZoom: false,
+        keyboard: false,
+        attributionControl: false,
+      }).setView(centre ? [centre.lat, centre.lng] : [-25.6, 134.3], centre ? 9 : 4);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+      if (!centre) return;
+      const circle = L.circle([centre.lat, centre.lng], {
+        radius: km * 1000,
+        color: "#22c55e",
+        weight: 2,
+        fillColor: "#22c55e",
+        fillOpacity: 0.2,
+      }).addTo(map);
+      map.fitBounds(circle.getBounds(), { padding: [12, 12] });
+      window.setTimeout(() => map?.invalidateSize(), 80);
+    })();
+    return () => {
+      dead = true;
+      map?.remove();
+    };
+  }, [state, city, suburb, km]);
+
+  return (
+    <div className="pointer-events-none mt-3">
+      <div
+        ref={box}
+        className="region-map h-36 w-full overflow-hidden rounded-md border border-border"
+        aria-label={`Map showing ${km} kilometres around ${suburb || city}`}
+      />
+      <p className="mt-1 text-[10px] text-muted">© OpenStreetMap</p>
+    </div>
+  );
+}

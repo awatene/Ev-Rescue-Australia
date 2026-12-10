@@ -4,9 +4,10 @@ import { Shell } from "@/components/shell";
 import { CarArt } from "@/components/car-art";
 import { FitPhoto } from "@/components/fit-photo";
 import { ServiceDialog } from "@/components/ad-dialog";
+import { RegionPreview } from "@/components/region-map";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, FEATURED_OFFERS, STATES, canViewAd, isPublicAd, servicePlace, serviceWebsite } from "@/lib/market/data";
+import { CITIES, FEATURED_OFFERS, STATES, canViewAd, isPublicAd, listedEmail, serviceWebsite } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type WorkshopsSearch = { state?: string; open?: string; panel?: string; notice?: string };
@@ -163,9 +164,11 @@ function WorkshopsPage() {
                   <h2 className="font-semibold">{service.name}</h2>
                   <p className="text-sm text-muted">{service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType}</p>
                   <p className="mt-1 text-sm text-muted">{service.note}</p>
-                  <p className="text-sm text-muted">
-                    {service.radiusKm || 50} km around {servicePlace(service)}
-                  </p>
+                  <p className="mt-2 text-sm">Suburb: {service.suburb || service.city}</p>
+                  <p className="text-sm break-all">Email: {listedEmail(service.email)}</p>
+                  <p className="text-sm">Phone: {service.phone}</p>
+                  <p className="text-sm break-all">Website: {service.website || "Not listed"}</p>
+                  <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} />
                 </div>
               </button>
               <div className="px-4 pb-4">
