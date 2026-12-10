@@ -6,7 +6,7 @@ import { FitPhoto } from "@/components/fit-photo";
 import { ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, FEATURED_OFFERS, STATES, canViewAd, isPublicAd, servicePlace } from "@/lib/market/data";
+import { CITIES, FEATURED_OFFERS, STATES, canViewAd, isPublicAd, servicePlace, serviceWebsite } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type WorkshopsSearch = { state?: string; open?: string; panel?: string; notice?: string };
@@ -173,7 +173,13 @@ function WorkshopsPage() {
                   type="button"
                   className="contact-glow glow-hover min-h-11 rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink"
                   onClick={() => {
-                    if (allowContact(service.id)) setActive({ id: service.id, contact: true, flag: false });
+                    if (!allowContact(service.id)) return;
+                    const href = serviceWebsite(service.website);
+                    if (href) {
+                      window.open(href, "_blank", "noopener,noreferrer");
+                      return;
+                    }
+                    setActive({ id: service.id, contact: true, flag: false });
                   }}
                 >
                   Contact

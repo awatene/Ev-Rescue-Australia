@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { money, kmLabel, DEMO_EMAIL, DEMO_PHONE, isPublicAd, plateClass, plateFont, plateName, servicePlace } from "@/lib/market/data";
+import { money, kmLabel, DEMO_EMAIL, DEMO_PHONE, isPublicAd, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
@@ -729,10 +729,11 @@ export function ServiceDialog({
   onContact: () => boolean;
   reviewActions?: ReactNode;
 }) {
-  const [open, setOpen] = useState(showContact);
+  const website = serviceWebsite(service.website);
+  const [open, setOpen] = useState(showContact && !website);
   const [saved, toggleSaved] = useSaved(`service:${service.id}`);
   const [shareNote, setShareNote] = useState("");
-  useEffect(() => setOpen(showContact), [service.id, showContact]);
+  useEffect(() => setOpen(showContact && !website), [service.id, showContact, website]);
   const phone = service.phone && service.phone !== DEMO_PHONE ? service.phone : "";
   const email = service.email && service.email !== DEMO_EMAIL ? service.email : "";
   const tel = phone.replace(/[^\d+]/g, "");
@@ -763,7 +764,13 @@ export function ServiceDialog({
           type="button"
           className="contact-glow glow-hover min-h-11 rounded-md bg-accent text-sm font-semibold text-accent-ink"
           onClick={() => {
-            if (onContact()) setOpen(true);
+            if (!onContact()) return;
+            const href = serviceWebsite(service.website);
+            if (href) {
+              window.open(href, "_blank", "noopener,noreferrer");
+              return;
+            }
+            setOpen(true);
           }}
         >
           Contact
@@ -802,7 +809,7 @@ export function ServiceDialog({
           {service.website ? (
             <p>
               Website:{" "}
-              <a className="text-accent underline" href={service.website.startsWith("http") ? service.website : `https://${service.website}`} target="_blank" rel="noreferrer">
+              <a className="text-accent underline" href={serviceWebsite(service.website)} target="_blank" rel="noreferrer">
                 {service.website}
               </a>
             </p>

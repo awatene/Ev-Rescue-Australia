@@ -55,6 +55,12 @@ export function servicePlace(service: { suburb?: string; city: string; state: st
   return [service.suburb, service.city, service.state].filter(Boolean).join(", ");
 }
 
+export function serviceWebsite(website?: string) {
+  const value = website?.trim();
+  if (!value) return "";
+  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
+}
+
 export const CITIES: Record<string, string[]> = {
   QLD: ["Brisbane", "Gold Coast", "Sunshine Coast", "Townsville", "Cairns", "Toowoomba"],
   NSW: ["Sydney", "Newcastle", "Wollongong", "Central Coast", "Albury"],
