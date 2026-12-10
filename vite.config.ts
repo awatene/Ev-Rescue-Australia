@@ -175,6 +175,14 @@ export default defineConfig(({ command, isPreview }) => ({
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.
             serverDir: "./server",
+            // Do not let Nitro mark every /assets response immutable. A missing
+            // chunk would then be cached for a year. scripts/fix-asset-cache.mjs
+            // puts the long cache back on files that exist.
+            routeRules: {
+              "/assets/**": {
+                headers: { "cache-control": "public, max-age=0, must-revalidate" },
+              },
+            },
           }),
         ]
       : []),
