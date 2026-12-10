@@ -165,7 +165,7 @@ function WorkshopsPage() {
                   <p className="text-sm text-muted">{service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType}</p>
                   <p className="mt-1 text-sm text-muted">{service.note}</p>
                   <p className="mt-2 text-sm">Suburb: {service.suburb || service.city}</p>
-                  <p className="text-sm break-all">Email: {listedEmail(service.email)}</p>
+                  {listedEmail(service.email) ? <p className="text-sm break-all">Email: {listedEmail(service.email)}</p> : null}
                   <p className="text-sm">Phone: {service.phone}</p>
                   <p className="text-sm break-all">Website: {service.website || "Not listed"}</p>
                   <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} />

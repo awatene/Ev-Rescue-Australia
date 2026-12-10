@@ -233,7 +233,7 @@ function HomePage() {
                     <p className="text-sm text-muted">{place}</p>
                     {entry.kind === "service" ? (
                       <>
-                        <p className="text-sm break-all">Email: {listedEmail(entry.item.email)}</p>
+                        {listedEmail(entry.item.email) ? <p className="text-sm break-all">Email: {listedEmail(entry.item.email)}</p> : null}
                         <p className="text-sm">Phone: {entry.item.phone}</p>
                         <p className="text-sm break-all">Website: {entry.item.website || "Not listed"}</p>
                         <RegionPreview state={entry.item.state} city={entry.item.city} suburb={entry.item.suburb} radius={entry.item.radiusKm} />
@@ -311,7 +311,7 @@ function HomePage() {
                       <p className="text-sm text-muted">{place}</p>
                       {entry.kind === "service" ? (
                         <>
-                          <p className="text-sm break-all">Email: {listedEmail(entry.item.email)}</p>
+                          {listedEmail(entry.item.email) ? <p className="text-sm break-all">Email: {listedEmail(entry.item.email)}</p> : null}
                           <p className="text-sm">Phone: {entry.item.phone}</p>
                           <p className="text-sm break-all">Website: {entry.item.website || "Not listed"}</p>
                           <RegionPreview state={entry.item.state} city={entry.item.city} suburb={entry.item.suburb} radius={entry.item.radiusKm} />
