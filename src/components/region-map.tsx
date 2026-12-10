@@ -56,7 +56,7 @@ function nearestSpot(lat: number, lng: number) {
   return best;
 }
 
-const RADII = [5, 10, 25, 50, 100, 200];
+const RADII = [50, 75, 100, 150, 200];
 
 function nearestRadius(km: number) {
   return RADII.reduce((best, item) => (Math.abs(item - km) < Math.abs(best - km) ? item : best), RADII[2]);
@@ -329,6 +329,21 @@ export function RegionMap({
           ) : null}
         </div>
       </div>
+      <label className="mt-3 block text-sm" htmlFor="svc-radius">
+        <span className="mb-1 block font-medium">Distance</span>
+        <select
+          id="svc-radius"
+          className={selectClass(false)}
+          value={km}
+          onChange={(event) => onRadius(Number(event.target.value))}
+        >
+          {RADII.map((item) => (
+            <option key={item} value={item}>
+              {item} km
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="relative mt-2">
         <div
           ref={box}
@@ -356,7 +371,7 @@ export function RegionMap({
       </div>
       <p className="mt-1 text-xs text-muted">
         {suburb
-          ? `${km} km around ${suburb}, ${city}. Use + and − or the scroll wheel to change the radius.`
+          ? `${km} km around ${suburb}, ${city}.`
           : "Type a suburb, or click the map to find it."}
       </p>
     </div>
