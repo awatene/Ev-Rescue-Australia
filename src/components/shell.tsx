@@ -299,7 +299,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-border">
         <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-muted">
-          © 2026 EV Rescue Australia. All rights reserved. Demo marketplace — always verify with an official PPSR
+          © 2026 EV Rescue Australia. All rights reserved. Always verify with an official PPSR
           check, request battery health data, and get an independent inspection before you buy. Longevity figures are
           indicative only.
         </p>
