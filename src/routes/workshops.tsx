@@ -9,7 +9,7 @@ import { readState, setIntent } from "@/lib/market/store";
 import { CITIES, FEATURED_OFFERS, STATES, canViewAd, isPublicAd, serviceWebsite } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
-type WorkshopsSearch = { state?: string; open?: string; panel?: string; notice?: string };
+type WorkshopsSearch = { state?: string; trade?: "mechanical" | "panel"; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/workshops")({
   head: () => ({
@@ -18,6 +18,7 @@ export const Route = createFileRoute("/workshops")({
   validateSearch: (search: Record<string, unknown>): WorkshopsSearch => {
     const next: WorkshopsSearch = {};
     if (typeof search.state === "string" && search.state) next.state = search.state;
+    if (search.trade === "mechanical" || search.trade === "panel") next.trade = search.trade;
     if (typeof search.open === "string" && search.open) next.open = search.open;
     if (typeof search.panel === "string" && search.panel) next.panel = search.panel;
     if (typeof search.notice === "string" && search.notice) next.notice = search.notice;
@@ -39,8 +40,10 @@ function WorkshopsPage() {
 
   useEffect(() => {
     if (search.state) setStateFilter(search.state);
+    if (search.trade === "mechanical") setServiceType("Mechanical");
+    if (search.trade === "panel") setServiceType("Panel");
     setNotice(search.notice ?? "");
-  }, [search.state, search.notice]);
+  }, [search.state, search.trade, search.notice]);
 
   useEffect(() => {
     if (!search.open?.startsWith("service:")) return;
@@ -56,7 +59,12 @@ function WorkshopsPage() {
     return [...new Set([...known, ...fromAds])].sort();
   }, [services, stateFilter]);
 
-  const pool = services.filter((service) => isPublicAd(service));
+  const pool = services.filter((service) => {
+    if (!isPublicAd(service)) return false;
+    if (search.trade === "mechanical") return service.serviceType === "Mechanical" || service.serviceType === "Both";
+    if (search.trade === "panel") return service.serviceType === "Panel" || service.serviceType === "Both";
+    return true;
+  });
   const typeOk = (service: (typeof pool)[number], relaxType: boolean) => {
     if (relaxType || !serviceType) return true;
     if (serviceType === "Mechanical") return service.serviceType === "Mechanical" || service.serviceType === "Both";
@@ -89,7 +97,11 @@ function WorkshopsPage() {
   function closeDialog() {
     setActive(null);
     if (search.open || search.panel) {
-      void navigate({ to: "/workshops", search: stateFilter ? { state: stateFilter } : {}, replace: true });
+      void navigate({
+        to: "/workshops",
+        search: { ...(stateFilter ? { state: stateFilter } : {}), ...(search.trade ? { trade: search.trade } : {}) },
+        replace: true,
+      });
     }
   }
 
@@ -107,7 +119,9 @@ function WorkshopsPage() {
   ) : (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="text-xl font-bold text-accent sm:text-2xl">EV and Hybrid mechanics and workshops near you</h1>
+        <h1 className="text-xl font-bold text-accent sm:text-2xl">
+          {search.trade === "panel" ? "Panel repair for electric vehicles" : search.trade === "mechanical" ? "Mechanical repair for electric vehicles" : "EV and Hybrid mechanics and workshops near you"}
+        </h1>
         <p className="mt-1 text-sm text-muted">Mechanical specialists and panel repairers who work on electric vehicles. Filter by state, city and service.</p>
         {notice === "listed" ? (
           <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">

@@ -565,7 +565,7 @@ function ListPage() {
     }
     void navigate({
       to: "/workshops",
-      search: { state: form.svcState, notice: "listed" },
+      search: { state: form.svcState, trade: form.svcType === "Panel" ? "panel" : "mechanical", notice: "listed" },
     });
   }
 

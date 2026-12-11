@@ -115,6 +115,51 @@ function PartsMenu({ up = false }: { up?: boolean }) {
   );
 }
 
+function RepairMenu({ up = false }: { up?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (event: MouseEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="relative" ref={box}>
+      <button
+        type="button"
+        className={`buy-link text-sm font-semibold ${up ? "buy-link-compact" : ""}`}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((value) => !value)}
+      >
+        EV Repair
+      </button>
+      {open ? (
+        <div role="menu" className={`absolute right-0 z-50 min-w-36 overflow-hidden rounded-md border border-border bg-bg shadow-lg ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
+          <Link role="menuitem" to="/workshops" search={{ trade: "mechanical" }} className="block px-3 py-3 text-sm font-semibold hover:bg-surface" onClick={() => setOpen(false)}>
+            Mechanical
+          </Link>
+          <Link role="menuitem" to="/workshops" search={{ trade: "panel" }} className="block border-t border-border px-3 py-3 text-sm font-semibold hover:bg-surface" onClick={() => setOpen(false)}>
+            Panel
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function SiteHeader() {
   const { user, messages, cars, parts, services, flags, signOut, setIntent } = useMarket();
   const navigate = useNavigate();
@@ -272,9 +317,7 @@ export function SiteHeader() {
           <div className="flex items-center gap-2">
             <nav className="flex items-center gap-2" aria-label="More">
               <PartsMenu />
-              <Link to="/workshops" className="buy-link text-sm font-semibold">
-                EV Repair
-              </Link>
+              <RepairMenu />
               <Link to="/contact" className="buy-link text-sm font-semibold">
                 Help
               </Link>
@@ -333,9 +376,7 @@ export function SiteHeader() {
           </Link>
           <BuyMenu up />
           <PartsMenu up />
-          <Link to="/workshops" className="buy-link buy-link-compact text-sm font-semibold">
-            EV Repair
-          </Link>
+          <RepairMenu up />
           <Link to="/contact" className="buy-link buy-link-compact text-sm font-semibold">
             Help
           </Link>
