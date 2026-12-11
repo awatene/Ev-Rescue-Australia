@@ -1,8 +1,18 @@
-/** Shows the whole photo inside the ad tile, with no cropping. */
+import { useState } from "react";
+
+/** Whole photo, sized to its own height so it fills the tile vertically. */
 export function FitPhoto({ src, alt = "", className = "" }: { src: string; alt?: string; className?: string }) {
+  const [ratio, setRatio] = useState(3 / 4);
   return (
-    <div className={`flex aspect-[4/3] w-full items-center justify-center bg-black ${className}`}>
-      <img src={src} alt={alt} className="max-h-full max-w-full object-contain" />
-    </div>
+    <img
+      src={src}
+      alt={alt}
+      className={`block w-full bg-black object-contain ${className}`}
+      style={{ aspectRatio: String(ratio) }}
+      onLoad={(event) => {
+        const image = event.currentTarget;
+        if (image.naturalWidth > 0 && image.naturalHeight > 0) setRatio(image.naturalWidth / image.naturalHeight);
+      }}
+    />
   );
 }
