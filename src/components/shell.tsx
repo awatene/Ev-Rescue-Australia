@@ -1,7 +1,9 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { JsonLd } from "@/components/json-ld";
 import { Logo } from "@/components/logo";
+import { organizationSchema } from "@/lib/market/schema";
 import { useMarket } from "@/components/market-provider";
 import { readState } from "@/lib/market/store";
 import { signOut as endSession } from "@/lib/auth/client";
@@ -278,6 +280,7 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="mt-8 border-t border-border">
+      <JsonLd data={organizationSchema()} />
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:flex-row sm:justify-between">
         <div>
           <div className="logo-glow flex items-center">

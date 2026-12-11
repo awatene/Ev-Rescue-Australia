@@ -1,5 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { JsonLd } from "@/components/json-ld";
 import { SearchCard, SearchScreen } from "@/components/search-screen";
+import { carListSchema } from "@/lib/market/schema";
 import { listListings } from "@/lib/market/listings";
 import { carTitle, citySlugSet, filterCars, parseVehiclePath, type ListingRows } from "@/lib/market/search-pages";
 
@@ -31,7 +33,9 @@ export const Route = createFileRoute("/cars/$")({
 function CarsSearchPage() {
   const { title, cars } = Route.useLoaderData();
   return (
-    <SearchScreen title={title} count={cars.length} noun="vehicles">
+    <>
+      <JsonLd data={carListSchema(title, cars, "/cars")} />
+      <SearchScreen title={title} count={cars.length} noun="vehicles">
       {cars.map((car) => (
         <SearchCard
           key={car.id}
@@ -44,5 +48,6 @@ function CarsSearchPage() {
         />
       ))}
     </SearchScreen>
+    </>
   );
 }
