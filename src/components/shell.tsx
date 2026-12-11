@@ -307,7 +307,7 @@ export function SiteHeader() {
             <PartsMenu />
           </nav>
           <div className="min-w-0 flex-1" />
-          <button type="button" onClick={placeAd} className="ad-sign absolute top-1/2 left-[calc(50%+4rem)] z-10 flex -translate-x-1/2 -translate-y-1/2 -rotate-6 flex-col items-center" aria-label="Post ad free now">
+          <button type="button" onClick={placeAd} className="ad-sign absolute top-1/2 left-[calc(50%+2rem)] z-10 flex -translate-x-1/2 -translate-y-1/2 -rotate-6 flex-col items-center" aria-label="Post ad free now">
               <span className="border-2 border-[#dc2626] bg-[#fffaf3] px-2 py-1 text-center text-[11px] font-extrabold leading-none tracking-wide text-[#dc2626] uppercase shadow-[2px_2px_0_#dc2626]">
                 Post ad
                 <span className="mt-0.5 block">free now</span>
