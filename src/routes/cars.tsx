@@ -6,10 +6,10 @@ import { CarDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, isEbikeCar, isPublicAd, kmLabel, money, plateClass, plateFont, plateName } from "@/lib/market/data";
+import { FEATURED_OFFERS, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, isEbikeCar, isPublicAd, kmLabel, money, plateClass, plateFont, plateName, vehicleDrive } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
-type CarsSearch = { state?: string; open?: string; panel?: string; notice?: string };
+type CarsSearch = { state?: string; drive?: "electric" | "hybrid"; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/cars")({
   head: () => ({
@@ -18,6 +18,7 @@ export const Route = createFileRoute("/cars")({
   validateSearch: (search: Record<string, unknown>): CarsSearch => {
     const next: CarsSearch = {};
     if (typeof search.state === "string" && search.state) next.state = search.state;
+    if (search.drive === "electric" || search.drive === "hybrid") next.drive = search.drive;
     if (typeof search.open === "string" && search.open) next.open = search.open;
     if (typeof search.panel === "string" && search.panel) next.panel = search.panel;
     if (typeof search.notice === "string" && search.notice) next.notice = search.notice;
@@ -76,7 +77,7 @@ function CarsPage() {
     return [...new Set([...known, ...fromAds])].sort();
   }, [cars, stateFilter]);
 
-  const pool = cars.filter(isVehicle);
+  const pool = cars.filter((car) => isVehicle(car) && (!search.drive || vehicleDrive(car) === search.drive));
   const matches = (car: (typeof pool)[number], relax: { make?: boolean; model?: boolean; state?: boolean; city?: boolean; price?: boolean; writeoff?: boolean }) => {
     if (!relax.make && make && car.make !== make) return false;
     if (!relax.model && model && car.model !== model) return false;
@@ -109,7 +110,7 @@ function CarsPage() {
   function closeDialog() {
     setActive(null);
     if (search.open || search.panel) {
-      void navigate({ to: "/cars", search: stateFilter ? { state: stateFilter } : {}, replace: true });
+      void navigate({ to: "/cars", search: { ...(stateFilter ? { state: stateFilter } : {}), ...(search.drive ? { drive: search.drive } : {}) }, replace: true });
     }
   }
 
@@ -118,7 +119,13 @@ function CarsPage() {
   ) : (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="text-xl font-bold text-accent sm:text-2xl">Used electric and hybrid vehicles for sale in Australia</h1>
+        <h1 className="text-xl font-bold text-accent sm:text-2xl">
+          {search.drive === "hybrid"
+            ? "Used hybrid vehicles for sale in Australia"
+            : search.drive === "electric"
+              ? "Used electric vehicles for sale in Australia"
+              : "Used electric and hybrid vehicles for sale in Australia"}
+        </h1>
         <p className="mt-1 text-sm text-muted">Private sellers and dealers. Open a car for battery, motor and parts facts.</p>
         {notice === "listed" ? (
           <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">

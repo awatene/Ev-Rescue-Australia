@@ -23,6 +23,7 @@ export const Route = createFileRoute("/list")({
 
 type ListForm = {
   type: "" | "ev" | "parts" | "service" | "mobile" | "ebike";
+  drive: "" | "Electric" | "Hybrid";
   make: string;
   model: string;
   year: string;
@@ -65,6 +66,7 @@ const fieldClass = "min-h-11 w-full rounded-md border border-border bg-bg px-3 t
 function blankForm(user: User): ListForm {
   return {
     type: "ev",
+    drive: "",
     make: "",
     model: "",
     year: "",
@@ -130,6 +132,7 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
     return {
       ...base,
       type: id.startsWith("ebike-") ? "ebike" : "ev",
+      drive: car.drive === "hybrid" || car.specs?.drive === "hybrid" ? "Hybrid" : "Electric",
       make: car.make,
       model: car.model,
       year: car.year ? String(car.year) : "",
@@ -310,6 +313,7 @@ function ListPage() {
       form.type === "ev"
         ? [
             ["ev-state", form.state, "State is required."],
+            ["ev-drive", form.drive, "Choose electric or hybrid."],
             ["ev-make", form.make, "Make is required."],
             ["ev-model", form.model, "Model is required."],
             ["ev-year", form.year, "Year is required."],
@@ -423,18 +427,18 @@ function ListPage() {
     const photos = await packPhotos(form.photos);
     if (form.type === "ev" || form.type === "ebike") {
       const extra = form.extra.trim();
-      const specs = extra
-        ? {
-            make: form.make,
-            model: form.model,
-            year: form.year,
-            motor: "",
-            battery: "",
-            range: "",
-            vin: form.type === "ev" ? form.vin || undefined : undefined,
-            extra,
-          }
-        : undefined;
+      const drive = form.drive === "Hybrid" ? "hybrid" : "electric";
+      const specs = {
+        make: form.make,
+        model: form.model,
+        year: form.year,
+        motor: "",
+        battery: "",
+        range: "",
+        vin: form.type === "ev" ? form.vin || undefined : undefined,
+        extra: extra || undefined,
+        drive,
+      };
       addCar({
         id,
         make: form.type === "ebike" ? form.make.trim() || "eBike" : form.make,
@@ -452,6 +456,7 @@ function ListPage() {
         vin: form.type === "ev" ? form.vin || undefined : undefined,
         photos,
         specs,
+        drive,
         contactName: form.contactName,
         contactEmail: form.contactEmail,
         ownerEmail: user.email,
@@ -546,7 +551,7 @@ function ListPage() {
       return;
     }
     if (form.type === "ev") {
-      void navigate({ to: "/cars", search: { state: form.state, notice: "listed" } });
+      void navigate({ to: "/cars", search: { state: form.state, drive: form.drive === "Hybrid" ? "hybrid" : "electric", notice: "listed" } });
       return;
     }
     if (form.type === "parts") {
@@ -618,6 +623,7 @@ function ListPage() {
           {form.type === "ev" ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <Select id="ev-state" invalid={missed.includes("ev-state") && !form.state} label="State" value={form.state} options={[...STATES]} onChange={(state) => update({ state, city: "" })} />
+              <Select id="ev-drive" invalid={missed.includes("ev-drive") && !form.drive} label="Electric or Hybrid" value={form.drive} options={["Electric", "Hybrid"]} placeholder="Select" onChange={(drive) => update({ drive: drive === "Hybrid" ? "Hybrid" : "Electric" })} />
               <Select id="ev-make" invalid={missed.includes("ev-make") && !form.make} label="Make" value={form.make} options={MAKES} onChange={(make) => update({ make, model: "" })} />
               <Select id="ev-model" invalid={missed.includes("ev-model") && !form.model} label="Model" value={form.model} options={models} placeholder="Select model" onChange={(model) => update({ model })} />
               <Select id="ev-year" invalid={missed.includes("ev-year") && !form.year} label="Year" value={form.year} options={YEARS} onChange={(year) => update({ year })} />

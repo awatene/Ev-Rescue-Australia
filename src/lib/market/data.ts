@@ -187,6 +187,14 @@ export function isEbikeCar(car: { id: string; ebike?: boolean }) {
   if (car.id.startsWith("ev-")) return false;
   return Boolean(car.ebike) || car.id.startsWith("ebike-") || car.id.startsWith("emoto-");
 }
+
+export function vehicleDrive(car: { drive?: string; make?: string; model?: string; specs?: { drive?: string } }): "electric" | "hybrid" {
+  const saved = car.drive || car.specs?.drive;
+  if (saved === "hybrid" || saved === "electric") return saved;
+  const name = `${car.make || ""} ${car.model || ""}`.toLowerCase();
+  if (/\bhybrid\b|\bphev\b|plug-in|plug in|sealion 6/.test(name)) return "hybrid";
+  return "electric";
+}
 /** Paid featuring stays off until pricing is reviewed. */
 export const FEATURED_OFFERS = false;
 

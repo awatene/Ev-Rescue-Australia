@@ -55,6 +55,12 @@ function carFrom(row: Record<string, unknown>): Car {
     vin: text(row.vin, 32) || undefined,
     photos: photosOf(jsonValue(row.photos)),
     specs: specs && typeof specs === "object" && !Array.isArray(specs) ? (specs as Specs) : undefined,
+    drive:
+      specs && typeof specs === "object" && !Array.isArray(specs) && (specs as Specs).drive === "hybrid"
+        ? "hybrid"
+        : specs && typeof specs === "object" && !Array.isArray(specs) && (specs as Specs).drive === "electric"
+          ? "electric"
+          : undefined,
     contactName: text(row.contact_name) || undefined,
     contactEmail: text(row.contact_email) || undefined,
     contactPhone: text(row.contact_phone, 40) || undefined,

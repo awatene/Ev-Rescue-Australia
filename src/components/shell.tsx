@@ -25,6 +25,51 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
+function BuyMenu({ up = false }: { up?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (event: MouseEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className={up ? "relative" : "relative"} ref={box}>
+      <button
+        type="button"
+        className={`buy-link text-sm font-semibold ${up ? "buy-link-compact" : ""}`}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((value) => !value)}
+      >
+        Buy
+      </button>
+      {open ? (
+        <div role="menu" className={`absolute left-0 z-50 min-w-36 overflow-hidden rounded-md border border-border bg-bg shadow-lg ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
+          <Link role="menuitem" to="/cars" search={{ drive: "electric" }} className="block px-3 py-3 text-sm font-semibold hover:bg-surface" onClick={() => setOpen(false)}>
+            Electric
+          </Link>
+          <Link role="menuitem" to="/cars" search={{ drive: "hybrid" }} className="block border-t border-border px-3 py-3 text-sm font-semibold hover:bg-surface" onClick={() => setOpen(false)}>
+            Hybrid
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function SiteHeader() {
   const { user, messages, cars, parts, services, flags, signOut, setIntent } = useMarket();
   const navigate = useNavigate();
@@ -168,9 +213,7 @@ export function SiteHeader() {
             <Link to="/" className="buy-link text-sm font-semibold">
               Home
             </Link>
-            <Link to="/cars" className="buy-link text-sm font-semibold">
-              EV's for sale
-            </Link>
+            <BuyMenu />
           </nav>
           <div className="flex min-w-0 flex-1 justify-end">
             <button type="button" onClick={placeAd} className="ad-sign mr-8 flex -rotate-6 flex-col items-center" aria-label="Post ad free now">
@@ -245,9 +288,7 @@ export function SiteHeader() {
           <Link to="/" className="buy-link buy-link-compact text-sm font-semibold">
             Home
           </Link>
-          <Link to="/cars" className="buy-link buy-link-compact text-sm font-semibold">
-            EV's for sale
-          </Link>
+          <BuyMenu up />
           <Link to="/parts" className="buy-link buy-link-compact text-sm font-semibold">
             EV parts
           </Link>

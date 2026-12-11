@@ -23,6 +23,7 @@ export type Specs = {
   range: string;
   vin?: string;
   extra?: string;
+  drive?: "electric" | "hybrid";
 };
 
 export type Car = {
@@ -47,6 +48,7 @@ export type Car = {
   contactPhone?: string;
   ownerEmail?: string;
   ebike?: boolean;
+  drive?: "electric" | "hybrid";
   review?: "pending" | "rejected" | "paused";
 };
 

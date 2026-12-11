@@ -100,6 +100,7 @@ function normalizeCar(value: unknown, index: number): Car {
         range: str(specsRaw.range),
         vin: str(specsRaw.vin) || undefined,
         extra: str(specsRaw.extra) || undefined,
+        drive: str(specsRaw.drive) === "hybrid" ? "hybrid" : str(specsRaw.drive) === "electric" ? "electric" : undefined,
       }
     : undefined;
   return {
@@ -124,6 +125,7 @@ function normalizeCar(value: unknown, index: number): Car {
     contactPhone: str(raw.contactPhone) || undefined,
     ownerEmail: str(raw.ownerEmail) || undefined,
     ebike: Boolean(raw.ebike) || str(raw.id).startsWith("ebike-"),
+    drive: str(raw.drive) === "hybrid" || str(specsRaw.drive) === "hybrid" ? "hybrid" : str(raw.drive) === "electric" || str(specsRaw.drive) === "electric" ? "electric" : undefined,
     review: adReview(raw.review),
   };
 }
