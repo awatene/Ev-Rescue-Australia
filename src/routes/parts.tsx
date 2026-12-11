@@ -12,6 +12,9 @@ import { featureFirst, widen } from "@/lib/market/widen";
 type PartsSearch = { state?: string; make?: string; model?: string; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/parts")({
+  head: () => ({
+    meta: [{ title: "Used EV parts and batteries | EV Rescue" }],
+  }),
   validateSearch: (search: Record<string, unknown>): PartsSearch => {
     const next: PartsSearch = {};
     if (typeof search.state === "string" && search.state) next.state = search.state;
@@ -114,7 +117,7 @@ function PartsPage() {
   return (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="text-2xl font-bold text-accent">EV parts</h1>
+        <h1 className="text-xl font-bold text-accent sm:text-2xl">Used EV parts and batteries</h1>
         <p className="mt-1 text-sm text-muted">Spare parts from sellers across Australia. Filter by make, model, state and city.</p>
         {notice === "listed" ? (
           <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">

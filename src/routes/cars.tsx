@@ -12,6 +12,9 @@ import { featureFirst, widen } from "@/lib/market/widen";
 type CarsSearch = { state?: string; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/cars")({
+  head: () => ({
+    meta: [{ title: "Used electric and hybrid vehicles for sale in Australia | EV Rescue" }],
+  }),
   validateSearch: (search: Record<string, unknown>): CarsSearch => {
     const next: CarsSearch = {};
     if (typeof search.state === "string" && search.state) next.state = search.state;
@@ -112,7 +115,7 @@ function CarsPage() {
   return (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="text-2xl font-bold text-accent">EVs for sale</h1>
+        <h1 className="text-xl font-bold text-accent sm:text-2xl">Used electric and hybrid vehicles for sale in Australia</h1>
         <p className="mt-1 text-sm text-muted">Private sellers and dealers. Open a car for battery, motor and parts facts.</p>
         {notice === "listed" ? (
           <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">

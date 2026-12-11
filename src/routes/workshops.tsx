@@ -12,6 +12,9 @@ import { featureFirst, widen } from "@/lib/market/widen";
 type WorkshopsSearch = { state?: string; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/workshops")({
+  head: () => ({
+    meta: [{ title: "EV and Hybrid mechanics and workshops near you | EV Rescue" }],
+  }),
   validateSearch: (search: Record<string, unknown>): WorkshopsSearch => {
     const next: WorkshopsSearch = {};
     if (typeof search.state === "string" && search.state) next.state = search.state;
@@ -101,7 +104,7 @@ function WorkshopsPage() {
   return (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="text-2xl font-bold text-accent">EV workshops</h1>
+        <h1 className="text-xl font-bold text-accent sm:text-2xl">EV and Hybrid mechanics and workshops near you</h1>
         <p className="mt-1 text-sm text-muted">Mechanical specialists and panel repairers who work on electric vehicles. Filter by state, city and service.</p>
         {notice === "listed" ? (
           <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">

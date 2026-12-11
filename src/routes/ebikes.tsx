@@ -11,6 +11,9 @@ import { featureFirst, widen } from "@/lib/market/widen";
 type EbikeSearch = { open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/ebikes")({
+  head: () => ({
+    meta: [{ title: "New and used E-Bike for sale in Australia | EV Rescue" }],
+  }),
   validateSearch: (search: Record<string, unknown>): EbikeSearch => {
     const next: EbikeSearch = {};
     if (typeof search.open === "string" && search.open) next.open = search.open;
@@ -74,7 +77,7 @@ function EbikesPage() {
   return (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="text-2xl font-bold text-accent">eBikes for sale</h1>
+        <h1 className="text-xl font-bold text-accent sm:text-2xl">New and used E-Bike for sale in Australia</h1>
         <p className="mt-1 text-sm text-muted">Used electric bikes from private sellers and dealers.</p>
         {notice === "listed" ? (
           <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">
