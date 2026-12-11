@@ -54,7 +54,7 @@ function BuyMenu({ up = false }: { up?: boolean }) {
         aria-haspopup="menu"
         onClick={() => setOpen((value) => !value)}
       >
-        Buy
+        Buy An EV
       </button>
       {open ? (
         <div role="menu" className={`absolute left-0 z-50 min-w-36 overflow-hidden rounded-md border border-border bg-bg shadow-lg ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
