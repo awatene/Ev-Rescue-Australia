@@ -15,6 +15,7 @@ import { Route as CarsRouteImport } from './routes/cars'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DataDeletionRouteImport } from './routes/data-deletion'
 import { Route as EbikesRouteImport } from './routes/ebikes'
+import { Route as FaqRouteImport } from './routes/faq'
 import { Route as ForgotRouteImport } from './routes/forgot'
 import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as ListRouteImport } from './routes/list'
@@ -61,6 +62,11 @@ const DataDeletionRoute = DataDeletionRouteImport.update({
 const EbikesRoute = EbikesRouteImport.update({
   id: '/ebikes',
   path: '/ebikes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotRoute = ForgotRouteImport.update({
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/data-deletion': typeof DataDeletionRoute
   '/ebikes': typeof EbikesRouteWithChildren
+  '/faq': typeof FaqRoute
   '/forgot': typeof ForgotRoute
   '/inbox': typeof InboxRoute
   '/list': typeof ListRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/data-deletion': typeof DataDeletionRoute
   '/ebikes': typeof EbikesRouteWithChildren
+  '/faq': typeof FaqRoute
   '/forgot': typeof ForgotRoute
   '/inbox': typeof InboxRoute
   '/list': typeof ListRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/data-deletion': typeof DataDeletionRoute
   '/ebikes': typeof EbikesRouteWithChildren
+  '/faq': typeof FaqRoute
   '/forgot': typeof ForgotRoute
   '/inbox': typeof InboxRoute
   '/list': typeof ListRoute
@@ -234,6 +243,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/data-deletion'
     | '/ebikes'
+    | '/faq'
     | '/forgot'
     | '/inbox'
     | '/list'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/data-deletion'
     | '/ebikes'
+    | '/faq'
     | '/forgot'
     | '/inbox'
     | '/list'
@@ -284,6 +295,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/data-deletion'
     | '/ebikes'
+    | '/faq'
     | '/forgot'
     | '/inbox'
     | '/list'
@@ -310,6 +322,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   DataDeletionRoute: typeof DataDeletionRoute
   EbikesRoute: typeof EbikesRouteWithChildren
+  FaqRoute: typeof FaqRoute
   ForgotRoute: typeof ForgotRoute
   InboxRoute: typeof InboxRoute
   ListRoute: typeof ListRoute
@@ -367,6 +380,13 @@ declare module '@tanstack/react-router' {
       path: '/ebikes'
       fullPath: '/ebikes'
       preLoaderRoute: typeof EbikesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot': {
@@ -541,6 +561,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   DataDeletionRoute: DataDeletionRoute,
   EbikesRoute: EbikesRouteWithChildren,
+  FaqRoute: FaqRoute,
   ForgotRoute: ForgotRoute,
   InboxRoute: InboxRoute,
   ListRoute: ListRoute,
