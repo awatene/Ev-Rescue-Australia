@@ -92,12 +92,13 @@ function HomePage() {
       setActive({ kind: "car", id, message: search.panel === "message" && signedIn, lookup: search.panel === "battery" && signedIn, report: search.panel === "report" && signedIn, flag: search.panel === "flag" && signedIn });
     }
     if (kind === "service") {
-      void navigate({ to: "/workshops", search: { open: search.open, ...(search.panel ? { panel: search.panel } : {}) } });
+      const service = services.find((item) => item.id === id);
+      void navigate({ to: service?.serviceType === "Charger" ? "/chargers" : "/workshops", search: { open: search.open, ...(search.panel ? { panel: search.panel } : {}) } });
     }
     if (kind === "part") {
       void navigate({ to: "/parts", search: { open: search.open, ...(search.panel ? { panel: search.panel } : {}) } });
     }
-  }, [search.open, search.panel, user, cars, navigate]);
+  }, [search.open, search.panel, user, cars, services, navigate]);
 
   const spotlight = useMemo(() => {
     const pool = [
@@ -199,7 +200,7 @@ function HomePage() {
                     ? entry.item.title
                     : entry.item.name;
               const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : `${entry.item.city}, ${entry.item.state}`;
-              const priceLabel = entry.kind === "service" ? entry.item.serviceType : money(entry.item.price);
+              const priceLabel = entry.kind === "service" ? (entry.item.serviceType === "Charger" ? "Home charger" : entry.item.serviceType) : money(entry.item.price);
               return (
                 <button
                   key={`${entry.kind}-${entry.item.id}`}
@@ -278,7 +279,7 @@ function HomePage() {
                       ? entry.item.title
                       : entry.item.name;
                 const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : `${entry.item.city}, ${entry.item.state}`;
-                const priceLabel = entry.kind === "service" ? entry.item.serviceType : money(entry.item.price);
+                const priceLabel = entry.kind === "service" ? (entry.item.serviceType === "Charger" ? "Home charger" : entry.item.serviceType) : money(entry.item.price);
                 const label = entry.kind === "car" ? "EV" : entry.kind === "part" ? "EV part" : "EV workshop";
                 const photo = entry.item.photos[0];
                 return (

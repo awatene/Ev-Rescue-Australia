@@ -346,7 +346,7 @@ function SavedItems({
             : part
               ? { to: "/parts" as const, search: { open: `part:${part.id}` } }
               : service
-                ? { to: "/workshops" as const, search: { open: `service:${service.id}` } }
+                ? { to: service.serviceType === "Charger" ? ("/chargers" as const) : ("/workshops" as const), search: { open: `service:${service.id}` } }
                 : null;
           return (
             <li key={key} className="flex items-center gap-3 rounded-md border border-border bg-surface p-3">

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CarsRouteImport } from './routes/cars'
+import { Route as ChargersRouteImport } from './routes/chargers'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DataDeletionRouteImport } from './routes/data-deletion'
 import { Route as FaqRouteImport } from './routes/faq'
@@ -45,6 +46,11 @@ const AdminRoute = AdminRouteImport.update({
 const CarsRoute = CarsRouteImport.update({
   id: '/cars',
   path: '/cars',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChargersRoute = ChargersRouteImport.update({
+  id: '/chargers',
+  path: '/chargers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -147,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/cars': typeof CarsRouteWithChildren
+  '/chargers': typeof ChargersRoute
   '/contact': typeof ContactRoute
   '/data-deletion': typeof DataDeletionRoute
   '/faq': typeof FaqRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/cars': typeof CarsRouteWithChildren
+  '/chargers': typeof ChargersRoute
   '/contact': typeof ContactRoute
   '/data-deletion': typeof DataDeletionRoute
   '/faq': typeof FaqRoute
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/cars': typeof CarsRouteWithChildren
+  '/chargers': typeof ChargersRoute
   '/contact': typeof ContactRoute
   '/data-deletion': typeof DataDeletionRoute
   '/faq': typeof FaqRoute
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/cars'
+    | '/chargers'
     | '/contact'
     | '/data-deletion'
     | '/faq'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/cars'
+    | '/chargers'
     | '/contact'
     | '/data-deletion'
     | '/faq'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/cars'
+    | '/chargers'
     | '/contact'
     | '/data-deletion'
     | '/faq'
@@ -295,6 +307,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   CarsRoute: typeof CarsRouteWithChildren
+  ChargersRoute: typeof ChargersRoute
   ContactRoute: typeof ContactRoute
   DataDeletionRoute: typeof DataDeletionRoute
   FaqRoute: typeof FaqRoute
@@ -334,6 +347,13 @@ declare module '@tanstack/react-router' {
       path: '/cars'
       fullPath: '/cars'
       preLoaderRoute: typeof CarsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chargers': {
+      id: '/chargers'
+      path: '/chargers'
+      fullPath: '/chargers'
+      preLoaderRoute: typeof ChargersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -508,6 +528,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   CarsRoute: CarsRouteWithChildren,
+  ChargersRoute: ChargersRoute,
   ContactRoute: ContactRoute,
   DataDeletionRoute: DataDeletionRoute,
   FaqRoute: FaqRoute,

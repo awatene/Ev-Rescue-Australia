@@ -172,17 +172,17 @@ function MyAdsPage() {
         <AdGroup title="Services" empty={myServices.length === 0}>
           {myServices.map((service) => (
             <div key={service.id} className="flex items-center gap-3 rounded-md border border-border bg-surface p-3">
-              <Link to="/" search={{ open: `service:${service.id}` }} className="flex min-w-0 flex-1 gap-3">
+              <Link to={service.serviceType === "Charger" ? "/chargers" : "/workshops"} search={{ open: `service:${service.id}` }} className="flex min-w-0 flex-1 gap-3">
                 <Thumb src={service.photos[0]} />
                 <span>
                   <span className="block font-semibold">{service.name}</span>
                   <span className="block text-sm text-muted">
-                    {service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType} · {servicePlace(service)}
+                    {service.serviceType === "Charger" ? "Home charger installer" : service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType === "Charger" ? "" : `${service.serviceType} · `}{servicePlace(service)}
                     {service.featured ? " · Featured" : ""}
                     {service.review === "pending" ? " · Waiting for a check" : ""}
                     {service.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
-                    {service.review === "paused" ? " · Paused. Not on EV workshops." : ""}
-                    {!service.review ? " · On EV workshops" : ""}
+                    {service.review === "paused" ? ` · Paused. Not on ${service.serviceType === "Charger" ? "Home charger installers" : "EV workshops"}.` : ""}
+                    {!service.review ? ` · On ${service.serviceType === "Charger" ? "Home charger installers" : "EV workshops"}` : ""}
                   </span>
                 </span>
               </Link>

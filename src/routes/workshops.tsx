@@ -60,7 +60,7 @@ function WorkshopsPage() {
   }, [services, stateFilter]);
 
   const pool = services.filter((service) => {
-    if (!isPublicAd(service)) return false;
+    if (!isPublicAd(service) || service.serviceType === "Charger") return false;
     if (search.trade === "mechanical") return service.serviceType === "Mechanical" || service.serviceType === "Both";
     if (search.trade === "panel") return service.serviceType === "Panel" || service.serviceType === "Both";
     return true;

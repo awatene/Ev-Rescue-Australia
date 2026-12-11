@@ -94,7 +94,7 @@ function partFrom(row: Record<string, unknown>): Part {
 
 function serviceFrom(row: Record<string, unknown>): Service {
   const kind = text(row.service_type);
-  const serviceType: ServiceType = kind === "Panel" || kind === "Both" ? kind : "Mechanical";
+  const serviceType: ServiceType = kind === "Panel" || kind === "Both" || kind === "Charger" ? kind : "Mechanical";
   return {
     id: text(row.id, 80),
     name: text(row.name),
@@ -249,7 +249,7 @@ export const saveService = createServerFn({ method: "POST" })
     }
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
-    const serviceType: ServiceType = data.serviceType === "Panel" || data.serviceType === "Both" ? data.serviceType : "Mechanical";
+    const serviceType: ServiceType = data.serviceType === "Panel" || data.serviceType === "Both" || data.serviceType === "Charger" ? data.serviceType : "Mechanical";
     await sql`
       insert into services (
         id, name, service_type, state, city, suburb, radius_km, note, photos, featured, phone, email, website, mobile, owner_email, review

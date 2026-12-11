@@ -318,6 +318,9 @@ export function SiteHeader() {
             <nav className="flex items-center gap-2" aria-label="More">
               <PartsMenu />
               <RepairMenu />
+              <Link to="/chargers" className="buy-link text-sm font-semibold">
+                Home Charger Installers
+              </Link>
               <Link to="/contact" className="buy-link text-sm font-semibold">
                 Help
               </Link>
@@ -377,6 +380,9 @@ export function SiteHeader() {
           <BuyMenu up />
           <PartsMenu up />
           <RepairMenu up />
+          <Link to="/chargers" className="buy-link buy-link-compact text-sm font-semibold">
+            Home Charger Installers
+          </Link>
           <Link to="/contact" className="buy-link buy-link-compact text-sm font-semibold">
             Help
           </Link>
@@ -412,6 +418,7 @@ export function SiteFooter() {
           <Link to="/cars">EVs for sale</Link>
           <Link to="/parts">Parts</Link>
           <Link to="/workshops">Services</Link>
+          <Link to="/chargers">Home charger installers</Link>
           <Link to="/" hash="longevity">Longevity</Link>
           <Link to="/terms">Terms</Link>
           <Link to="/faq">FAQ</Link>

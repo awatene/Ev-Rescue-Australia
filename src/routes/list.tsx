@@ -22,7 +22,7 @@ export const Route = createFileRoute("/list")({
 });
 
 type ListForm = {
-  type: "" | "ev" | "parts" | "service" | "mobile" | "ebike";
+  type: "" | "ev" | "parts" | "service" | "mobile" | "charger" | "ebike";
   drive: "" | "Electric" | "Hybrid";
   make: string;
   model: string;
@@ -179,7 +179,7 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
   if (!service || kind !== "service") return null;
   return {
     ...base,
-    type: service.mobile ? "mobile" : "service",
+    type: service.serviceType === "Charger" ? "charger" : service.mobile ? "mobile" : "service",
     svcName: service.name,
     svcType: service.serviceType,
     svcState: service.state,
@@ -389,7 +389,7 @@ function ListPage() {
     const existing =
       form.type === "parts"
         ? ownedParts.find((part) => part.id === editingId)
-        : form.type === "service" || form.type === "mobile"
+        : form.type === "service" || form.type === "mobile" || form.type === "charger"
           ? ownedServices.find((service) => service.id === editingId)
           : ownedCars.find((car) => car.id === (editingId || carId));
     const live = (status?: "pending" | "rejected" | "paused") => status !== "pending" && status !== "rejected";
@@ -491,12 +491,12 @@ function ListPage() {
       addService({
         id,
         name: form.svcName.trim(),
-        serviceType: form.svcType || "Mechanical",
+        serviceType: form.type === "charger" ? "Charger" : form.svcType || "Mechanical",
         state: form.svcState,
         city: form.svcCity,
         suburb: form.svcSuburb,
         radiusKm: form.svcRadius,
-        note: form.svcNote.trim() || "Newly listed workshop.",
+        note: form.svcNote.trim() || (form.type === "charger" ? "Home charger installer." : "Newly listed workshop."),
         photos,
         featured,
         phone: form.contactPhone.trim(),
@@ -514,12 +514,12 @@ function ListPage() {
       const title =
         form.type === "parts"
           ? form.partDesc.trim() || `${form.partYear} ${form.partMake} ${form.partModel}`.trim()
-          : form.type === "service" || form.type === "mobile"
+          : form.type === "service" || form.type === "mobile" || form.type === "charger"
             ? form.svcName.trim()
             : `${form.year} ${form.make} ${form.model}`.trim();
       const place =
-        form.type === "parts" ? `${form.partCity}, ${form.partState}` : form.type === "service" || form.type === "mobile" ? [form.svcSuburb, form.svcCity, form.svcState].filter(Boolean).join(", ") : `${form.city}, ${form.state}`;
-      const kind = form.type === "parts" ? "part" : form.type === "service" || form.type === "mobile" ? "service" : "car";
+        form.type === "parts" ? `${form.partCity}, ${form.partState}` : form.type === "service" || form.type === "mobile" || form.type === "charger" ? [form.svcSuburb, form.svcCity, form.svcState].filter(Boolean).join(", ") : `${form.city}, ${form.state}`;
+      const kind = form.type === "parts" ? "part" : form.type === "service" || form.type === "mobile" || form.type === "charger" ? "service" : "car";
       const root = window.location.pathname.replace(/\/list\/?$/, "");
       const link = `${window.location.origin}${root}/admin?open=${encodeURIComponent(`${kind}:${id}`)}`;
       notifyAdmin({
@@ -546,7 +546,7 @@ function ListPage() {
       return;
     }
     if (payForFeature) {
-      const kind = form.type === "parts" ? "part" : form.type === "service" || form.type === "mobile" ? "service" : "car";
+      const kind = form.type === "parts" ? "part" : form.type === "service" || form.type === "mobile" || form.type === "charger" ? "service" : "car";
       setPendingPay({ kind, id });
       void navigate({ to: "/pay" });
       return;
@@ -561,6 +561,10 @@ function ListPage() {
     }
     if (form.type === "parts") {
       void navigate({ to: "/parts", search: { state: form.partState, make: form.partMake, model: form.partModel, condition: form.partKind === "New parts" ? "new" : "used", notice: "listed" } });
+      return;
+    }
+    if (form.type === "charger") {
+      void navigate({ to: "/chargers", search: { state: form.svcState, notice: "listed" } });
       return;
     }
     void navigate({
@@ -616,12 +620,21 @@ function ListPage() {
         <form className="mt-4 space-y-4" onSubmit={onSubmit}>
           <label className="block text-sm">
             <span className="mb-1 block font-medium">What are you listing?</span>
-            <select className={fieldClass} value={form.type} disabled={Boolean(editingId)} onChange={(event) => update({ type: event.target.value as ListForm["type"] })}>
+            <select
+              className={fieldClass}
+              value={form.type}
+              disabled={Boolean(editingId)}
+              onChange={(event) => {
+                const type = event.target.value as ListForm["type"];
+                update(type === "charger" ? { type, svcType: "Charger" } : { type });
+              }}
+            >
               <option value="ev">Sell an EV</option>
               {form.type === "ebike" ? <option value="ebike">E-Bikes</option> : null}
               <option value="parts">EV Parts</option>
               <option value="service">Service centres</option>
               <option value="mobile">Mobile services</option>
+              <option value="charger">Home charger installers</option>
             </select>
           </label>
 
@@ -741,12 +754,13 @@ function ListPage() {
             </div>
           ) : null}
 
-          {form.type === "service" || form.type === "mobile" ? (
+          {form.type === "service" || form.type === "mobile" || form.type === "charger" ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm sm:col-span-2">
                 <span className="mb-1 block font-medium">Business name</span>
                 <input id="svc-name" className={`${fieldClass} ${missed.includes("svc-name") && !form.svcName.trim() ? "border-danger ring-2 ring-danger" : ""}`} value={form.svcName} onChange={(event) => update({ svcName: event.target.value })} />
               </label>
+              {form.type === "charger" ? null : (
               <label className="block text-sm">
                 <span className="mb-1 block font-medium">Service type</span>
                 <select id="svc-type" className={`${fieldClass} ${missed.includes("svc-type") && !form.svcType ? "border-danger ring-2 ring-danger" : ""}`} value={form.svcType} aria-invalid={missed.includes("svc-type") && !form.svcType} onChange={(event) => update({ svcType: event.target.value as ListForm["svcType"] })}>
@@ -756,6 +770,7 @@ function ListPage() {
                   <option value="Both">Both</option>
                 </select>
               </label>
+              )}
               <RegionMap
                 state={form.svcState}
                 city={form.svcCity}
@@ -785,7 +800,7 @@ function ListPage() {
             <p className="mb-3 text-xs text-muted">Filled in for you. You do not need to retype them.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Name" value={form.contactName} onChange={(contactName) => update({ contactName })} />
-              {form.type === "service" || form.type === "mobile" ? null : <Field label="Email" value={form.contactEmail} onChange={(contactEmail) => update({ contactEmail })} />}
+              {form.type === "service" || form.type === "mobile" || form.type === "charger" ? null : <Field label="Email" value={form.contactEmail} onChange={(contactEmail) => update({ contactEmail })} />}
             </div>
           </fieldset>
 
