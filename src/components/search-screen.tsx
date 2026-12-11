@@ -32,7 +32,7 @@ export function SearchCard({
 }) {
   return (
     <Link to={to} search={{ open }} className="overflow-hidden rounded-md border border-border bg-surface">
-      {image ? <img src={image} alt="" className="h-44 w-full bg-black object-cover" /> : <div className="h-44 bg-surface" />}
+      {image ? <img src={image} alt="" className="aspect-[4/3] w-full bg-black object-contain" /> : <div className="aspect-[4/3] bg-surface" />}
       <div className="p-4">
         <h2 className="font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-muted">{detail}</p>

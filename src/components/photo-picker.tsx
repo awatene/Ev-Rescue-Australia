@@ -251,6 +251,7 @@ function PhotoEditor({
   onCancel: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const tileRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const points = useRef(new Map<number, { x: number; y: number }>());
   const drag = useRef<{ x: number; y: number; originX: number; originY: number } | null>(null);
@@ -304,6 +305,20 @@ function PhotoEditor({
     const size = frameSize(image, 1400, rotation);
     previewSize.current = size;
     paint(canvas, size, 1);
+    const tile = tileRef.current;
+    if (!tile) return;
+    const tileWidth = 1200;
+    const tileHeight = 900;
+    tile.width = tileWidth;
+    tile.height = tileHeight;
+    const tileCtx = tile.getContext("2d");
+    if (!tileCtx) return;
+    tileCtx.fillStyle = "#000";
+    tileCtx.fillRect(0, 0, tileWidth, tileHeight);
+    const fit = Math.min(tileWidth / canvas.width, tileHeight / canvas.height);
+    const drawnWidth = canvas.width * fit;
+    const drawnHeight = canvas.height * fit;
+    tileCtx.drawImage(canvas, (tileWidth - drawnWidth) / 2, (tileHeight - drawnHeight) / 2, drawnWidth, drawnHeight);
   }, [zoom, offset, rotation, filter, tone, ready]);
 
   function exportPhoto() {
@@ -429,6 +444,8 @@ function PhotoEditor({
             drag.current = null;
           }}
         />
+        <p className="mt-3 text-xs font-semibold">On the ad tile</p>
+        <canvas ref={tileRef} className="mt-1 aspect-[4/3] w-full rounded-md bg-black" />
         <div className="mt-3">
           <p className="text-sm font-semibold">Effects</p>
           <div className="mt-2 grid grid-cols-2 gap-2">

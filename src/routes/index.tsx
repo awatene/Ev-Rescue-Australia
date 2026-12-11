@@ -213,9 +213,7 @@ function HomePage() {
                   }}
                 >
                   <div className="relative">
-                    {entry.kind === "service" && entry.item.photos[0] ? (
-                      <img src={entry.item.photos[0]} alt="" className="h-64 w-full bg-black object-cover" />
-                    ) : entry.item.photos[0] ? (
+                    {entry.item.photos[0] ? (
                       <FitPhoto src={entry.item.photos[0]} />
                     ) : (
                       <CarArt make={entry.kind === "service" ? "Other" : entry.item.make} frame={0} />
@@ -294,13 +292,7 @@ function HomePage() {
                     }}
                   >
                     <div className="relative">
-                      {entry.kind === "service" && photo ? (
-                        <img src={photo} alt="" className="h-64 w-full bg-black object-cover" />
-                      ) : photo ? (
-                        <FitPhoto src={photo} />
-                      ) : (
-                        <CarArt make={entry.kind === "service" ? "Other" : entry.item.make} frame={0} />
-                      )}
+                      {photo ? <FitPhoto src={photo} /> : <CarArt make={entry.kind === "service" ? "Other" : entry.item.make} frame={0} />}
                       {entry.kind === "car" && entry.item.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
                     </div>
                     <div className="p-3">

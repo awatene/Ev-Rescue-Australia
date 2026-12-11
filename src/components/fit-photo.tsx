@@ -1,23 +1,8 @@
-import { useState } from "react";
-
-/** Shows the whole photo, upright or sideways, without cropping it to a fixed frame. */
+/** Shows the whole photo inside the ad tile, with no cropping. */
 export function FitPhoto({ src, alt = "", className = "" }: { src: string; alt?: string; className?: string }) {
-  const [ratio, setRatio] = useState(4 / 3);
-  const portrait = ratio < 1;
   return (
-    <img
-      src={src}
-      alt={alt}
-      className={`block bg-black object-contain ${className}`}
-      style={{
-        aspectRatio: String(ratio),
-        width: portrait ? "min(100%, 26rem)" : "100%",
-        marginInline: portrait ? "auto" : undefined,
-      }}
-      onLoad={(event) => {
-        const image = event.currentTarget;
-        if (image.naturalWidth > 0 && image.naturalHeight > 0) setRatio(image.naturalWidth / image.naturalHeight);
-      }}
-    />
+    <div className={`flex aspect-[4/3] w-full items-center justify-center bg-black ${className}`}>
+      <img src={src} alt={alt} className="max-h-full max-w-full object-contain" />
+    </div>
   );
 }
