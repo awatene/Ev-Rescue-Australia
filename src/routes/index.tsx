@@ -163,7 +163,7 @@ function HomePage() {
           <div className="my-1 flex min-h-0 w-full flex-1 items-center justify-center">
             <Logo className="logo-glow h-full max-h-full w-auto object-contain" />
           </div>
-          <h1 className="mt-1 shrink-0 text-3xl font-extrabold tracking-tight text-fg sm:text-4xl md:text-5xl">EV and Hybrid marketplace</h1>
+          <h1 className="mt-1 shrink-0 text-3xl font-extrabold tracking-tight text-fg sm:text-4xl md:text-5xl">Used EV's, Parts and Services</h1>
           <p className="mx-auto mt-1 line-clamp-2 max-w-xl shrink-0 text-xs text-fg md:text-sm">
             Buy and sell used electric vehicles, parts and find local EV mechanics.
           </p>
