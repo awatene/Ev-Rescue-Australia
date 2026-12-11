@@ -286,7 +286,7 @@ export function SiteFooter() {
           <a className="mt-2 block text-sm text-muted" href={`mailto:${SITE_EMAIL}`}>
             {SITE_EMAIL}
           </a>
-          <p className="mt-2 text-sm text-muted">EV marketplace</p>
+          <p className="mt-2 text-sm text-muted">EV and Hybrid marketplace</p>
         </div>
         <div className="flex flex-col gap-2 text-sm">
           <Link to="/cars">EVs for sale</Link>
