@@ -144,6 +144,7 @@ function normalizePart(value: unknown, index: number): Part {
     description: str(raw.description),
     photos: photosOf(raw.photos),
     featured: Boolean(raw.featured),
+    condition: str(raw.condition) === "new" ? "new" : undefined,
     contactName: str(raw.contactName) || undefined,
     contactEmail: str(raw.contactEmail) || undefined,
     contactPhone: str(raw.contactPhone) || undefined,

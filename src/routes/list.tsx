@@ -47,6 +47,7 @@ type ListForm = {
   partCity: string;
   partDesc: string;
   partPrice: string;
+  partKind: "" | "Used Parts" | "New parts";
   svcName: string;
   svcType: "" | ServiceType;
   svcState: string;
@@ -90,6 +91,7 @@ function blankForm(user: User): ListForm {
     partCity: "",
     partDesc: "",
     partPrice: "",
+    partKind: "",
     svcName: "",
     svcType: "",
     svcState: "",
@@ -164,6 +166,7 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
       partState: part.state,
       partCity: part.city,
       partPrice: part.price ? String(part.price) : "",
+      partKind: part.condition === "new" ? "New parts" : "Used Parts",
       partDesc: part.description,
       feature: part.featured,
       photos: part.photos,
@@ -330,6 +333,7 @@ function ListPage() {
         : form.type === "parts"
           ? [
               ["part-make", form.partMake, "Make is required."],
+              ["part-kind", form.partKind, "Choose used or new parts."],
               ["part-model", form.partModel, "Model is required."],
               ["part-year", form.partYear, "Year is required."],
               ["part-state", form.partState, "State is required."],
@@ -475,6 +479,7 @@ function ListPage() {
         city: form.partCity,
         price: Number(form.partPrice) || 0,
         description: [form.partDesc.trim(), form.batteryNote].filter(Boolean).join("\n\n"),
+        condition: form.partKind === "New parts" ? "new" : "used",
         photos,
         featured,
         contactName: form.contactName,
@@ -555,7 +560,7 @@ function ListPage() {
       return;
     }
     if (form.type === "parts") {
-      void navigate({ to: "/parts", search: { state: form.partState, make: form.partMake, model: form.partModel, notice: "listed" } });
+      void navigate({ to: "/parts", search: { state: form.partState, make: form.partMake, model: form.partModel, condition: form.partKind === "New parts" ? "new" : "used", notice: "listed" } });
       return;
     }
     void navigate({
@@ -704,6 +709,7 @@ function ListPage() {
 
           {form.type === "parts" ? (
             <div className="grid gap-3 sm:grid-cols-2">
+              <Select id="part-kind" invalid={missed.includes("part-kind") && !form.partKind} label="Used or new" value={form.partKind} options={["Used Parts", "New parts"]} placeholder="Select" onChange={(partKind) => update({ partKind: partKind === "New parts" ? "New parts" : "Used Parts" })} />
               <Select id="part-make" invalid={missed.includes("part-make") && !form.partMake} label="Make" value={form.partMake} options={MAKES} onChange={(partMake) => update({ partMake, partModel: "" })} />
               <Select id="part-model" invalid={missed.includes("part-model") && !form.partModel} label="Model" value={form.partModel} options={partModels} placeholder="Select model" onChange={(partModel) => update({ partModel })} />
               <Select id="part-year" invalid={missed.includes("part-year") && !form.partYear} label="Year" value={form.partYear} options={YEARS} onChange={(partYear) => update({ partYear })} />

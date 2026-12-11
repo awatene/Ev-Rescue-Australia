@@ -70,6 +70,51 @@ function BuyMenu({ up = false }: { up?: boolean }) {
   );
 }
 
+function PartsMenu({ up = false }: { up?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (event: MouseEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="relative" ref={box}>
+      <button
+        type="button"
+        className={`buy-link text-sm font-semibold ${up ? "buy-link-compact" : ""}`}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((value) => !value)}
+      >
+        EV Parts Suppliers
+      </button>
+      {open ? (
+        <div role="menu" className={`absolute right-0 z-50 min-w-36 overflow-hidden rounded-md border border-border bg-bg shadow-lg ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
+          <Link role="menuitem" to="/parts" search={{ condition: "used" }} className="block px-3 py-3 text-sm font-semibold hover:bg-surface" onClick={() => setOpen(false)}>
+            Used Parts
+          </Link>
+          <Link role="menuitem" to="/parts" search={{ condition: "new" }} className="block border-t border-border px-3 py-3 text-sm font-semibold hover:bg-surface" onClick={() => setOpen(false)}>
+            New parts
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function SiteHeader() {
   const { user, messages, cars, parts, services, flags, signOut, setIntent } = useMarket();
   const navigate = useNavigate();
@@ -226,9 +271,7 @@ export function SiteHeader() {
           </div>
           <div className="flex items-center gap-2">
             <nav className="flex items-center gap-2" aria-label="More">
-              <Link to="/parts" className="buy-link text-sm font-semibold">
-                EV parts
-              </Link>
+              <PartsMenu />
               <Link to="/workshops" className="buy-link text-sm font-semibold">
                 EV Repair
               </Link>
@@ -289,9 +332,7 @@ export function SiteHeader() {
             Home
           </Link>
           <BuyMenu up />
-          <Link to="/parts" className="buy-link buy-link-compact text-sm font-semibold">
-            EV parts
-          </Link>
+          <PartsMenu up />
           <Link to="/workshops" className="buy-link buy-link-compact text-sm font-semibold">
             EV Repair
           </Link>

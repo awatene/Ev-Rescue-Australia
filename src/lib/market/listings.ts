@@ -83,6 +83,7 @@ function partFrom(row: Record<string, unknown>): Part {
     description: text(row.description, 2000),
     photos: photosOf(jsonValue(row.photos)),
     featured: stillFeatured(row),
+    condition: text(row.condition) === "new" ? "new" : undefined,
     contactName: text(row.contact_name) || undefined,
     contactEmail: text(row.contact_email) || undefined,
     contactPhone: text(row.contact_phone, 40) || undefined,
@@ -210,12 +211,12 @@ export const savePart = createServerFn({ method: "POST" })
     const sql = await getSql();
     await sql`
       insert into parts (
-        id, title, make, model, year, state, city, price, description, photos, featured,
+        id, title, make, model, year, state, city, price, description, photos, featured, condition,
         contact_name, contact_email, contact_phone, owner_email, review
       ) values (
         ${text(data.id, 80)}, ${text(data.title)}, ${text(data.make)}, ${text(data.model)}, ${text(data.year, 10)},
         ${text(data.state, 10)}, ${text(data.city)}, ${Number(data.price) || 0}, ${text(data.description, 2000)},
-        ${JSON.stringify(photosOf(data.photos))}::jsonb, ${Boolean(data.featured)},
+        ${JSON.stringify(photosOf(data.photos))}::jsonb, ${Boolean(data.featured)}, ${data.condition === "new" ? "new" : "used"},
         ${text(data.contactName) || null}, ${text(data.contactEmail) || null}, ${text(data.contactPhone, 40) || null}, ${text(data.ownerEmail) || null},
         ${reviewValue(data.review)}
       )
@@ -230,6 +231,7 @@ export const savePart = createServerFn({ method: "POST" })
         description = excluded.description,
         photos = case when excluded.photos = '[]'::jsonb and parts.photos <> '[]'::jsonb then parts.photos else excluded.photos end,
         featured = excluded.featured,
+        condition = excluded.condition,
         contact_name = excluded.contact_name,
         contact_email = excluded.contact_email,
         contact_phone = excluded.contact_phone,

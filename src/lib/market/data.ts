@@ -188,6 +188,10 @@ export function isEbikeCar(car: { id: string; ebike?: boolean }) {
   return Boolean(car.ebike) || car.id.startsWith("ebike-") || car.id.startsWith("emoto-");
 }
 
+export function partCondition(part: { condition?: string }): "used" | "new" {
+  return part.condition === "new" ? "new" : "used";
+}
+
 export function vehicleDrive(car: { drive?: string; make?: string; model?: string; specs?: { drive?: string } }): "electric" | "hybrid" {
   const saved = car.drive || car.specs?.drive;
   if (saved === "hybrid" || saved === "electric") return saved;

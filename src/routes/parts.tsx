@@ -6,10 +6,10 @@ import { FitPhoto } from "@/components/fit-photo";
 import { PartDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, canViewAd, isPublicAd, money } from "@/lib/market/data";
+import { CITIES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, canViewAd, isPublicAd, money, partCondition } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
-type PartsSearch = { state?: string; make?: string; model?: string; open?: string; panel?: string; notice?: string };
+type PartsSearch = { state?: string; make?: string; model?: string; condition?: "used" | "new"; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/parts")({
   head: () => ({
@@ -20,6 +20,7 @@ export const Route = createFileRoute("/parts")({
     if (typeof search.state === "string" && search.state) next.state = search.state;
     if (typeof search.make === "string" && search.make) next.make = search.make;
     if (typeof search.model === "string" && search.model) next.model = search.model;
+    if (search.condition === "used" || search.condition === "new") next.condition = search.condition;
     if (typeof search.open === "string" && search.open) next.open = search.open;
     if (typeof search.panel === "string" && search.panel) next.panel = search.panel;
     if (typeof search.notice === "string" && search.notice) next.notice = search.notice;
@@ -73,7 +74,7 @@ function PartsPage() {
     return [...new Set([...known, ...fromAds])].sort();
   }, [parts, stateFilter]);
 
-  const pool = parts.filter((part) => isPublicAd(part));
+  const pool = parts.filter((part) => isPublicAd(part) && (!search.condition || partCondition(part) === search.condition));
   const matches = (part: (typeof pool)[number], relax: { make?: boolean; model?: boolean; state?: boolean; city?: boolean }) => {
     if (!relax.make && make && part.make !== make) return false;
     if (!relax.model && model && part.model !== model) return false;
@@ -102,7 +103,16 @@ function PartsPage() {
   function closeDialog() {
     setActive(null);
     if (search.open || search.panel) {
-      void navigate({ to: "/parts", search: stateFilter ? { state: stateFilter } : {}, replace: true });
+      void navigate({
+        to: "/parts",
+        search: {
+          ...(stateFilter ? { state: stateFilter } : {}),
+          ...(make ? { make } : {}),
+          ...(model ? { model } : {}),
+          ...(search.condition ? { condition: search.condition } : {}),
+        },
+        replace: true,
+      });
     }
   }
 
@@ -120,7 +130,9 @@ function PartsPage() {
   ) : (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="text-xl font-bold text-accent sm:text-2xl">Used EV parts and batteries</h1>
+        <h1 className="text-xl font-bold text-accent sm:text-2xl">
+          {search.condition === "new" ? "New EV parts and batteries" : "Used EV parts and batteries"}
+        </h1>
         <p className="mt-1 text-sm text-muted">Spare parts from sellers across Australia. Filter by make, model, state and city.</p>
         {notice === "listed" ? (
           <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">
