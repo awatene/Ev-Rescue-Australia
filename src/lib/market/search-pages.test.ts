@@ -78,6 +78,21 @@ test("the page name uses the listing spelling", () => {
   assert.equal(carTitle({ city: "brisbane" }, []), "Used electric and hybrid vehicles for sale in Brisbane");
 });
 
+test("a repaired write-off gets its own page", () => {
+  const paths = searchPaths({
+    cars: [car({ writeoff: true, state: "QLD", city: "Brisbane" })],
+    parts: [],
+    services: [],
+  });
+  assert.ok(paths.includes("/cars/repaired-write-off"));
+  assert.ok(paths.includes("/cars/repaired-write-off/qld"));
+  assert.ok(paths.includes("/cars/repaired-write-off/brisbane"));
+  assert.ok(!searchPaths({ cars: [car({ writeoff: false })], parts: [], services: [] }).includes("/cars/repaired-write-off"));
+  assert.deepEqual(parseVehiclePath("repaired-write-off"), { writeoff: true });
+  assert.deepEqual(parseVehiclePath("repaired-write-off/brisbane"), { writeoff: true, city: "brisbane" });
+  assert.equal(carTitle({ writeoff: true }, []), "Repaired write-off electric and hybrid vehicles for sale in Australia");
+});
+
 test("sitemap xml lists each address once", () => {
   const xml = sitemapXml(["/", "/cars/tesla"]);
   assert.match(xml, /https:\/\/www\.ev-rescue-au\.com\.au\/</);

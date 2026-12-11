@@ -3,7 +3,9 @@ import type { Car, Part, Service } from "./types.ts";
 
 export type ListingRows = { cars: Car[]; parts: Part[]; services: Service[] };
 
-export type VehicleQuery = { make?: string; model?: string; state?: string; city?: string };
+export type VehicleQuery = { make?: string; model?: string; state?: string; city?: string; writeoff?: boolean };
+
+const WRITEOFF_SLUG = "repaired-write-off";
 
 const STATE_LABEL: Record<string, string> = {
   qld: "Queensland",
@@ -68,6 +70,12 @@ export function parseVehiclePath(splat: string, cities: Set<string> = knownCityS
     .filter(Boolean)
     .map((part) => slugify(decodeURIComponent(part)));
   if (parts.some((part) => !part)) return null;
+  if (parts[0] === WRITEOFF_SLUG) {
+    if (parts.length === 1) return { writeoff: true };
+    if (parts.length === 2 && isStateSlug(parts[1])) return { writeoff: true, state: parts[1] };
+    if (parts.length === 2 && isCitySlug(parts[1], cities)) return { writeoff: true, city: parts[1] };
+    return null;
+  }
   if (parts.length === 1) {
     if (isStateSlug(parts[0])) return { state: parts[0] };
     if (isCitySlug(parts[0], cities)) return { city: parts[0] };
@@ -127,6 +135,13 @@ export function searchPaths(rows: ListingRows) {
     const base = isEbikeCar(car) ? "/ebikes" : "/cars";
     const withModel = !isEbikeCar(car) || !["ebike", "e-bike", "other-model"].includes(slugify(car.model));
     for (const path of vehiclePaths(base, car, withModel)) paths.add(path);
+    if (!isEbikeCar(car) && car.writeoff) {
+      paths.add(`/cars/${WRITEOFF_SLUG}`);
+      const state = slugify(car.state);
+      const city = slugify(car.city);
+      if (isStateSlug(state)) paths.add(`/cars/${WRITEOFF_SLUG}/${state}`);
+      if (city && !isStateSlug(city)) paths.add(`/cars/${WRITEOFF_SLUG}/${city}`);
+    }
   }
   for (const part of rows.parts) {
     if (!isPublicAd(part) || !part.make || !part.model || !part.state) continue;
@@ -145,6 +160,7 @@ export function searchPaths(rows: ListingRows) {
 export function filterCars(cars: Car[], query: VehicleQuery, ebike: boolean) {
   return cars.filter((car) => {
     if (!isPublicAd(car) || isEbikeCar(car) !== ebike) return false;
+    if (query.writeoff && !car.writeoff) return false;
     if (query.make && slugify(car.make) !== query.make) return false;
     if (query.model && slugify(car.model) !== query.model) return false;
     if (query.state && slugify(car.state) !== query.state) return false;
@@ -183,6 +199,9 @@ export function carTitle(query: VehicleQuery, cars: Car[]) {
   const make = (query.make && cars[0]?.make) || words(query.make);
   const model = (query.model && cars[0]?.model) || words(query.model);
   const place = query.city ? cityName(query.city, cars[0]?.city) : stateLabel(query.state);
+  if (query.writeoff) {
+    return `Repaired write-off electric and hybrid vehicles for sale in ${place || "Australia"}`;
+  }
   if (query.make && query.model && place) return `Used ${make} ${model} for sale in ${place}`;
   if (query.make && query.model) return `Used ${make} ${model} for sale in Australia`;
   if (query.make && place) return `Used ${make} electric and hybrid vehicles for sale in ${place}`;
