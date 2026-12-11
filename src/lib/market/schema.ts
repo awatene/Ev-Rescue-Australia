@@ -38,7 +38,7 @@ export function faqSchema(questions: { question: string; answer: string }[]) {
   };
 }
 
-export function carListSchema(title: string, cars: Car[], path: "/cars" | "/ebikes") {
+export function carListSchema(title: string, cars: Car[], path: "/cars") {
   if (cars.length === 0) return null;
   return {
     "@context": "https://schema.org",

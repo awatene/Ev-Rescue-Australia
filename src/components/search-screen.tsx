@@ -23,7 +23,7 @@ export function SearchCard({
   detail,
   price,
 }: {
-  to: "/cars" | "/parts" | "/workshops" | "/ebikes";
+  to: "/cars" | "/parts" | "/workshops";
   open: string;
   image?: string;
   title: string;

@@ -107,22 +107,16 @@ function MyAdsPage() {
         <AdGroup title="eBikes" empty={myBikes.length === 0}>
           {myBikes.map((car) => (
             <div key={car.id} className="flex items-center gap-3 rounded-md border border-border bg-surface p-3">
-              <Link to="/ebikes" search={{ open: `car:${car.id}` }} className="flex min-w-0 flex-1 gap-3">
+              <div className="flex min-w-0 flex-1 gap-3">
                 <Thumb src={car.photos[0]} />
                 <span>
                   <span className="block font-semibold">
                     {car.year} {car.make} {car.model}
                   </span>
-                  <span className="block text-sm text-muted">
-                    {car.city}, {car.state}
-                    {car.review === "pending" ? " · Waiting for a check. Not on eBikes for sale yet." : ""}
-                    {car.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
-                    {car.review === "paused" ? " · Paused. Not on eBikes for sale." : ""}
-                    {!car.review ? " · On eBikes for sale" : ""}
-                  </span>
+                  <span className="block text-sm text-muted">eBikes are no longer listed. You can delete this ad.</span>
                   <span className="block text-sm font-semibold text-accent">{money(car.price)}</span>
                 </span>
-              </Link>
+              </div>
               <AdActions
                 edit={`car:${car.id}`}
                 paused={car.review === "paused"}

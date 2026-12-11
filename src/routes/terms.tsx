@@ -15,7 +15,7 @@ function TermsPage() {
 
         <section className="mt-8 space-y-3 text-sm">
           <h2 className="text-xl font-bold">What this site is</h2>
-          <p>EV Rescue is a marketplace for used electric vehicles, eBikes, parts and workshops in Australia. We are not the seller, the buyer or the workshop. A deal is between those people.</p>
+          <p>EV Rescue is a marketplace for used electric vehicles, parts and workshops in Australia. We are not the seller, the buyer or the workshop. A deal is between those people.</p>
         </section>
 
         <section className="mt-8 space-y-3 text-sm">

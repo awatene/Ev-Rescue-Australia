@@ -323,27 +323,26 @@ function SavedItems({
           const car = kind === "car" ? cars.find((item) => item.id === id) : undefined;
           const part = kind === "part" ? parts.find((item) => item.id === id) : undefined;
           const service = kind === "service" ? services.find((item) => item.id === id) : undefined;
-          const gone = !car && !part && !service;
-          const title = car
-            ? `${car.year} ${car.make} ${car.model}`
+          const shownCar = car && !isEbikeCar(car) ? car : undefined;
+          const gone = !shownCar && !part && !service;
+          const title = shownCar
+            ? `${shownCar.year} ${shownCar.make} ${shownCar.model}`
             : part
               ? part.title
               : service
                 ? service.name
                 : "This ad is no longer listed";
-          const detail = car
-            ? `${car.city}, ${car.state}`
+          const detail = shownCar
+            ? `${shownCar.city}, ${shownCar.state}`
             : part
               ? `${part.city}, ${part.state}`
               : service
                 ? servicePlace(service)
                 : "";
-          const price = car ? money(car.price) : part ? money(part.price) : "";
-          const photo = car?.photos[0] || part?.photos[0] || service?.photos[0] || "";
-          const href = car
-            ? isEbikeCar(car)
-              ? { to: "/ebikes" as const, search: { open: `car:${car.id}` } }
-              : { to: "/cars" as const, search: { open: `car:${car.id}` } }
+          const price = shownCar ? money(shownCar.price) : part ? money(part.price) : "";
+          const photo = shownCar?.photos[0] || part?.photos[0] || service?.photos[0] || "";
+          const href = shownCar
+            ? { to: "/cars" as const, search: { open: `car:${shownCar.id}` } }
             : part
               ? { to: "/parts" as const, search: { open: `part:${part.id}` } }
               : service

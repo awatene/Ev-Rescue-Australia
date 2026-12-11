@@ -132,9 +132,8 @@ export function searchPaths(rows: ListingRows) {
   const paths = new Set<string>();
   for (const car of rows.cars) {
     if (!isPublicAd(car)) continue;
-    const base = isEbikeCar(car) ? "/ebikes" : "/cars";
-    const withModel = !isEbikeCar(car) || !["ebike", "e-bike", "other-model"].includes(slugify(car.model));
-    for (const path of vehiclePaths(base, car, withModel)) paths.add(path);
+    if (!isPublicAd(car) || isEbikeCar(car)) continue;
+    for (const path of vehiclePaths("/cars", car, true)) paths.add(path);
     if (!isEbikeCar(car) && car.writeoff) {
       paths.add(`/cars/${WRITEOFF_SLUG}`);
       const state = slugify(car.state);
@@ -220,16 +219,6 @@ export function partTitle(query: VehicleQuery, parts: Part[]) {
   return `Used EV parts and batteries in ${place}`;
 }
 
-export function ebikeTitle(query: VehicleQuery, bikes: Car[]) {
-  const make = (query.make && bikes[0]?.make) || words(query.make);
-  const model = (query.model && bikes[0]?.model) || words(query.model);
-  const place = query.city ? cityName(query.city, bikes[0]?.city) : stateLabel(query.state);
-  const name = query.model ? `${make} ${model}` : make;
-  if (query.make && place) return `New and used ${name} E-Bike for sale in ${place}`;
-  if (query.make) return `New and used ${name} E-Bike for sale in Australia`;
-  return `New and used E-Bike for sale in ${place}`;
-}
-
 export function workshopTitle(place: { state?: string; city?: string }, services: Service[] = []) {
   if (place.city) return `EV and Hybrid mechanics and workshops in ${cityName(place.city, services[0]?.city)}`;
   return `EV and Hybrid mechanics and workshops in ${stateLabel(place.state)}`;
@@ -242,4 +231,4 @@ export function sitemapXml(paths: string[]) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
-export const STATIC_SITEMAP = ["/", "/cars", "/parts", "/workshops", "/ebikes", "/faq", "/terms", "/contact", "/data-deletion"];
+export const STATIC_SITEMAP = ["/", "/cars", "/parts", "/workshops", "/faq", "/terms", "/contact", "/data-deletion"];

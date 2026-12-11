@@ -88,10 +88,7 @@ function HomePage() {
     const signedIn = Boolean(readState().user);
     if (kind === "car") {
       const car = cars.find((item) => item.id === id && canViewAd(item, user?.email));
-      if (isEbikeCar(car ?? { id })) {
-        void navigate({ to: "/ebikes", search: { open: search.open, ...(search.panel ? { panel: search.panel } : {}) } });
-        return;
-      }
+      if (isEbikeCar(car ?? { id })) return;
       setActive({ kind: "car", id, message: search.panel === "message" && signedIn, lookup: search.panel === "battery" && signedIn, report: search.panel === "report" && signedIn, flag: search.panel === "flag" && signedIn });
     }
     if (kind === "service") {
@@ -107,9 +104,6 @@ function HomePage() {
       ...cars
         .filter((car) => isPublicAd(car) && !isEbikeCar(car))
         .map((item) => ({ kind: "car" as const, item })),
-      ...cars
-        .filter((car) => isPublicAd(car) && isEbikeCar(car))
-        .map((item) => ({ kind: "ebike" as const, item })),
       ...parts.filter((part) => isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
       ...services.filter((service) => isPublicAd(service)).map((item) => ({ kind: "service" as const, item })),
     ];
@@ -126,9 +120,6 @@ function HomePage() {
       ...cars
         .filter((car) => car.featured && isPublicAd(car) && !isEbikeCar(car))
         .map((item) => ({ kind: "car" as const, item })),
-      ...cars
-        .filter((car) => car.featured && isPublicAd(car) && isEbikeCar(car))
-        .map((item) => ({ kind: "ebike" as const, item })),
       ...parts.filter((part) => part.featured && isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
       ...services.filter((service) => service.featured && isPublicAd(service)).map((item) => ({ kind: "service" as const, item })),
     ];
@@ -202,8 +193,8 @@ function HomePage() {
         <div className="flex gap-3 overflow-x-auto pb-2">
             {featured.map((entry) => {
               const title =
-                entry.kind === "car" || entry.kind === "ebike"
-                  ? `${entry.item.year} ${entry.item.make} ${entry.kind === "ebike" ? "" : entry.item.model}`.trim()
+                entry.kind === "car"
+                  ? `${entry.item.year} ${entry.item.make} ${entry.item.model}`.trim()
                   : entry.kind === "part"
                     ? entry.item.title
                     : entry.item.name;
@@ -215,7 +206,7 @@ function HomePage() {
                   type="button"
                   className="w-64 shrink-0 overflow-hidden rounded-md border border-border bg-surface text-left"
                   onClick={() => {
-                    if (entry.kind === "car" || entry.kind === "ebike") setActive({ kind: "car", id: entry.item.id, message: false, lookup: false, report: false });
+                    if (entry.kind === "car") setActive({ kind: "car", id: entry.item.id, message: false, lookup: false, report: false });
                     if (entry.kind === "part") setActive({ kind: "part", id: entry.item.id, message: false, lookup: false, report: false });
                     if (entry.kind === "service") setActive({ kind: "service", id: entry.item.id, contact: false });
                   }}
@@ -274,21 +265,21 @@ function HomePage() {
       <section className="border-t border-border" aria-label="Ads">
         <div className="mx-auto max-w-6xl px-4 py-8">
           <h2 className="text-2xl font-bold">On EV Rescue</h2>
-          <p className="mt-1 text-sm text-muted">Swipe sideways through EVs, eBikes, parts and workshops.</p>
+          <p className="mt-1 text-sm text-muted">Swipe sideways through EVs, parts and workshops.</p>
           {spotlight.length === 0 ? (
             <p className="mt-4 text-sm text-muted">No ads yet.</p>
           ) : (
             <div className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {spotlight.map((entry) => {
                 const title =
-                  entry.kind === "car" || entry.kind === "ebike"
-                    ? `${entry.item.year} ${entry.item.make} ${entry.kind === "ebike" ? "" : entry.item.model}`.trim()
+                  entry.kind === "car"
+                    ? `${entry.item.year} ${entry.item.make} ${entry.item.model}`.trim()
                     : entry.kind === "part"
                       ? entry.item.title
                       : entry.item.name;
                 const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : `${entry.item.city}, ${entry.item.state}`;
                 const priceLabel = entry.kind === "service" ? entry.item.serviceType : money(entry.item.price);
-                const label = entry.kind === "car" ? "EV" : entry.kind === "ebike" ? "eBike" : entry.kind === "part" ? "EV part" : "EV workshop";
+                const label = entry.kind === "car" ? "EV" : entry.kind === "part" ? "EV part" : "EV workshop";
                 const photo = entry.item.photos[0];
                 return (
                   <button
@@ -296,7 +287,7 @@ function HomePage() {
                     type="button"
                     className="w-[78%] max-w-sm shrink-0 snap-center overflow-hidden rounded-md border border-border bg-bg text-left sm:w-72"
                     onClick={() => {
-                      if (entry.kind === "car" || entry.kind === "ebike") setActive({ kind: "car", id: entry.item.id, message: false, lookup: false, report: false });
+                      if (entry.kind === "car") setActive({ kind: "car", id: entry.item.id, message: false, lookup: false, report: false });
                       if (entry.kind === "part") setActive({ kind: "part", id: entry.item.id, message: false, lookup: false, report: false });
                       if (entry.kind === "service") setActive({ kind: "service", id: entry.item.id, contact: false });
                     }}

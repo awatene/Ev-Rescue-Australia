@@ -541,12 +541,8 @@ function ListPage() {
       void navigate({ to: "/pay" });
       return;
     }
-    if (editingId) {
+    if (editingId || form.type === "ebike") {
       void navigate({ to: "/my-ads" });
-      return;
-    }
-    if (form.type === "ebike") {
-      void navigate({ to: "/ebikes", search: { notice: "listed" } });
       return;
     }
     if (form.type === "ev") {
@@ -612,7 +608,7 @@ function ListPage() {
             <span className="mb-1 block font-medium">What are you listing?</span>
             <select className={fieldClass} value={form.type} disabled={Boolean(editingId)} onChange={(event) => update({ type: event.target.value as ListForm["type"] })}>
               <option value="ev">Sell an EV</option>
-              <option value="ebike">E-Bikes</option>
+              {form.type === "ebike" ? <option value="ebike">E-Bikes</option> : null}
               <option value="parts">EV Parts</option>
               <option value="service">Service centres</option>
               <option value="mobile">Mobile services</option>

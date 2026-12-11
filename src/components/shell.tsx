@@ -171,9 +171,6 @@ export function SiteHeader() {
             <Link to="/cars" className="buy-link text-sm font-semibold">
               EV's for sale
             </Link>
-            <Link to="/ebikes" className="buy-link text-sm font-semibold">
-              eBikes for sale
-            </Link>
           </nav>
           <div className="flex min-w-0 flex-1 justify-end">
             <button type="button" onClick={placeAd} className="ad-sign mr-8 flex -rotate-6 flex-col items-center" aria-label="Post ad free now">
@@ -250,9 +247,6 @@ export function SiteHeader() {
           </Link>
           <Link to="/cars" className="buy-link buy-link-compact text-sm font-semibold">
             EV's for sale
-          </Link>
-          <Link to="/ebikes" className="buy-link buy-link-compact text-sm font-semibold">
-            eBikes for sale
           </Link>
           <Link to="/parts" className="buy-link buy-link-compact text-sm font-semibold">
             EV parts
