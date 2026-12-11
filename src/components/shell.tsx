@@ -190,7 +190,7 @@ export function SiteHeader() {
                 EV parts
               </Link>
               <Link to="/workshops" className="buy-link text-sm font-semibold">
-                EV workshops
+                EV Repair
               </Link>
               <Link to="/contact" className="buy-link text-sm font-semibold">
                 Help
@@ -258,7 +258,7 @@ export function SiteHeader() {
             EV parts
           </Link>
           <Link to="/workshops" className="buy-link buy-link-compact text-sm font-semibold">
-            EV workshops
+            EV Repair
           </Link>
           <Link to="/contact" className="buy-link buy-link-compact text-sm font-semibold">
             Help
