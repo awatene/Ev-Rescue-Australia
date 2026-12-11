@@ -102,7 +102,7 @@ function PartsMenu({ up = false }: { up?: boolean }) {
         EV Parts Suppliers
       </button>
       {open ? (
-        <div role="menu" className={`absolute right-0 z-50 min-w-36 overflow-hidden rounded-md border border-border bg-bg shadow-lg ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
+        <div role="menu" className={`absolute left-0 z-50 min-w-36 overflow-hidden rounded-md border border-border bg-bg shadow-lg ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
           <Link role="menuitem" to="/parts" search={{ condition: "used" }} className="block px-3 py-3 text-sm font-semibold hover:bg-surface" onClick={() => setOpen(false)}>
             Used Parts
           </Link>
@@ -304,6 +304,7 @@ export function SiteHeader() {
               Home
             </Link>
             <BuyMenu />
+            <PartsMenu />
           </nav>
           <div className="min-w-0 flex-1" />
           <button type="button" onClick={placeAd} className="ad-sign absolute top-1/2 left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 -rotate-6 flex-col items-center" aria-label="Post ad free now">
@@ -315,7 +316,6 @@ export function SiteHeader() {
             </button>
           <div className="flex items-center gap-2">
             <nav className="flex items-center gap-2" aria-label="More">
-              <PartsMenu />
               <RepairMenu />
               <Link to="/chargers" className="buy-link text-sm font-semibold">
                 Home Charger Installers
@@ -377,8 +377,8 @@ export function SiteHeader() {
             Home
           </Link>
           <BuyMenu up />
-          <PartsMenu up />
           <RepairMenu up />
+          <PartsMenu up />
           <Link to="/chargers" className="buy-link buy-link-compact text-sm font-semibold">
             Home Charger Installers
           </Link>
