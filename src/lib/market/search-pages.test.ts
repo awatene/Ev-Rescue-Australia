@@ -30,10 +30,13 @@ test("live make, model and state each get a page", () => {
   });
   assert.deepEqual(paths, [
     "/cars/nsw",
+    "/cars/sydney",
     "/cars/tesla",
     "/cars/tesla/model-3-rwd",
     "/cars/tesla/model-3-rwd/nsw",
+    "/cars/tesla/model-3-rwd/sydney",
     "/cars/tesla/nsw",
+    "/cars/tesla/sydney",
   ]);
 });
 
@@ -56,18 +59,23 @@ test("an e-bike stays off the car pages", () => {
   assert.ok(paths.includes("/ebikes/qld"));
   assert.ok(!paths.some((path) => path.startsWith("/cars/")));
   assert.ok(paths.includes("/parts/byd/atto-3/vic"));
-  assert.ok(paths.includes("/workshops/wa"));
+  assert.ok(paths.includes("/ebikes/sydney"));
+  assert.ok(paths.includes("/parts/melbourne"));
+  assert.ok(paths.includes("/parts/byd/melbourne"));
+  assert.ok(paths.includes("/workshops/perth"));
 });
 
 test("a search address reads back as make, model and state", () => {
   assert.deepEqual(parseVehiclePath("tesla/model-3-rwd/nsw"), { make: "tesla", model: "model-3-rwd", state: "nsw" });
-  assert.deepEqual(parseVehiclePath("nsw"), { state: "nsw" });
+  assert.deepEqual(parseVehiclePath("tesla/sydney"), { make: "tesla", city: "sydney" });
+  assert.deepEqual(parseVehiclePath("brisbane"), { city: "brisbane" });
   assert.equal(parseVehiclePath("tesla/model-3/extra/nsw"), null);
 });
 
 test("the page name uses the listing spelling", () => {
-  const title = carTitle({ make: "tesla", model: "model-3-rwd", state: "nsw" }, [car({})]);
-  assert.equal(title, "Used Tesla Model 3 RWD for sale in New South Wales");
+  assert.equal(carTitle({ make: "tesla", model: "model-3-rwd", state: "nsw" }, [car({})]), "Used Tesla Model 3 RWD for sale in New South Wales");
+  assert.equal(carTitle({ make: "tesla", city: "sydney" }, [car({})]), "Used Tesla electric and hybrid vehicles for sale in Sydney");
+  assert.equal(carTitle({ city: "brisbane" }, []), "Used electric and hybrid vehicles for sale in Brisbane");
 });
 
 test("sitemap xml lists each address once", () => {

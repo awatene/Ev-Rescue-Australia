@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { SearchCard, SearchScreen } from "@/components/search-screen";
 import { listListings } from "@/lib/market/listings";
-import { carTitle, filterCars, parseVehiclePath, type ListingRows } from "@/lib/market/search-pages";
+import { carTitle, citySlugSet, filterCars, parseVehiclePath, type ListingRows } from "@/lib/market/search-pages";
 
 async function rows(): Promise<ListingRows> {
   try {
@@ -13,9 +13,10 @@ async function rows(): Promise<ListingRows> {
 
 export const Route = createFileRoute("/cars/$")({
   loader: async ({ params }) => {
-    const query = parseVehiclePath(params._splat ?? "");
+    const data = await rows();
+    const query = parseVehiclePath(params._splat ?? "", citySlugSet(data));
     if (!query) throw notFound();
-    const cars = filterCars((await rows()).cars, query, false);
+    const cars = filterCars(data.cars, query, false);
     return { title: carTitle(query, cars), cars };
   },
   head: ({ loaderData }) => ({

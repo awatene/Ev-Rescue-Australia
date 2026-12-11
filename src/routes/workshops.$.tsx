@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { SearchCard, SearchScreen } from "@/components/search-screen";
 import { listListings } from "@/lib/market/listings";
-import { filterServices, parseStatePath, workshopTitle, type ListingRows } from "@/lib/market/search-pages";
+import { citySlugSet, filterServices, parseWorkshopPath, workshopTitle, type ListingRows } from "@/lib/market/search-pages";
 
 async function rows(): Promise<ListingRows> {
   try {
@@ -13,10 +13,11 @@ async function rows(): Promise<ListingRows> {
 
 export const Route = createFileRoute("/workshops/$")({
   loader: async ({ params }) => {
-    const state = parseStatePath(params._splat ?? "");
-    if (!state) throw notFound();
-    const services = filterServices((await rows()).services, state);
-    return { title: workshopTitle(state), services };
+    const data = await rows();
+    const place = parseWorkshopPath(params._splat ?? "", citySlugSet(data));
+    if (!place) throw notFound();
+    const services = filterServices(data.services, place);
+    return { title: workshopTitle(place, services), services };
   },
   head: ({ loaderData }) => ({
     meta: [
