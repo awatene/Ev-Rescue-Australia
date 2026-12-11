@@ -305,15 +305,14 @@ export function SiteHeader() {
             </Link>
             <BuyMenu />
           </nav>
-          <div className="flex min-w-0 flex-1 justify-end">
-            <button type="button" onClick={placeAd} className="ad-sign mr-8 flex -rotate-6 flex-col items-center" aria-label="Post ad free now">
+          <div className="min-w-0 flex-1" />
+          <button type="button" onClick={placeAd} className="ad-sign absolute top-1/2 left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 -rotate-6 flex-col items-center" aria-label="Post ad free now">
               <span className="border-2 border-[#dc2626] bg-[#fffaf3] px-2 py-1 text-center text-[11px] font-extrabold leading-none tracking-wide text-[#dc2626] uppercase shadow-[2px_2px_0_#dc2626]">
                 Post ad
                 <span className="mt-0.5 block">free now</span>
               </span>
               <span className="h-2.5 w-1.5 bg-[#9a3412]" aria-hidden="true" />
             </button>
-          </div>
           <div className="flex items-center gap-2">
             <nav className="flex items-center gap-2" aria-label="More">
               <PartsMenu />
