@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
 import { CarDialog } from "@/components/ad-dialog";
@@ -26,6 +26,7 @@ export const Route = createFileRoute("/ebikes")({
 
 function EbikesPage() {
   const search = Route.useSearch();
+  const nested = useRouterState({ select: (state) => state.location.pathname.startsWith("/ebikes/") });
   const navigate = useNavigate();
   const { cars, user } = useMarket();
   const [openId, setOpenId] = useState("");
@@ -74,7 +75,9 @@ function EbikesPage() {
     return false;
   }
 
-  return (
+  return nested ? (
+    <Outlet />
+  ) : (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
         <h1 className="text-xl font-bold text-accent sm:text-2xl">New and used E-Bike for sale in Australia</h1>

@@ -24,8 +24,13 @@ import { Route as PartsRouteImport } from './routes/parts'
 import { Route as PayRouteImport } from './routes/pay'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WorkshopsRouteImport } from './routes/workshops'
+import { Route as CarsSplatRouteImport } from './routes/cars.$'
+import { Route as EbikesSplatRouteImport } from './routes/ebikes.$'
+import { Route as PartsSplatRouteImport } from './routes/parts.$'
+import { Route as WorkshopsSplatRouteImport } from './routes/workshops.$'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -103,6 +108,11 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -113,6 +123,26 @@ const WorkshopsRoute = WorkshopsRouteImport.update({
   path: '/workshops',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CarsSplatRoute = CarsSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => CarsRoute,
+} as any)
+const EbikesSplatRoute = EbikesSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => EbikesRoute,
+} as any)
+const PartsSplatRoute = PartsSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => PartsRoute,
+} as any)
+const WorkshopsSplatRoute = WorkshopsSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => WorkshopsRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -122,62 +152,77 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/cars': typeof CarsRoute
+  '/cars': typeof CarsRouteWithChildren
   '/contact': typeof ContactRoute
   '/data-deletion': typeof DataDeletionRoute
-  '/ebikes': typeof EbikesRoute
+  '/ebikes': typeof EbikesRouteWithChildren
   '/forgot': typeof ForgotRoute
   '/inbox': typeof InboxRoute
   '/list': typeof ListRoute
   '/login': typeof LoginRoute
   '/my-ads': typeof MyAdsRoute
-  '/parts': typeof PartsRoute
+  '/parts': typeof PartsRouteWithChildren
   '/pay': typeof PayRoute
   '/profile': typeof ProfileRoute
   '/signup': typeof SignupRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/workshops': typeof WorkshopsRoute
+  '/workshops': typeof WorkshopsRouteWithChildren
+  '/cars/$': typeof CarsSplatRoute
+  '/ebikes/$': typeof EbikesSplatRoute
+  '/parts/$': typeof PartsSplatRoute
+  '/workshops/$': typeof WorkshopsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/cars': typeof CarsRoute
+  '/cars': typeof CarsRouteWithChildren
   '/contact': typeof ContactRoute
   '/data-deletion': typeof DataDeletionRoute
-  '/ebikes': typeof EbikesRoute
+  '/ebikes': typeof EbikesRouteWithChildren
   '/forgot': typeof ForgotRoute
   '/inbox': typeof InboxRoute
   '/list': typeof ListRoute
   '/login': typeof LoginRoute
   '/my-ads': typeof MyAdsRoute
-  '/parts': typeof PartsRoute
+  '/parts': typeof PartsRouteWithChildren
   '/pay': typeof PayRoute
   '/profile': typeof ProfileRoute
   '/signup': typeof SignupRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/workshops': typeof WorkshopsRoute
+  '/workshops': typeof WorkshopsRouteWithChildren
+  '/cars/$': typeof CarsSplatRoute
+  '/ebikes/$': typeof EbikesSplatRoute
+  '/parts/$': typeof PartsSplatRoute
+  '/workshops/$': typeof WorkshopsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/cars': typeof CarsRoute
+  '/cars': typeof CarsRouteWithChildren
   '/contact': typeof ContactRoute
   '/data-deletion': typeof DataDeletionRoute
-  '/ebikes': typeof EbikesRoute
+  '/ebikes': typeof EbikesRouteWithChildren
   '/forgot': typeof ForgotRoute
   '/inbox': typeof InboxRoute
   '/list': typeof ListRoute
   '/login': typeof LoginRoute
   '/my-ads': typeof MyAdsRoute
-  '/parts': typeof PartsRoute
+  '/parts': typeof PartsRouteWithChildren
   '/pay': typeof PayRoute
   '/profile': typeof ProfileRoute
   '/signup': typeof SignupRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
-  '/workshops': typeof WorkshopsRoute
+  '/workshops': typeof WorkshopsRouteWithChildren
+  '/cars/$': typeof CarsSplatRoute
+  '/ebikes/$': typeof EbikesSplatRoute
+  '/parts/$': typeof PartsSplatRoute
+  '/workshops/$': typeof WorkshopsSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
@@ -198,8 +243,13 @@ export interface FileRouteTypes {
     | '/pay'
     | '/profile'
     | '/signup'
+    | '/sitemap.xml'
     | '/terms'
     | '/workshops'
+    | '/cars/$'
+    | '/ebikes/$'
+    | '/parts/$'
+    | '/workshops/$'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -218,8 +268,13 @@ export interface FileRouteTypes {
     | '/pay'
     | '/profile'
     | '/signup'
+    | '/sitemap.xml'
     | '/terms'
     | '/workshops'
+    | '/cars/$'
+    | '/ebikes/$'
+    | '/parts/$'
+    | '/workshops/$'
     | '/api/auth/$'
   id:
     | '__root__'
@@ -238,29 +293,35 @@ export interface FileRouteTypes {
     | '/pay'
     | '/profile'
     | '/signup'
+    | '/sitemap.xml'
     | '/terms'
     | '/workshops'
+    | '/cars/$'
+    | '/ebikes/$'
+    | '/parts/$'
+    | '/workshops/$'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
-  CarsRoute: typeof CarsRoute
+  CarsRoute: typeof CarsRouteWithChildren
   ContactRoute: typeof ContactRoute
   DataDeletionRoute: typeof DataDeletionRoute
-  EbikesRoute: typeof EbikesRoute
+  EbikesRoute: typeof EbikesRouteWithChildren
   ForgotRoute: typeof ForgotRoute
   InboxRoute: typeof InboxRoute
   ListRoute: typeof ListRoute
   LoginRoute: typeof LoginRoute
   MyAdsRoute: typeof MyAdsRoute
-  PartsRoute: typeof PartsRoute
+  PartsRoute: typeof PartsRouteWithChildren
   PayRoute: typeof PayRoute
   ProfileRoute: typeof ProfileRoute
   SignupRoute: typeof SignupRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
-  WorkshopsRoute: typeof WorkshopsRoute
+  WorkshopsRoute: typeof WorkshopsRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -371,6 +432,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -385,6 +453,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkshopsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cars/$': {
+      id: '/cars/$'
+      path: '/$'
+      fullPath: '/cars/$'
+      preLoaderRoute: typeof CarsSplatRouteImport
+      parentRoute: typeof CarsRoute
+    }
+    '/ebikes/$': {
+      id: '/ebikes/$'
+      path: '/$'
+      fullPath: '/ebikes/$'
+      preLoaderRoute: typeof EbikesSplatRouteImport
+      parentRoute: typeof EbikesRoute
+    }
+    '/parts/$': {
+      id: '/parts/$'
+      path: '/$'
+      fullPath: '/parts/$'
+      preLoaderRoute: typeof PartsSplatRouteImport
+      parentRoute: typeof PartsRoute
+    }
+    '/workshops/$': {
+      id: '/workshops/$'
+      path: '/$'
+      fullPath: '/workshops/$'
+      preLoaderRoute: typeof WorkshopsSplatRouteImport
+      parentRoute: typeof WorkshopsRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -395,24 +491,68 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface CarsRouteChildren {
+  CarsSplatRoute: typeof CarsSplatRoute
+}
+
+const CarsRouteChildren: CarsRouteChildren = {
+  CarsSplatRoute: CarsSplatRoute,
+}
+
+const CarsRouteWithChildren = CarsRoute._addFileChildren(CarsRouteChildren)
+
+interface EbikesRouteChildren {
+  EbikesSplatRoute: typeof EbikesSplatRoute
+}
+
+const EbikesRouteChildren: EbikesRouteChildren = {
+  EbikesSplatRoute: EbikesSplatRoute,
+}
+
+const EbikesRouteWithChildren =
+  EbikesRoute._addFileChildren(EbikesRouteChildren)
+
+interface PartsRouteChildren {
+  PartsSplatRoute: typeof PartsSplatRoute
+}
+
+const PartsRouteChildren: PartsRouteChildren = {
+  PartsSplatRoute: PartsSplatRoute,
+}
+
+const PartsRouteWithChildren = PartsRoute._addFileChildren(PartsRouteChildren)
+
+interface WorkshopsRouteChildren {
+  WorkshopsSplatRoute: typeof WorkshopsSplatRoute
+}
+
+const WorkshopsRouteChildren: WorkshopsRouteChildren = {
+  WorkshopsSplatRoute: WorkshopsSplatRoute,
+}
+
+const WorkshopsRouteWithChildren = WorkshopsRoute._addFileChildren(
+  WorkshopsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
-  CarsRoute: CarsRoute,
+  CarsRoute: CarsRouteWithChildren,
   ContactRoute: ContactRoute,
   DataDeletionRoute: DataDeletionRoute,
-  EbikesRoute: EbikesRoute,
+  EbikesRoute: EbikesRouteWithChildren,
   ForgotRoute: ForgotRoute,
   InboxRoute: InboxRoute,
   ListRoute: ListRoute,
   LoginRoute: LoginRoute,
   MyAdsRoute: MyAdsRoute,
-  PartsRoute: PartsRoute,
+  PartsRoute: PartsRouteWithChildren,
   PayRoute: PayRoute,
   ProfileRoute: ProfileRoute,
   SignupRoute: SignupRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
-  WorkshopsRoute: WorkshopsRoute,
+  WorkshopsRoute: WorkshopsRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

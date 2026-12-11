@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
 import { CarArt } from "@/components/car-art";
@@ -30,6 +30,7 @@ export const Route = createFileRoute("/parts")({
 
 function PartsPage() {
   const search = Route.useSearch();
+  const nested = useRouterState({ select: (state) => state.location.pathname.startsWith("/parts/") });
   const navigate = useNavigate();
   const { parts, user } = useMarket();
   const [make, setMake] = useState(search.make ?? "");
@@ -114,7 +115,9 @@ function PartsPage() {
     void navigate({ to: "/list" });
   }
 
-  return (
+  return nested ? (
+    <Outlet />
+  ) : (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
         <h1 className="text-xl font-bold text-accent sm:text-2xl">Used EV parts and batteries</h1>

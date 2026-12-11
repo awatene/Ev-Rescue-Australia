@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
 import { FrameCycle } from "@/components/car-art";
@@ -32,6 +32,7 @@ function isVehicle(car: { ebike?: boolean; id: string; review?: string }) {
 
 function CarsPage() {
   const search = Route.useSearch();
+  const nested = useRouterState({ select: (state) => state.location.pathname.startsWith("/cars/") });
   const navigate = useNavigate();
   const { cars, user } = useMarket();
   const [make, setMake] = useState("");
@@ -112,7 +113,9 @@ function CarsPage() {
     }
   }
 
-  return (
+  return nested ? (
+    <Outlet />
+  ) : (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
         <h1 className="text-xl font-bold text-accent sm:text-2xl">Used electric and hybrid vehicles for sale in Australia</h1>

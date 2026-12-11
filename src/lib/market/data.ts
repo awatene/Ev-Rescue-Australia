@@ -1,4 +1,4 @@
-import type { Car, Part, Service, Specs } from "./types";
+import type { Car, Part, Service, Specs } from "./types.ts";
 
 export const STATES = ["QLD", "NSW", "VIC", "SA", "WA", "TAS", "ACT", "NT"] as const;
 
