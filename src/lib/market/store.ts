@@ -1,5 +1,5 @@
 import { saveProfile } from "@/lib/market/profiles";
-import { AVATAR_COLORS, SEED_CARS, SEED_PARTS, SEED_SERVICES, adReview } from "./data";
+import { AVATAR_COLORS, adReview } from "./data";
 import { withMycarStores } from "@/lib/market/mycar-stores";
 import { withLocalEvWorkshops } from "@/lib/market/local-ev-stores";
 import { withBoschWorkshops } from "@/lib/market/bosch-stores";
@@ -23,15 +23,16 @@ import {
   type User,
 } from "./types";
 
-function withSeedPhotos<T extends { id: string; photos: string[] }>(items: T[], seed: T[]) {
-  const seedById = new Map(seed.map((item) => [item.id, item]));
-  const seen = new Set(items.map((item) => item.id));
-  const filled = items.map((item) => {
-    if (item.photos.length) return item;
-    const match = seedById.get(item.id);
-    return match?.photos.length ? { ...item, photos: match.photos } : item;
-  });
-  return [...seed.filter((item) => !seen.has(item.id)), ...filled];
+const DEMO_IDS = new Set([
+  "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8",
+  "ebike-1", "ebike-2", "ebike-3", "ebike-4", "ebike-stark-1", "ebike-stark-2", "ebike-stark-3",
+  "p1", "p2", "p3", "p4", "p5",
+  "s1", "s2", "s3", "s4",
+  "review-demo-ev",
+]);
+
+function withoutDemos<T extends { id: string }>(items: T[]) {
+  return items.filter((item) => !DEMO_IDS.has(item.id));
 }
 
 function withListedWebsite(services: Service[]) {
@@ -45,9 +46,9 @@ function seedState(): MarketState {
   return {
     user: null,
     accounts: [],
-    cars: SEED_CARS,
-    parts: SEED_PARTS,
-    services: SEED_SERVICES,
+    cars: [],
+    parts: [],
+    services: [],
     messages: [],
     flags: [],
     intent: null,
@@ -278,9 +279,9 @@ function normalizePending(value: unknown): PendingPay {
 
 export function normalizeState(value: unknown): MarketState {
   const raw = asRecord(value);
-  const cars = withSeedPhotos(Array.isArray(raw.cars) ? raw.cars.map(normalizeCar) : [], SEED_CARS);
-  const parts = withSeedPhotos(Array.isArray(raw.parts) ? raw.parts.map(normalizePart) : [], SEED_PARTS);
-  const services = withListedWebsite(withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(withSeedPhotos(Array.isArray(raw.services) ? raw.services.map(normalizeService) : [], SEED_SERVICES))))));
+  const cars = withoutDemos(Array.isArray(raw.cars) ? raw.cars.map(normalizeCar) : []);
+  const parts = withoutDemos(Array.isArray(raw.parts) ? raw.parts.map(normalizePart) : []);
+  const services = withListedWebsite(withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(withoutDemos(Array.isArray(raw.services) ? raw.services.map(normalizeService) : []))))));
   const messages = Array.isArray(raw.messages)
     ? raw.messages.map(normalizeMessage).filter((item): item is AdMessage => item !== null)
     : [];
@@ -601,9 +602,9 @@ export async function refreshSharedListings() {
     const remote = await listListings();
     update((current) => ({
       ...current,
-      cars: withSeedPhotos(applyListingDecisions("car", remote.cars, current.cars), SEED_CARS),
-      parts: withSeedPhotos(applyListingDecisions("part", remote.parts, current.parts), SEED_PARTS),
-      services: withListedWebsite(withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(withSeedPhotos(applyListingDecisions("service", remote.services, current.services), SEED_SERVICES)))))),
+      cars: withoutDemos(applyListingDecisions("car", remote.cars, current.cars)),
+      parts: withoutDemos(applyListingDecisions("part", remote.parts, current.parts)),
+      services: withListedWebsite(withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(withoutDemos(applyListingDecisions("service", remote.services, current.services))))))),
     }));
     await Promise.all(approved.map((key) => publishApproved(key)));
     await restorePhotos(remote);
