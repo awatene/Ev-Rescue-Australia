@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
 import { CarArt } from "@/components/car-art";
+import { FitPhoto } from "@/components/fit-photo";
 import { ServiceDialog } from "@/components/ad-dialog";
 import { RegionPreview } from "@/components/region-map";
 import { useMarket } from "@/components/market-provider";
@@ -138,11 +139,9 @@ function ChargersPage() {
             <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
               <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
                 {service.photos[0] ? (
-                  <div className="relative h-56 w-full overflow-hidden bg-black sm:h-64">
-                    <img src={service.photos[0]} alt="" className="absolute inset-0 h-full w-full object-contain" />
-                  </div>
+                  <FitPhoto src={service.photos[0]} />
                 ) : (
-                  <div className="h-56 overflow-hidden sm:h-64">
+                  <div className="aspect-video overflow-hidden">
                     <CarArt make="Other" frame={1} />
                   </div>
                 )}

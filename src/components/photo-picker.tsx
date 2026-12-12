@@ -443,9 +443,7 @@ function PhotoEditor({
           }}
         />
         <p className="mt-3 text-xs font-semibold">On the ad tile</p>
-        <div className="relative mt-1 h-56 w-full overflow-hidden rounded-md bg-black">
-          <canvas ref={tileRef} className="absolute inset-0 h-full w-full object-contain" />
-        </div>
+        <canvas ref={tileRef} className="mt-1 block w-full rounded-md bg-black" />
         <div className="mt-3">
           <p className="text-sm font-semibold">Effects</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
