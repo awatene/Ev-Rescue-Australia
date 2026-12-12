@@ -43,8 +43,8 @@ function PartsSearchPage() {
           open={`part:${part.id}`}
           image={part.photos[0]}
           title={part.title}
-          detail={`${part.make} ${part.model} · ${part.city}, ${part.state}`}
-          price={part.price}
+          summary={part.description}
+          suburb={part.city}
         />
       ))}
     </SearchScreen>

@@ -1,13 +1,10 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
-import { CarArt } from "@/components/car-art";
-import { FitPhoto } from "@/components/fit-photo";
-import { RegionPreview } from "@/components/region-map";
 import { PartDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, canViewAd, isPublicAd, money, partCondition } from "@/lib/market/data";
+import { CITIES, MAKES, MODELS_BY_MAKE, STATES, canViewAd, isPublicAd, partCondition } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type PartsSearch = { state?: string; make?: string; model?: string; condition?: "used" | "new"; open?: string; panel?: string; notice?: string };
@@ -89,7 +86,7 @@ function PartsPage() {
   if (make) steps.push({ label: "Other makes", pass: (part) => matches(part, { city: true, model: true, make: true }) });
   if (stateFilter) steps.push({ label: "Other states", pass: (part) => matches(part, { city: true, model: true, make: true, state: true }) });
   if (steps.length > 1) steps.push({ label: "More parts", pass: () => true });
-  const groups = featureFirst(widen(pool, steps), FEATURED_OFFERS, "parts");
+  const groups = featureFirst(widen(pool, steps), true, "parts");
   const shown = groups.reduce((sum, group) => sum + group.items.length, 0);
 
   const openPart = active ? parts.find((part) => part.id === active.id && canViewAd(part, user?.email)) : undefined;
@@ -199,23 +196,21 @@ function PartsPage() {
         {groups.map((group) => (
           <div key={group.label || "closest"} className="mt-4">
             {group.label ? <h2 className="mb-3 text-lg font-semibold">{group.label}</h2> : null}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
               {group.items.map((part) => (
-            <article
-              key={part.id}
-              className="cursor-pointer overflow-hidden rounded-md border border-border bg-surface"
-              onClick={() => setActive({ id: part.id, message: false, lookup: false, report: false, flag: false })}
-            >
-              {part.photos[0] ? <FitPhoto src={part.photos[0]} /> : <CarArt make={part.make} frame={2} />}
-              <div className="p-4">
-                <h2 className="font-semibold">{part.title}</h2>
-                <p className="text-sm text-muted">{part.make}</p>
-                <p className="mt-1 font-bold text-accent">{money(part.price)}</p>
-                <p className="text-sm text-muted">
-                  {part.city}, {part.state}
-                </p>
-                <RegionPreview state={part.state} city={part.city} pin />
-              </div>
+            <article key={part.id} className="overflow-hidden rounded-md border border-border bg-surface">
+              <button type="button" className="block w-full text-left" onClick={() => setActive({ id: part.id, message: false, lookup: false, report: false, flag: false })}>
+                {part.photos[0] ? (
+                  <img src={part.photos[0]} alt="" className="aspect-video w-full bg-black object-cover" />
+                ) : (
+                  <div className="aspect-video bg-bg" />
+                )}
+                <div className="p-3">
+                  <h2 className="text-sm font-semibold">{part.title}</h2>
+                  {part.description ? <p className="mt-1 line-clamp-2 text-xs text-muted">{part.description}</p> : null}
+                  <p className="mt-1 text-xs">{part.city}</p>
+                </div>
+              </button>
             </article>
               ))}
             </div>

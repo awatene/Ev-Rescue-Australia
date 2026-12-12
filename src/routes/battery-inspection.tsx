@@ -1,13 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
-import { CarArt } from "@/components/car-art";
-import { FitPhoto } from "@/components/fit-photo";
 import { ServiceDialog } from "@/components/ad-dialog";
-import { RegionPreview } from "@/components/region-map";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, STATES, canViewAd, isPublicAd, serviceWebsite } from "@/lib/market/data";
+import { CITIES, STATES, canViewAd, isPublicAd } from "@/lib/market/data";
+import { premiumFirst } from "@/lib/market/widen";
 
 type BatterySearch = { state?: string; open?: string; panel?: string; notice?: string };
 
@@ -57,13 +55,16 @@ function BatteryInspectionPage() {
     const known = stateFilter ? (CITIES[stateFilter] ?? []) : Object.values(CITIES).flat();
     return [...new Set([...known, ...fromAds])].sort();
   }, [businesses, stateFilter]);
-  const shown = businesses
-    .filter((service) => {
-      if (stateFilter && service.state !== stateFilter) return false;
-      if (cityFilter && service.city !== cityFilter) return false;
-      return true;
-    })
-    .sort((a, b) => Number(a.id.startsWith("mycar-")) - Number(b.id.startsWith("mycar-")));
+  const shown = premiumFirst(
+    businesses
+      .filter((service) => {
+        if (stateFilter && service.state !== stateFilter) return false;
+        if (cityFilter && service.city !== cityFilter) return false;
+        return true;
+      })
+      .sort((a, b) => Number(a.id.startsWith("mycar-")) - Number(b.id.startsWith("mycar-"))),
+    "battery",
+  );
 
   const openService = active ? services.find((service) => service.id === active.id && canViewAd(service, user?.email)) : undefined;
 
@@ -136,34 +137,21 @@ function BatteryInspectionPage() {
           </button>
         </div>
         <p className="mt-3 text-sm text-muted">{shown.length} businesses</p>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
           {shown.map((service) => (
             <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
               <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
                 {service.photos[0] ? (
-                  <FitPhoto src={service.photos[0]} />
+                  <img src={service.photos[0]} alt="" className="aspect-video w-full bg-black object-cover" />
                 ) : (
-                  <div className="aspect-video overflow-hidden">
-                    <CarArt make="Other" frame={1} />
-                  </div>
+                  <div className="aspect-video bg-bg" />
                 )}
-                <div className="p-4">
-                  <h2 className="font-semibold">{service.name}</h2>
-                  <p className="text-sm text-muted">Battery inspection</p>
-                  <p className="mt-1 text-sm text-muted">{service.note}</p>
-                  <p className="mt-2 text-sm">Suburb: {service.suburb || service.city}</p>
-                  <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} />
+                <div className="p-3">
+                  <h2 className="text-sm font-semibold">{service.name}</h2>
+                  {service.note ? <p className="mt-1 line-clamp-2 text-xs text-muted">{service.note}</p> : null}
+                  <p className="mt-1 text-xs">{service.suburb || service.city}</p>
                 </div>
               </button>
-              <div className="px-4 pb-4">
-                {serviceWebsite(service.website) ? (
-                  <a className="text-sm break-all text-accent underline" href={serviceWebsite(service.website)} target="_blank" rel="noreferrer">
-                    {service.website}
-                  </a>
-                ) : (
-                  <p className="text-sm text-muted">No website listed</p>
-                )}
-              </div>
             </article>
           ))}
         </div>

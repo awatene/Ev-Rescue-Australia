@@ -237,7 +237,7 @@ export const SEED_CARS: Car[] = [
     writeoff: true,
     seller: "Private",
     note: "Single owner. Battery health report available on request.",
-    featured: true,
+    featured: false,
     photos: [
       "/demo/model3-front.jpg",
       "/demo/model3-rear.jpg",
@@ -288,7 +288,7 @@ export const SEED_CARS: Car[] = [
     writeoff: false,
     seller: "Dealer",
     note: "One owner, highway km.",
-    featured: true,
+    featured: false,
     photos: [],
   },
   {
@@ -379,7 +379,7 @@ export const SEED_CARS: Car[] = [
     writeoff: false,
     seller: "Dealer",
     note: "Grey step-through with a rear rack. Low hours, serviced and ready to ride.",
-    featured: true,
+    featured: false,
     photos: ["/demo/ebike-step.jpg"],
     ebike: true,
   },

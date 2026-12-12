@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
 import { FitPhoto } from "@/components/fit-photo";
 import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
-import { SITE_EMAIL, money, servicePlace } from "@/lib/market/data";
+import { SITE_EMAIL, isPublicAd, money, servicePlace } from "@/lib/market/data";
 import { markAdsChecked } from "@/lib/market/review-day";
 
 export const Route = createFileRoute("/admin")({
@@ -16,11 +16,12 @@ export const Route = createFileRoute("/admin")({
 });
 
 function AdminPage() {
-  const { user, cars, parts, services, flags, approveCar, approvePart, approveService, rejectCar, rejectPart, rejectService, removeCar, removePart, removeService, settleFlag, setIntent } = useMarket();
+  const { user, cars, parts, services, flags, approveCar, approvePart, approveService, rejectCar, rejectPart, rejectService, removeCar, removePart, removeService, settleFlag, setIntent, setPremium } = useMarket();
   const navigate = useNavigate();
   const { open: openSearch } = Route.useSearch();
   const admin = user?.email.toLowerCase() === SITE_EMAIL;
   const [openAd, setOpenAd] = useState<{ kind: "car" | "part" | "service"; id: string } | null>(null);
+  const [premiumQuery, setPremiumQuery] = useState("");
 
   useEffect(() => {
     if (user) return;
@@ -49,6 +50,35 @@ function AdminPage() {
   const openCar = openAd?.kind === "car" ? cars.find((car) => car.id === openAd.id) : undefined;
   const openPart = openAd?.kind === "part" ? parts.find((part) => part.id === openAd.id) : undefined;
   const openService = openAd?.kind === "service" ? services.find((service) => service.id === openAd.id) : undefined;
+  const needle = premiumQuery.trim().toLowerCase();
+  const premiumRows = useMemo(() => {
+    const rows = [
+      ...cars.filter(isPublicAd).map((car) => ({
+        kind: "car" as const,
+        id: car.id,
+        featured: Boolean(car.featured),
+        title: `${car.year} ${car.make} ${car.model}`.trim(),
+        place: `${car.city}, ${car.state}`,
+      })),
+      ...parts.filter(isPublicAd).map((part) => ({
+        kind: "part" as const,
+        id: part.id,
+        featured: Boolean(part.featured),
+        title: part.title,
+        place: `${part.city}, ${part.state}`,
+      })),
+      ...services.filter(isPublicAd).map((service) => ({
+        kind: "service" as const,
+        id: service.id,
+        featured: Boolean(service.featured),
+        title: service.name,
+        place: servicePlace(service),
+      })),
+    ];
+    return rows
+      .filter((row) => !needle || `${row.title} ${row.place}`.toLowerCase().includes(needle))
+      .sort((a, b) => Number(b.featured) - Number(a.featured) || a.title.localeCompare(b.title));
+  }, [cars, parts, services, needle]);
 
   function view(kind: "car" | "part" | "service", id: string) {
     setOpenAd({ kind, id });
@@ -131,6 +161,39 @@ function AdminPage() {
               </article>
             ))}
           </div>
+        ) : null}
+        {admin ? (
+          <section className="mt-10">
+            <h2 className="text-xl font-bold">Premium ads</h2>
+            <p className="mt-1 text-sm text-muted">Only you can choose these. A premium ad goes to the top of its page. The home screen shows premium ads only.</p>
+            <input
+              value={premiumQuery}
+              onChange={(event) => setPremiumQuery(event.target.value)}
+              placeholder="Find an ad"
+              aria-label="Find an ad"
+              className="mt-4 min-h-11 w-full rounded-md border border-border bg-bg px-3"
+            />
+            <div className="mt-4 grid gap-3">
+              {premiumRows.map((row) => (
+                <article key={`${row.kind}-${row.id}`} className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface p-4">
+                  <div>
+                    <h3 className="font-semibold">{row.title}</h3>
+                    <p className="text-sm text-muted">
+                      {row.place}
+                      {row.featured ? " · Premium" : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className={`glow-hover min-h-11 shrink-0 rounded-md px-4 text-sm font-semibold ${row.featured ? "border border-danger text-danger" : "bg-accent text-accent-ink"}`}
+                    onClick={() => setPremium(row.kind, row.id, !row.featured)}
+                  >
+                    {row.featured ? "Remove premium" : "Make premium"}
+                  </button>
+                </article>
+              ))}
+            </div>
+          </section>
         ) : null}
         {admin && reported.length ? (
           <section className="mt-10">

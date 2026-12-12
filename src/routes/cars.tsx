@@ -1,13 +1,11 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
-import { FrameCycle } from "@/components/car-art";
 import { CarDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
-import { RegionPreview } from "@/components/region-map";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, isEbikeCar, isPublicAd, kmLabel, money, plateClass, plateFont, plateName, vehicleDrive } from "@/lib/market/data";
+import { CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, isEbikeCar, isPublicAd, vehicleDrive } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type CarsSearch = { state?: string; drive?: "electric" | "hybrid"; open?: string; panel?: string; notice?: string };
@@ -95,7 +93,7 @@ function CarsPage() {
   if (stateFilter) steps.push({ label: "Other states", pass: (car) => matches(car, { city: true, model: true, make: true, state: true }) });
   if (price) steps.push({ label: "Above that price", pass: (car) => matches(car, { city: true, model: true, make: true, state: true, price: true }) });
   if (!writeoff && steps.length > 1) steps.push({ label: "More vehicles", pass: () => true });
-  const groups = featureFirst(widen(pool, steps), FEATURED_OFFERS, "cars");
+  const groups = featureFirst(widen(pool, steps), true, "cars");
   const filterCount = [make, model, stateFilter, cityFilter, price, writeoff ? "yes" : ""].filter(Boolean).length;
   const shown = groups.reduce((sum, group) => sum + group.items.length, 0);
 
@@ -219,36 +217,26 @@ function CarsPage() {
         {groups.map((group) => (
           <div key={group.label || "closest"} className="mt-4">
             {group.label ? <h2 className="mb-3 text-lg font-semibold">{group.label}</h2> : null}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
               {group.items.map((car) => (
-            <article
-              key={car.id}
-              className="cursor-pointer overflow-hidden rounded-md border border-border bg-surface"
-              onClick={() => setActive({ id: car.id, message: false, lookup: false, report: false, flag: false })}
-            >
-              <div className="relative">
-                <FrameCycle make={car.make} photos={car.photos} onOpen={() => setActive({ id: car.id, message: false, lookup: false, report: false, flag: false })} />
-                {car.writeoff ? <WriteOffTag className="absolute top-3 left-3" /> : null}
-              </div>
-              <div className="p-4">
-                <h2 className="font-semibold">
-                  {car.year} {car.make} {car.model}
-                </h2>
-                <p className="text-sm text-muted">
-                  {kmLabel(car.km)} · {car.seller}
-                </p>
-                {car.registration ? (
-                  <p className={`rego-plate rego-ad mt-2 ${plateClass(car.state)}`}>
-                    <span style={{ fontSize: plateFont(car.registration) }}>{car.registration}</span>
-                    {plateName(car.state) ? <span className="rego-legend">{plateName(car.state)}</span> : null}
-                  </p>
-                ) : null}
-                <p className="mt-1 font-bold text-accent">{money(car.price)}</p>
-                <p className="text-sm text-muted">
-                  {car.city}, {car.state}
-                </p>
-                <RegionPreview state={car.state} city={car.city} pin />
-              </div>
+            <article key={car.id} className="overflow-hidden rounded-md border border-border bg-surface">
+              <button type="button" className="block w-full text-left" onClick={() => setActive({ id: car.id, message: false, lookup: false, report: false, flag: false })}>
+                <div className="relative">
+                  {car.photos[0] ? (
+                    <img src={car.photos[0]} alt="" className="aspect-video w-full bg-black object-cover" />
+                  ) : (
+                    <div className="aspect-video bg-bg" />
+                  )}
+                  {car.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
+                </div>
+                <div className="p-3">
+                  <h2 className="text-sm font-semibold">
+                    {car.year} {car.make} {car.model}
+                  </h2>
+                  {car.note ? <p className="mt-1 line-clamp-2 text-xs text-muted">{car.note}</p> : null}
+                  <p className="mt-1 text-xs">{car.city}</p>
+                </div>
+              </button>
             </article>
               ))}
             </div>

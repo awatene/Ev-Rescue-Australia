@@ -67,6 +67,7 @@ export const MYCAR_BATTERY_STORES: Service[] = [
 ];
 
 export function withMycarStores(services: Service[]) {
+  const premium = new Set(services.filter((item) => item.id.startsWith("mycar-") && item.featured).map((item) => item.id));
   const rest = services.filter((item) => !item.id.startsWith("mycar-"));
-  return [...rest, ...MYCAR_BATTERY_STORES];
+  return [...rest, ...MYCAR_BATTERY_STORES.map((item) => (premium.has(item.id) ? { ...item, featured: true } : item))];
 }

@@ -47,9 +47,17 @@ export function featureFirst<T extends { id: string; featured?: boolean }>(group
     }))
     .filter((group) => group.items.length);
   if (!featured.length) return groups;
-  return [{ label: "Featured", items: shuffled(featured, bucket) }, ...rest];
+  return [{ label: "Premium", items: shuffled(featured, bucket) }, ...rest];
 }
 
 export function randomFeatured<T extends { id: string }>(items: T[], bucket: string) {
   return shuffled(items, bucket);
+}
+
+/** Premium ads first. The rest keep their order. */
+export function premiumFirst<T extends { id: string; featured?: boolean }>(items: T[], bucket: string) {
+  const premium = items.filter((item) => item.featured);
+  if (!premium.length) return items;
+  const rest = items.filter((item) => !item.featured);
+  return [...shuffled(premium, bucket), ...rest];
 }

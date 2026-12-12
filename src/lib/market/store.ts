@@ -1,9 +1,11 @@
 import { saveProfile } from "@/lib/market/profiles";
 import { AVATAR_COLORS, adReview } from "./data";
 import { withMycarStores } from "@/lib/market/mycar-stores";
+import { withLocalEvWorkshops } from "@/lib/market/local-ev-stores";
+import { withBoschWorkshops } from "@/lib/market/bosch-stores";
 import { withRepcoWorkshops } from "@/lib/market/repco-stores";
 import { packPhotos } from "./images";
-import { featureListing, listListings, publishCar, publishPart, publishService, saveCar, savePart, saveService, deleteCar, deletePart, deleteService } from "./listings";
+import { featureListing, listListings, publishCar, publishPart, publishService, saveCar, savePart, saveService, deleteCar, deletePart, deleteService, setListingPremium } from "./listings";
 import { listReports, saveReport } from "./reports";
 import { listMessages, saveMessage, saveMessageRead, saveReply } from "./messages";
 import {
@@ -276,7 +278,7 @@ export function normalizeState(value: unknown): MarketState {
     return car;
   });
   const parts = Array.isArray(raw.parts) ? withoutDemos(raw.parts.map(normalizePart)) : seed.parts;
-  const services = withRepcoWorkshops(withMycarStores(Array.isArray(raw.services) ? withoutDemos(raw.services.map(normalizeService)) : seed.services));
+  const services = withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(Array.isArray(raw.services) ? withoutDemos(raw.services.map(normalizeService)) : seed.services))));
   const messages = Array.isArray(raw.messages)
     ? raw.messages.map(normalizeMessage).filter((item): item is AdMessage => item !== null)
     : [];
@@ -599,7 +601,7 @@ export async function refreshSharedListings() {
       ...current,
       cars: withoutDemos(applyListingDecisions("car", remote.cars, current.cars)),
       parts: withoutDemos(applyListingDecisions("part", remote.parts, current.parts)),
-      services: withRepcoWorkshops(withMycarStores(withoutDemos(applyListingDecisions("service", remote.services, current.services)))),
+      services: withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(withoutDemos(applyListingDecisions("service", remote.services, current.services)))))),
     }));
     await Promise.all(approved.map((key) => publishApproved(key)));
     await restorePhotos(remote);
@@ -608,7 +610,7 @@ export async function refreshSharedListings() {
       removeCar(REVIEW_DEMO_ID);
     }
   } catch {
-    update((current) => ({ ...current, services: withRepcoWorkshops(withMycarStores(current.services)) }));
+    update((current) => ({ ...current, services: withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(current.services)))) }));
   }
 }
 
@@ -998,4 +1000,17 @@ export function markFeatured(pending: PendingPay, plan = "11", method: "card" | 
     };
   });
   void featureListing({ data: { ...pending, days, method, plan } }).catch(() => undefined);
+}
+
+export function setPremium(kind: "car" | "part" | "service", id: string, on: boolean) {
+  update((current) => {
+    if (kind === "car") {
+      return { ...current, cars: current.cars.map((car) => (car.id === id ? { ...car, featured: on } : car)) };
+    }
+    if (kind === "part") {
+      return { ...current, parts: current.parts.map((part) => (part.id === id ? { ...part, featured: on } : part)) };
+    }
+    return { ...current, services: current.services.map((service) => (service.id === id ? { ...service, featured: on } : service)) };
+  });
+  void setListingPremium({ data: { kind, id, on } }).catch(() => undefined);
 }

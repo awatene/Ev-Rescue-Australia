@@ -299,6 +299,20 @@ export const featureListing = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const setListingPremium = createServerFn({ method: "POST" })
+  .validator((input: { kind: "car" | "part" | "service"; id: string; on: boolean }) => input)
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    const id = text(data.id, 80);
+    if (!id) return { ok: true };
+    const on = Boolean(data.on);
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    if (data.kind === "car") await sql`update cars set featured = ${on}, featured_until = null where id = ${id}`;
+    else if (data.kind === "part") await sql`update parts set featured = ${on}, featured_until = null where id = ${id}`;
+    else await sql`update services set featured = ${on}, featured_until = null where id = ${id}`;
+    return { ok: true };
+  });
+
 export const deleteCar = createServerFn({ method: "POST" })
   .validator((id: string) => id.trim())
   .handler(async ({ data }): Promise<{ ok: true }> => {

@@ -43,7 +43,8 @@ function WorkshopsSearchPage() {
           open={`service:${service.id}`}
           image={service.photos[0]}
           title={service.name}
-          detail={`${service.serviceType} · ${service.city}, ${service.state}`}
+          summary={service.note}
+          suburb={service.suburb || service.city}
         />
       ))}
     </SearchScreen>

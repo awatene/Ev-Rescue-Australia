@@ -20,6 +20,7 @@ import {
   getServerSnapshot,
   isSigningOut,
   markFeatured,
+  setPremium,
   markInboxRead,
   markMessageRead,
   normalizeState,
@@ -81,6 +82,7 @@ type MarketApi = MarketState & {
   markMessageRead: typeof markMessageRead;
   replyToMessage: typeof replyToMessage;
   markFeatured: typeof markFeatured;
+  setPremium: typeof setPremium;
 };
 
 const MarketContext = createContext<MarketApi | null>(null);
@@ -130,6 +132,7 @@ function useMarketStore(): MarketApi {
       markMessageRead,
       replyToMessage,
       markFeatured,
+      setPremium,
     }),
     [ready, state],
   );

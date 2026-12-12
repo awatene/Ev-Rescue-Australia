@@ -1,13 +1,10 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
-import { CarArt } from "@/components/car-art";
-import { FitPhoto } from "@/components/fit-photo";
 import { ServiceDialog } from "@/components/ad-dialog";
-import { RegionPreview } from "@/components/region-map";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, FEATURED_OFFERS, STATES, canViewAd, isPublicAd, serviceWebsite } from "@/lib/market/data";
+import { CITIES, STATES, canViewAd, isPublicAd } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type WorkshopsSearch = { state?: string; trade?: "mechanical" | "panel"; open?: string; panel?: string; notice?: string };
@@ -83,7 +80,7 @@ function WorkshopsPage() {
   if (serviceType) steps.push({ label: "Other services", pass: (service) => matches(service, { city: true, type: true }) });
   if (stateFilter) steps.push({ label: "Other states", pass: (service) => matches(service, { city: true, type: true, state: true }) });
   if (steps.length > 1) steps.push({ label: "More workshops", pass: () => true });
-  const groups = featureFirst(widen(pool, steps), FEATURED_OFFERS, "workshops");
+  const groups = featureFirst(widen(pool, steps), true, "workshops");
   const shown = groups.reduce((sum, group) => sum + group.items.length, 0);
 
   const openService = active ? services.find((service) => service.id === active.id && canViewAd(service, user?.email)) : undefined;
@@ -175,39 +172,21 @@ function WorkshopsPage() {
         {groups.map((group) => (
           <div key={group.label || "closest"} className="mt-4">
             {group.label ? <h2 className="mb-3 text-lg font-semibold">{group.label}</h2> : null}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
               {group.items.map((service) => (
             <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
               <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
                 {service.photos[0] ? (
-                  <FitPhoto src={service.photos[0]} />
+                  <img src={service.photos[0]} alt="" className="aspect-video w-full bg-black object-cover" />
                 ) : (
-                  <div className="aspect-video overflow-hidden">
-                    <CarArt make="Other" frame={1} />
-                  </div>
+                  <div className="aspect-video bg-bg" />
                 )}
-                <div className="p-4">
-                  <h2 className="font-semibold">{service.name}</h2>
-                  <p className="text-sm text-muted">{service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType}</p>
-                  <p className="mt-1 text-sm text-muted">{service.note}</p>
-                  <p className="mt-2 text-sm">Suburb: {service.suburb || service.city}</p>
-                  <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} />
+                <div className="p-3">
+                  <h2 className="text-sm font-semibold">{service.name}</h2>
+                  {service.note ? <p className="mt-1 line-clamp-2 text-xs text-muted">{service.note}</p> : null}
+                  <p className="mt-1 text-xs">{service.suburb || service.city}</p>
                 </div>
               </button>
-              <div className="px-4 pb-4">
-                {serviceWebsite(service.website) ? (
-                  <a
-                    className="text-sm break-all text-accent underline"
-                    href={serviceWebsite(service.website)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {service.website}
-                  </a>
-                ) : (
-                  <p className="text-sm text-muted">No website listed</p>
-                )}
-              </div>
             </article>
               ))}
             </div>

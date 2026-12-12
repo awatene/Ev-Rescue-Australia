@@ -24,8 +24,9 @@ function ForgotPage() {
         return;
       }
       setSent(true);
-    } catch {
-      setError("The reset email could not be sent. Try again in a few minutes.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      setError(message || "The reset email could not be sent. Try again in a few minutes.");
     } finally {
       setBusy(false);
     }

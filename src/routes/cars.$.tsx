@@ -43,8 +43,8 @@ function CarsSearchPage() {
           open={`car:${car.id}`}
           image={car.photos[0]}
           title={`${car.year} ${car.make} ${car.model}`}
-          detail={`${car.city}, ${car.state}`}
-          price={car.price}
+          summary={car.note}
+          suburb={car.city}
         />
       ))}
     </SearchScreen>

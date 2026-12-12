@@ -4,13 +4,10 @@ import { Battery, BadgeDollarSign, Wrench, Zap } from "lucide-react";
 import { Shell } from "@/components/shell";
 import { Logo } from "@/components/logo";
 import { useMarket } from "@/components/market-provider";
-import { CarArt } from "@/components/car-art";
-import { FitPhoto } from "@/components/fit-photo";
 import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
-import { RegionPreview } from "@/components/region-map";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, money, serviceHome } from "@/lib/market/data";
+import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, serviceHome } from "@/lib/market/data";
 import { randomFeatured } from "@/lib/market/widen";
 import type { HomeSearch } from "@/lib/market/types";
 
@@ -101,28 +98,18 @@ function HomePage() {
   }, [search.open, search.panel, user, cars, services, navigate]);
 
   const spotlight = useMemo(() => {
-    const pool = cars
-      .filter((car) => isPublicAd(car) && !isEbikeCar(car))
-      .map((item) => ({ kind: "car" as const, item }));
-    const mix = (id: string) => {
-      let n = 0;
-      for (const ch of id) n = (n * 33 + ch.charCodeAt(0)) >>> 0;
-      return n;
-    };
-    return pool.sort((a, b) => mix(`${a.kind}${a.item.id}`) - mix(`${b.kind}${b.item.id}`));
-  }, [cars]);
-
-  const featured = useMemo(() => {
-    const pool = cars
-      .filter((car) => car.featured && isPublicAd(car) && !isEbikeCar(car))
-      .map((item) => ({ kind: "car" as const, item }));
+    const pool = [
+      ...cars.filter((car) => car.featured && isPublicAd(car) && !isEbikeCar(car)).map((item) => ({ kind: "car" as const, item })),
+      ...parts.filter((part) => part.featured && isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
+      ...services.filter((service) => service.featured && isPublicAd(service)).map((item) => ({ kind: "service" as const, item })),
+    ];
     const order = randomFeatured(
       pool.map((entry) => ({ id: `${entry.kind}-${entry.item.id}` })),
       "home",
     ).map((entry) => entry.id);
     const byId = new Map(pool.map((entry) => [`${entry.kind}-${entry.item.id}`, entry]));
     return order.map((id) => byId.get(id)).filter((entry): entry is (typeof pool)[number] => Boolean(entry));
-  }, [cars]);
+  }, [cars, parts, services]);
 
   function allowMessage(target: "car" | "part", id: string) {
     if (readState().user) return true;
@@ -178,62 +165,6 @@ function HomePage() {
         </div>
       </section>
 
-      {FEATURED_OFFERS && featured.length ? (
-      <section className="mx-auto max-w-6xl px-4 py-8" aria-label="Featured ads">
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <h2 className="text-xl font-bold">Featured</h2>
-        </div>
-        <div className="flex gap-3 overflow-x-auto pb-2">
-            {featured.map((entry) => {
-              const title =
-                entry.kind === "car"
-                  ? `${entry.item.year} ${entry.item.make} ${entry.item.model}`.trim()
-                  : entry.kind === "part"
-                    ? entry.item.title
-                    : entry.item.name;
-              const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : `${entry.item.city}, ${entry.item.state}`;
-              const priceLabel = entry.kind === "service" ? (entry.item.serviceType === "Charger" ? "Home charger" : entry.item.serviceType === "Battery" ? "Battery inspection" : entry.item.serviceType) : money(entry.item.price);
-              return (
-                <button
-                  key={`${entry.kind}-${entry.item.id}`}
-                  type="button"
-                  className="w-64 shrink-0 overflow-hidden rounded-md border border-border bg-surface text-left"
-                  onClick={() => {
-                    if (entry.kind === "car") setActive({ kind: "car", id: entry.item.id, message: false, lookup: false, report: false });
-                    if (entry.kind === "part") setActive({ kind: "part", id: entry.item.id, message: false, lookup: false, report: false });
-                    if (entry.kind === "service") setActive({ kind: "service", id: entry.item.id, contact: false });
-                  }}
-                >
-                  <div className="relative">
-                    {entry.item.photos[0] ? (
-                      <FitPhoto src={entry.item.photos[0]} />
-                    ) : (
-                      <CarArt make={entry.kind === "service" ? "Other" : entry.item.make} frame={0} />
-                    )}
-                    {entry.kind === "car" && entry.item.writeoff ? (
-                      <WriteOffTag className="absolute top-2 left-2" />
-                    ) : null}
-                  </div>
-                  <div className="p-3">
-                    <p className="text-xs font-semibold text-accent">Featured</p>
-                    <p className="font-semibold">{title}</p>
-                    <p className="text-sm text-muted">{place}</p>
-                    {entry.kind === "service" ? null : <p className="text-sm font-semibold">{priceLabel}</p>}
-                    <RegionPreview
-                      state={entry.item.state}
-                      city={entry.item.city}
-                      suburb={entry.kind === "service" ? entry.item.suburb : undefined}
-                      radius={entry.kind === "service" ? entry.item.radiusKm : undefined}
-                      pin={entry.kind !== "service"}
-                    />
-                  </div>
-                </button>
-              );
-            })}
-        </div>
-      </section>
-      ) : null}
-
       <section id="why" className="border-y border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10">
           <h2 className="text-2xl font-bold">Why list on EV Rescue</h2>
@@ -258,10 +189,10 @@ function HomePage() {
 
       <section className="border-t border-border" aria-label="Ads">
         <div className="mx-auto max-w-6xl px-4 py-8">
-          <h2 className="text-2xl font-bold">On EV Rescue</h2>
-          <p className="mt-1 text-sm text-muted">Swipe sideways through vehicles for sale.</p>
+          <h2 className="text-2xl font-bold">Premium</h2>
+          <p className="mt-1 text-sm text-muted">Only premium ads appear here. Swipe sideways.</p>
           {spotlight.length === 0 ? (
-            <p className="mt-4 text-sm text-muted">No ads yet.</p>
+            <p className="mt-4 text-sm text-muted">No premium ads yet.</p>
           ) : (
             <div className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {spotlight.map((entry) => {
@@ -271,9 +202,8 @@ function HomePage() {
                     : entry.kind === "part"
                       ? entry.item.title
                       : entry.item.name;
-                const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : `${entry.item.city}, ${entry.item.state}`;
-                const priceLabel = entry.kind === "service" ? (entry.item.serviceType === "Charger" ? "Home charger" : entry.item.serviceType === "Battery" ? "Battery inspection" : entry.item.serviceType) : money(entry.item.price);
-                const label = entry.kind === "car" ? "EV" : entry.kind === "part" ? "EV part" : "EV workshop";
+                const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : entry.item.city;
+                const summary = entry.kind === "part" ? entry.item.description : entry.item.note;
                 const photo = entry.item.photos[0];
                 return (
                   <button
@@ -287,21 +217,17 @@ function HomePage() {
                     }}
                   >
                     <div className="relative">
-                      {photo ? <FitPhoto src={photo} /> : <CarArt make={entry.kind === "service" ? "Other" : entry.item.make} frame={0} />}
+                      {photo ? (
+                        <img src={photo} alt="" className="aspect-video w-full bg-black object-cover" />
+                      ) : (
+                        <div className="aspect-video bg-bg" />
+                      )}
                       {entry.kind === "car" && entry.item.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
                     </div>
                     <div className="p-3">
-                      <p className="text-xs font-semibold text-accent">{label}</p>
-                      <p className="font-semibold">{title}</p>
-                      <p className="text-sm text-muted">{place}</p>
-                      {entry.kind === "service" ? null : <p className="text-sm font-semibold">{priceLabel}</p>}
-                      <RegionPreview
-                        state={entry.item.state}
-                        city={entry.item.city}
-                        suburb={entry.kind === "service" ? entry.item.suburb : undefined}
-                        radius={entry.kind === "service" ? entry.item.radiusKm : undefined}
-                        pin={entry.kind !== "service"}
-                      />
+                      <h3 className="text-sm font-semibold">{title}</h3>
+                      {summary ? <p className="mt-1 line-clamp-2 text-xs text-muted">{summary}</p> : null}
+                      <p className="mt-1 text-xs">{place}</p>
                     </div>
                   </button>
                 );

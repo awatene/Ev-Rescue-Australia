@@ -44,6 +44,7 @@ export const REPCO_EV_WORKSHOPS: Service[] = [
 ];
 
 export function withRepcoWorkshops(services: Service[]) {
+  const premium = new Set(services.filter((item) => item.id.startsWith("repco-") && item.featured).map((item) => item.id));
   const rest = services.filter((item) => !item.id.startsWith("repco-"));
-  return [...REPCO_EV_WORKSHOPS, ...rest];
+  return [...REPCO_EV_WORKSHOPS.map((item) => (premium.has(item.id) ? { ...item, featured: true } : item)), ...rest];
 }

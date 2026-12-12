@@ -153,34 +153,14 @@ export async function signIn(
 }
 
 /**
- * Better Auth social provider ids that this app can start directly.
- * The live preview still federates through the broker (`DIRECT_BROKER_ID`).
- * On the public site the redirect returns to `/api/auth/callback/<provider>`
- * on this origin — the same callback shape as the broker's
- * `https://auth.grok.me/api/auth/callback/twitter`, with provider ids
- * `google`, `apple`, and `facebook`.
+ * Google on the public site. The live preview still uses the Grok broker.
+ * Deployed sign-in redirects to Google and back to `/api/auth/callback/google`.
  */
-export const DIRECT_BROKER_ID = {
-  google: "grok-google",
-  apple: "grok-apple",
-  facebook: "grok-facebook",
-} as const;
-
-export type DirectSocialProvider = keyof typeof DIRECT_BROKER_ID;
-
-/**
- * Google, Apple, or Facebook.
- *
- * Live preview (`*.grok-sandbox.com`) uses the Grok broker. Everywhere else
- * (including the Vercel site) redirects to that provider and back to
- * `/api/auth/callback/<provider>` using this app's own client credentials.
- */
-export async function signInWithProvider(
-  provider: DirectSocialProvider,
+export async function signInWithGoogle(
   opts: { callbackURL?: string; errorCallbackURL?: string } = {},
 ): Promise<void> {
   if (inLivePreview()) {
-    await signIn(DIRECT_BROKER_ID[provider], opts);
+    await signIn("grok-google", opts);
     return;
   }
   const callbackURL = opts.callbackURL ?? "/";
@@ -192,7 +172,35 @@ export async function signInWithProvider(
     clearToken: () => setBearerToken(null),
   });
   const { data, error } = await authClient.signIn.social({
-    provider,
+    provider: "google",
+    callbackURL,
+    errorCallbackURL,
+  });
+  if (error) throw new Error(error.message ?? "Sign-in failed");
+  if (data?.url) window.location.href = data.url;
+}
+
+/**
+ * Facebook on the public site. Redirects to Facebook and back to
+ * `/api/auth/callback/facebook`. Needs FACEBOOK_CLIENT_ID and
+ * FACEBOOK_CLIENT_SECRET on the server. The preview broker has no Facebook.
+ */
+export async function signInWithFacebook(
+  opts: { callbackURL?: string; errorCallbackURL?: string } = {},
+): Promise<void> {
+  if (inLivePreview()) {
+    throw new Error("Facebook sign-in works on the live site, not in this preview.");
+  }
+  const callbackURL = opts.callbackURL ?? "/";
+  const errorCallbackURL = opts.errorCallbackURL ?? "/";
+  await runPreSignInSignOut({
+    livePreview: false,
+    hasBearer: Boolean(getBearerToken()),
+    requestSignOut: () => authClient.signOut(),
+    clearToken: () => setBearerToken(null),
+  });
+  const { data, error } = await authClient.signIn.social({
+    provider: "facebook",
     callbackURL,
     errorCallbackURL,
   });
