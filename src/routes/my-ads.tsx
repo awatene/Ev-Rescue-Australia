@@ -181,8 +181,8 @@ function MyAdsPage() {
                     {service.featured ? " · Featured" : ""}
                     {service.review === "pending" ? " · Waiting for a check" : ""}
                     {service.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
-                    {service.review === "paused" ? ` · Paused. Not on ${service.serviceType === "Charger" ? "Home charger installers" : service.serviceType === "Battery" ? "Battery inspection" : "EV workshops"}.` : ""}
-                    {!service.review ? ` · On ${service.serviceType === "Charger" ? "Home charger installers" : service.serviceType === "Battery" ? "Battery inspection" : "EV workshops"}` : ""}
+                    {service.review === "paused" ? ` · Paused. Not on ${service.serviceType === "Charger" ? "Charger Installers" : service.serviceType === "Battery" ? "Battery inspection" : "EV workshops"}.` : ""}
+                    {!service.review ? ` · On ${service.serviceType === "Charger" ? "Charger Installers" : service.serviceType === "Battery" ? "Battery inspection" : "EV workshops"}` : ""}
                   </span>
                 </span>
               </Link>

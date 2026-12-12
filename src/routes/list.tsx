@@ -650,7 +650,7 @@ function ListPage() {
               <option value="service">Service centres</option>
               <option value="mobile">Mobile services</option>
               <option value="panel">Panel and Paint</option>
-              <option value="charger">Home charger installers</option>
+              <option value="charger">Charger Installers</option>
               <option value="battery">Battery inspection</option>
             </select>
           </label>

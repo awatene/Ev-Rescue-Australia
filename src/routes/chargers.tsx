@@ -13,7 +13,7 @@ type ChargersSearch = { state?: string; open?: string; panel?: string; notice?: 
 
 export const Route = createFileRoute("/chargers")({
   head: () => ({
-    meta: [{ title: "Home charger installers in Australia | EV Rescue" }],
+    meta: [{ title: "Charger Installers in Australia | EV Rescue" }],
   }),
   validateSearch: (search: Record<string, unknown>): ChargersSearch => {
     const next: ChargersSearch = {};
@@ -91,7 +91,7 @@ function ChargersPage() {
   return (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="text-xl font-bold text-accent sm:text-2xl">Home charger installers</h1>
+        <h1 className="text-xl font-bold text-accent sm:text-2xl">Charger Installers</h1>
         <p className="mt-1 text-sm text-muted">Businesses that fit a charger at home. Filter by state and city.</p>
         {notice === "listed" ? (
           <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">
@@ -147,7 +147,7 @@ function ChargersPage() {
                 )}
                 <div className="p-4">
                   <h2 className="font-semibold">{service.name}</h2>
-                  <p className="text-sm text-muted">Home charger installer</p>
+                  <p className="text-sm text-muted">Charger Installer</p>
                   <p className="mt-1 text-sm text-muted">{service.note}</p>
                   <p className="mt-2 text-sm">Suburb: {service.suburb || service.city}</p>
                   <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} />
