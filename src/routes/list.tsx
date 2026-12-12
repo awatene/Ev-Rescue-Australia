@@ -337,7 +337,6 @@ function ListPage() {
         : form.type === "parts"
           ? [
               ["part-make", form.partMake, "Make is required."],
-              ["part-kind", form.partKind, "Choose used or new parts."],
               ["part-model", form.partModel, "Model is required."],
               ["part-year", form.partYear, "Year is required."],
               ["part-state", form.partState, "State is required."],
@@ -483,7 +482,7 @@ function ListPage() {
         city: form.partCity,
         price: Number(form.partPrice) || 0,
         description: [form.partDesc.trim(), form.batteryNote].filter(Boolean).join("\n\n"),
-        condition: form.partKind === "New parts" ? "new" : "used",
+        condition: "used",
         photos,
         featured,
         contactName: form.contactName,
@@ -564,7 +563,7 @@ function ListPage() {
       return;
     }
     if (form.type === "parts") {
-      void navigate({ to: "/parts", search: { state: form.partState, make: form.partMake, model: form.partModel, condition: form.partKind === "New parts" ? "new" : "used", notice: "listed" } });
+      void navigate({ to: "/parts", search: { state: form.partState, make: form.partMake, model: form.partModel, condition: "used", notice: "listed" } });
       return;
     }
     if (form.type === "charger") {
@@ -739,7 +738,6 @@ function ListPage() {
 
           {form.type === "parts" ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Select id="part-kind" invalid={missed.includes("part-kind") && !form.partKind} label="Used or new" value={form.partKind} options={["Used Parts", "New parts"]} placeholder="Select" onChange={(partKind) => update({ partKind: partKind === "New parts" ? "New parts" : "Used Parts" })} />
               <Select id="part-make" invalid={missed.includes("part-make") && !form.partMake} label="Make" value={form.partMake} options={MAKES} onChange={(partMake) => update({ partMake, partModel: "" })} />
               <Select id="part-model" invalid={missed.includes("part-model") && !form.partModel} label="Model" value={form.partModel} options={partModels} placeholder="Select model" onChange={(partModel) => update({ partModel })} />
               <Select id="part-year" invalid={missed.includes("part-year") && !form.partYear} label="Year" value={form.partYear} options={YEARS} onChange={(partYear) => update({ partYear })} />

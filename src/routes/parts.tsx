@@ -21,7 +21,7 @@ export const Route = createFileRoute("/parts")({
     if (typeof search.state === "string" && search.state) next.state = search.state;
     if (typeof search.make === "string" && search.make) next.make = search.make;
     if (typeof search.model === "string" && search.model) next.model = search.model;
-    if (search.condition === "used" || search.condition === "new") next.condition = search.condition;
+    if (search.condition === "used") next.condition = "used";
     if (typeof search.open === "string" && search.open) next.open = search.open;
     if (typeof search.panel === "string" && search.panel) next.panel = search.panel;
     if (typeof search.notice === "string" && search.notice) next.notice = search.notice;
@@ -75,7 +75,7 @@ function PartsPage() {
     return [...new Set([...known, ...fromAds])].sort();
   }, [parts, stateFilter]);
 
-  const pool = parts.filter((part) => isPublicAd(part) && (!search.condition || partCondition(part) === search.condition));
+  const pool = parts.filter((part) => isPublicAd(part) && partCondition(part) !== "new");
   const matches = (part: (typeof pool)[number], relax: { make?: boolean; model?: boolean; state?: boolean; city?: boolean }) => {
     if (!relax.make && make && part.make !== make) return false;
     if (!relax.model && model && part.model !== model) return false;
@@ -131,9 +131,7 @@ function PartsPage() {
   ) : (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="text-xl font-bold text-accent sm:text-2xl">
-          {search.condition === "new" ? "New EV parts and batteries" : "Used EV parts and batteries"}
-        </h1>
+        <h1 className="text-xl font-bold text-accent sm:text-2xl">Used EV parts and batteries</h1>
         <p className="mt-1 text-sm text-muted">Spare parts from sellers across Australia. Filter by make, model, state and city.</p>
         {notice === "listed" ? (
           <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">

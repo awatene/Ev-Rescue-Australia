@@ -106,9 +106,6 @@ function PartsMenu({ up = false }: { up?: boolean }) {
           <Link role="menuitem" to="/parts" search={{ condition: "used" }} className="block px-3 py-3 text-sm font-semibold hover:bg-surface" onClick={() => setOpen(false)}>
             Used Parts
           </Link>
-          <Link role="menuitem" to="/parts" search={{ condition: "new" }} className="block border-t border-border px-3 py-3 text-sm font-semibold hover:bg-surface" onClick={() => setOpen(false)}>
-            New parts
-          </Link>
         </div>
       ) : null}
     </div>
