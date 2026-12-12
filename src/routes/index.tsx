@@ -101,40 +101,28 @@ function HomePage() {
   }, [search.open, search.panel, user, cars, services, navigate]);
 
   const spotlight = useMemo(() => {
-    const pool = [
-      ...cars
-        .filter((car) => isPublicAd(car) && !isEbikeCar(car))
-        .map((item) => ({ kind: "car" as const, item })),
-      ...parts.filter((part) => isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
-      ...services
-        .filter((service) => isPublicAd(service) && !service.id.startsWith("mycar-"))
-        .map((item) => ({ kind: "service" as const, item })),
-    ];
+    const pool = cars
+      .filter((car) => isPublicAd(car) && !isEbikeCar(car))
+      .map((item) => ({ kind: "car" as const, item }));
     const mix = (id: string) => {
       let n = 0;
       for (const ch of id) n = (n * 33 + ch.charCodeAt(0)) >>> 0;
       return n;
     };
     return pool.sort((a, b) => mix(`${a.kind}${a.item.id}`) - mix(`${b.kind}${b.item.id}`));
-  }, [cars, parts, services]);
+  }, [cars]);
 
   const featured = useMemo(() => {
-    const pool = [
-      ...cars
-        .filter((car) => car.featured && isPublicAd(car) && !isEbikeCar(car))
-        .map((item) => ({ kind: "car" as const, item })),
-      ...parts.filter((part) => part.featured && isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
-      ...services
-        .filter((service) => service.featured && isPublicAd(service) && !service.id.startsWith("mycar-"))
-        .map((item) => ({ kind: "service" as const, item })),
-    ];
+    const pool = cars
+      .filter((car) => car.featured && isPublicAd(car) && !isEbikeCar(car))
+      .map((item) => ({ kind: "car" as const, item }));
     const order = randomFeatured(
       pool.map((entry) => ({ id: `${entry.kind}-${entry.item.id}` })),
       "home",
     ).map((entry) => entry.id);
     const byId = new Map(pool.map((entry) => [`${entry.kind}-${entry.item.id}`, entry]));
     return order.map((id) => byId.get(id)).filter((entry): entry is (typeof pool)[number] => Boolean(entry));
-  }, [cars, parts, services]);
+  }, [cars]);
 
   function allowMessage(target: "car" | "part", id: string) {
     if (readState().user) return true;
@@ -271,7 +259,7 @@ function HomePage() {
       <section className="border-t border-border" aria-label="Ads">
         <div className="mx-auto max-w-6xl px-4 py-8">
           <h2 className="text-2xl font-bold">On EV Rescue</h2>
-          <p className="mt-1 text-sm text-muted">Swipe sideways through EVs, parts and workshops.</p>
+          <p className="mt-1 text-sm text-muted">Swipe sideways through vehicles for sale.</p>
           {spotlight.length === 0 ? (
             <p className="mt-4 text-sm text-muted">No ads yet.</p>
           ) : (
