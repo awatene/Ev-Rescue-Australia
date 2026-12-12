@@ -259,7 +259,7 @@ export const SEED_CARS: Car[] = [
     seller: "Dealer",
     note: "Hail repair completed. Low km.",
     featured: false,
-    photos: [],
+    photos: ["/demo/atto3.jpg"],
   },
   {
     id: "c3",
@@ -274,7 +274,7 @@ export const SEED_CARS: Car[] = [
     seller: "Private",
     note: "Full service history.",
     featured: false,
-    photos: [],
+    photos: ["/demo/mg-zs.jpg"],
   },
   {
     id: "c4",
@@ -289,7 +289,7 @@ export const SEED_CARS: Car[] = [
     seller: "Dealer",
     note: "One owner, highway km.",
     featured: false,
-    photos: [],
+    photos: ["/demo/ioniq5.jpg"],
   },
   {
     id: "c5",
@@ -304,7 +304,7 @@ export const SEED_CARS: Car[] = [
     seller: "Private",
     note: "Almost new condition.",
     featured: false,
-    photos: [],
+    photos: ["/demo/ev6.jpg"],
   },
   {
     id: "c6",
@@ -319,7 +319,7 @@ export const SEED_CARS: Car[] = [
     seller: "Dealer",
     note: "Dual motor AWD.",
     featured: false,
-    photos: [],
+    photos: ["/demo/modely.jpg"],
   },
   {
     id: "c7",
@@ -334,7 +334,7 @@ export const SEED_CARS: Car[] = [
     seller: "Private",
     note: "Repaired write-off, documented. Ideal city car.",
     featured: false,
-    photos: [],
+    photos: ["/demo/leaf.jpg"],
   },
   {
     id: "c8",
@@ -349,7 +349,7 @@ export const SEED_CARS: Car[] = [
     seller: "Dealer",
     note: "Premium pack.",
     featured: false,
-    photos: [],
+    photos: ["/demo/ix3.jpg"],
   },
   {
     id: "ebike-1",
@@ -476,7 +476,7 @@ export const SEED_PARTS: Part[] = [
     city: "Brisbane",
     price: 450,
     description: "Complete front bumper, unpainted. Collection from Brisbane.",
-    photos: [],
+    photos: ["/demo/bumper.jpg"],
     featured: false,
   },
   {
@@ -489,7 +489,7 @@ export const SEED_PARTS: Part[] = [
     city: "Melbourne",
     price: 800,
     description: "Set of four alloys with good tyres.",
-    photos: [],
+    photos: ["/demo/wheels.jpg"],
     featured: false,
   },
   {
@@ -502,7 +502,7 @@ export const SEED_PARTS: Part[] = [
     city: "Sydney",
     price: 1200,
     description: "Tested module. Health printout available.",
-    photos: [],
+    photos: ["/demo/battery-module.jpg"],
     featured: false,
   },
   {
@@ -515,7 +515,7 @@ export const SEED_PARTS: Part[] = [
     city: "Perth",
     price: 320,
     description: "Charge port assembly, removed from a low-km car.",
-    photos: [],
+    photos: ["/demo/charge-port.jpg"],
     featured: false,
   },
   {
@@ -528,7 +528,7 @@ export const SEED_PARTS: Part[] = [
     city: "Sunshine Coast",
     price: 180,
     description: "Pair of tail lights, intact lenses.",
-    photos: [],
+    photos: ["/demo/tail-lights.jpg"],
     featured: false,
   },
 ];
@@ -541,7 +541,7 @@ export const SEED_SERVICES: Service[] = [
     state: "QLD",
     city: "Brisbane",
     note: "Diagnostics, battery health, software.",
-    photos: [],
+    photos: ["/demo/workshop-greenvolt.jpg"],
     featured: false,
     phone: DEMO_PHONE,
     email: DEMO_EMAIL,
@@ -553,7 +553,7 @@ export const SEED_SERVICES: Service[] = [
     state: "VIC",
     city: "Melbourne",
     note: "EV-aware panel and structural repair.",
-    photos: [],
+    photos: ["/demo/workshop-panel.jpg"],
     featured: false,
     phone: DEMO_PHONE,
     email: DEMO_EMAIL,
@@ -565,7 +565,7 @@ export const SEED_SERVICES: Service[] = [
     state: "NSW",
     city: "Sydney",
     note: "Mechanical and panel for most EV brands.",
-    photos: [],
+    photos: ["/demo/workshop-sydney.jpg"],
     featured: false,
     phone: DEMO_PHONE,
     email: DEMO_EMAIL,
@@ -577,7 +577,7 @@ export const SEED_SERVICES: Service[] = [
     state: "WA",
     city: "Perth",
     note: "High-voltage qualified technicians.",
-    photos: [],
+    photos: ["/demo/workshop-perth.jpg"],
     featured: false,
     phone: DEMO_PHONE,
     email: DEMO_EMAIL,
