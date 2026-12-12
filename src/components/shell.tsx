@@ -49,7 +49,7 @@ function BuyMenu({ up = false }: { up?: boolean }) {
     <div className={up ? "relative" : "relative"} ref={box}>
       <button
         type="button"
-        className={`buy-link text-sm font-semibold ${up ? "buy-link-compact" : ""}`}
+        className={`buy-link font-semibold ${up ? "buy-link-compact" : "buy-link-nav"}`}
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((value) => !value)}
@@ -94,7 +94,7 @@ function PartsMenu({ up = false }: { up?: boolean }) {
     <div className="relative" ref={box}>
       <button
         type="button"
-        className={`buy-link text-sm font-semibold ${up ? "buy-link-compact" : ""}`}
+        className={`buy-link font-semibold ${up ? "buy-link-compact" : "buy-link-nav"}`}
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((value) => !value)}
@@ -139,7 +139,7 @@ function RepairMenu({ up = false }: { up?: boolean }) {
     <div className="relative" ref={box}>
       <button
         type="button"
-        className={`buy-link text-sm font-semibold ${up ? "buy-link-compact" : ""}`}
+        className={`buy-link font-semibold ${up ? "buy-link-compact" : "buy-link-nav"}`}
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((value) => !value)}
@@ -269,14 +269,14 @@ export function SiteHeader() {
       </div>
       <button
         type="button"
-        className="glow-hover inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm font-semibold"
+        className="glow-hover buy-link-nav inline-flex items-center justify-center rounded-md border border-border text-center font-semibold"
         onClick={() => setConfirmSignOut(true)}
       >
         Sign out
       </button>
     </>
   ) : (
-    <Link to="/login" className="glow-hover inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm font-semibold">
+    <Link to="/login" className="glow-hover buy-link-nav inline-flex items-center justify-center rounded-md border border-border text-center font-semibold">
       Sign in
     </Link>
   );
@@ -295,12 +295,12 @@ export function SiteHeader() {
           </a>
           <div className="ml-auto flex items-center gap-2">{account}</div>
         </div>
-        <div className="relative mx-auto hidden max-w-6xl items-center gap-3 px-4 py-2 md:flex">
+        <div className="relative mx-auto hidden max-w-6xl flex-wrap items-center gap-2 px-4 py-2 md:flex">
           <a href="/" className="logo-glow flex shrink-0 items-center" onClick={onLogoClick} onDoubleClick={onLogoDoubleClick}>
             <Logo className="h-[6.5625rem] w-auto md:h-[7.5rem]" />
           </a>
           <nav className="flex items-center gap-2" aria-label="Primary">
-            <Link to="/" className="buy-link text-sm font-semibold">
+            <Link to="/" className="buy-link buy-link-nav font-semibold">
               Home
             </Link>
             <BuyMenu />
@@ -317,10 +317,10 @@ export function SiteHeader() {
           <div className="flex items-center gap-2">
             <nav className="flex items-center gap-2" aria-label="More">
               <RepairMenu />
-              <Link to="/chargers" className="buy-link text-sm font-semibold">
+              <Link to="/chargers" className="buy-link buy-link-nav font-semibold">
                 Home Charger Installers
               </Link>
-              <Link to="/battery-inspection" className="buy-link text-sm font-semibold">
+              <Link to="/battery-inspection" className="buy-link buy-link-nav font-semibold">
                 Battery Inspection
               </Link>
             </nav>
@@ -373,16 +373,16 @@ export function SiteHeader() {
           </button>
         </div>
         <div className="mt-1 grid grid-cols-3 gap-1">
-          <Link to="/" className="buy-link buy-link-compact text-sm font-semibold">
+          <Link to="/" className="buy-link buy-link-compact font-semibold">
             Home
           </Link>
           <BuyMenu up />
           <RepairMenu up />
           <PartsMenu up />
-          <Link to="/chargers" className="buy-link buy-link-compact text-sm font-semibold">
+          <Link to="/chargers" className="buy-link buy-link-compact font-semibold">
             Home Charger Installers
           </Link>
-          <Link to="/battery-inspection" className="buy-link buy-link-compact text-sm font-semibold">
+          <Link to="/battery-inspection" className="buy-link buy-link-compact font-semibold">
             Battery Inspection
           </Link>
         </div>
