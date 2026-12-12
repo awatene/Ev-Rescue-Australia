@@ -46,7 +46,7 @@ function BuyMenu({ up = false }: { up?: boolean }) {
   }, [open]);
 
   return (
-    <div className={up ? "relative" : "relative"} ref={box}>
+    <div className={up ? "relative min-w-0 flex-1" : "nav-slot relative"} ref={box}>
       <button
         type="button"
         className={`buy-link font-semibold ${up ? "buy-link-compact" : "buy-link-nav"}`}
@@ -91,7 +91,7 @@ function PartsMenu({ up = false }: { up?: boolean }) {
   }, [open]);
 
   return (
-    <div className="relative" ref={box}>
+    <div className={up ? "relative min-w-0 flex-1" : "nav-slot relative"} ref={box}>
       <button
         type="button"
         className={`buy-link font-semibold ${up ? "buy-link-compact" : "buy-link-nav"}`}
@@ -136,7 +136,7 @@ function RepairMenu({ up = false }: { up?: boolean }) {
   }, [open]);
 
   return (
-    <div className="relative" ref={box}>
+    <div className={up ? "relative min-w-0 flex-1" : "nav-slot relative"} ref={box}>
       <button
         type="button"
         className={`buy-link font-semibold ${up ? "buy-link-compact" : "buy-link-nav"}`}
@@ -269,14 +269,14 @@ export function SiteHeader() {
       </div>
       <button
         type="button"
-        className="glow-hover buy-link-nav inline-flex items-center justify-center rounded-md border border-border text-center font-semibold"
+        className="glow-hover inline-flex h-12 min-w-24 shrink-0 items-center justify-center rounded-md border border-border px-3 text-center text-sm font-semibold"
         onClick={() => setConfirmSignOut(true)}
       >
         Sign out
       </button>
     </>
   ) : (
-    <Link to="/login" className="glow-hover buy-link-nav inline-flex items-center justify-center rounded-md border border-border text-center font-semibold">
+    <Link to="/login" className="glow-hover inline-flex h-12 min-w-24 shrink-0 items-center justify-center rounded-md border border-border px-3 text-center text-sm font-semibold">
       Sign in
     </Link>
   );
@@ -295,37 +295,32 @@ export function SiteHeader() {
           </a>
           <div className="ml-auto flex items-center gap-2">{account}</div>
         </div>
-        <div className="relative mx-auto hidden max-w-6xl flex-wrap items-center gap-2 px-4 py-2 md:flex">
+        <div className="relative hidden w-full flex-nowrap items-center gap-2 px-3 py-2 md:flex">
           <a href="/" className="logo-glow flex shrink-0 items-center" onClick={onLogoClick} onDoubleClick={onLogoDoubleClick}>
             <Logo className="h-[6.5625rem] w-auto md:h-[7.5rem]" />
           </a>
-          <nav className="flex items-center gap-2" aria-label="Primary">
+          <nav className="header-nav" aria-label="Primary">
             <Link to="/" className="buy-link buy-link-nav font-semibold">
               Home
             </Link>
             <BuyMenu />
             <PartsMenu />
-          </nav>
-          <div className="min-w-0 flex-1" />
-          <button type="button" onClick={placeAd} className="ad-sign absolute top-1/2 left-[calc(50%+2rem)] z-10 flex -translate-x-1/2 -translate-y-1/2 -rotate-6 flex-col items-center" aria-label="Post ad free now">
+            <button type="button" onClick={placeAd} className="ad-sign flex shrink-0 -rotate-6 flex-col items-center" aria-label="Post ad free now">
               <span className="border-2 border-[#dc2626] bg-[#fffaf3] px-2 py-1 text-center text-[11px] font-extrabold leading-none tracking-wide text-[#dc2626] uppercase shadow-[2px_2px_0_#dc2626]">
                 Post ad
                 <span className="mt-0.5 block">free now</span>
               </span>
               <span className="h-2.5 w-1.5 bg-[#9a3412]" aria-hidden="true" />
             </button>
-          <div className="flex items-center gap-2">
-            <nav className="flex items-center gap-2" aria-label="More">
-              <RepairMenu />
-              <Link to="/chargers" className="buy-link buy-link-nav font-semibold">
-                Home Charger Installers
-              </Link>
-              <Link to="/battery-inspection" className="buy-link buy-link-nav font-semibold">
-                Battery Inspection
-              </Link>
-            </nav>
-            {account}
-          </div>
+            <RepairMenu />
+            <Link to="/chargers" className="buy-link buy-link-nav font-semibold">
+              Home Charger Installers
+            </Link>
+            <Link to="/battery-inspection" className="buy-link buy-link-nav font-semibold">
+              Battery Inspection
+            </Link>
+          </nav>
+          <div className="flex shrink-0 items-center gap-2">{account}</div>
         </div>
       </header>
       {confirmSignOut ? (
@@ -372,17 +367,17 @@ export function SiteHeader() {
             <span className="h-2 w-1.5 bg-[#9a3412]" aria-hidden="true" />
           </button>
         </div>
-        <div className="mt-1 grid grid-cols-3 gap-1">
-          <Link to="/" className="buy-link buy-link-compact font-semibold">
+        <div className="mt-1 flex gap-1">
+          <Link to="/" className="buy-link buy-link-compact min-w-0 flex-1 font-semibold">
             Home
           </Link>
           <BuyMenu up />
           <RepairMenu up />
           <PartsMenu up />
-          <Link to="/chargers" className="buy-link buy-link-compact font-semibold">
+          <Link to="/chargers" className="buy-link buy-link-compact min-w-0 flex-1 font-semibold">
             Home Charger Installers
           </Link>
-          <Link to="/battery-inspection" className="buy-link buy-link-compact font-semibold">
+          <Link to="/battery-inspection" className="buy-link buy-link-compact min-w-0 flex-1 font-semibold">
             Battery Inspection
           </Link>
         </div>
