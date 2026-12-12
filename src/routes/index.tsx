@@ -106,7 +106,9 @@ function HomePage() {
         .filter((car) => isPublicAd(car) && !isEbikeCar(car))
         .map((item) => ({ kind: "car" as const, item })),
       ...parts.filter((part) => isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
-      ...services.filter((service) => isPublicAd(service)).map((item) => ({ kind: "service" as const, item })),
+      ...services
+        .filter((service) => isPublicAd(service) && !service.id.startsWith("mycar-"))
+        .map((item) => ({ kind: "service" as const, item })),
     ];
     const mix = (id: string) => {
       let n = 0;
@@ -122,7 +124,9 @@ function HomePage() {
         .filter((car) => car.featured && isPublicAd(car) && !isEbikeCar(car))
         .map((item) => ({ kind: "car" as const, item })),
       ...parts.filter((part) => part.featured && isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
-      ...services.filter((service) => service.featured && isPublicAd(service)).map((item) => ({ kind: "service" as const, item })),
+      ...services
+        .filter((service) => service.featured && isPublicAd(service) && !service.id.startsWith("mycar-"))
+        .map((item) => ({ kind: "service" as const, item })),
     ];
     const order = randomFeatured(
       pool.map((entry) => ({ id: `${entry.kind}-${entry.item.id}` })),
