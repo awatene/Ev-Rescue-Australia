@@ -756,10 +756,10 @@ export function ServiceDialog({
       <h2 className="text-xl font-semibold">{service.name}</h2>
       <p className="mt-1 text-sm text-muted">
         {service.serviceType === "Battery"
-          ? `Battery inspection · ${service.radiusKm || 50} km around ${servicePlace(service)}`
+          ? `Battery inspection · ${service.radiusKm ?? 50} km around ${servicePlace(service)}`
           : service.serviceType === "Charger"
-            ? `Home charger installer · ${service.radiusKm || 50} km around ${servicePlace(service)}`
-            : `${service.radiusKm || 50} km around ${servicePlace(service)} · ${service.mobile ? "Mobile service" : "Service centre"} · ${service.serviceType}`}
+            ? `Home charger installer · ${service.radiusKm ?? 50} km around ${servicePlace(service)}`
+            : `${service.radiusKm ?? 50} km around ${servicePlace(service)} · ${service.mobile ? "Mobile service" : "Service centre"} · ${service.serviceType}`}
       </p>
       <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} large />
       <div className="mt-4 grid gap-2">

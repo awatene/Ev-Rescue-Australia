@@ -164,7 +164,7 @@ function normalizeService(value: unknown, index: number): Service {
     state: str(raw.state, "QLD"),
     city: str(raw.city, "Australia"),
     suburb: str(raw.suburb) || undefined,
-    radiusKm: Number(raw.radiusKm) || 50,
+    radiusKm: Number.isFinite(Number(raw.radiusKm)) ? Number(raw.radiusKm) : 50,
     note: str(raw.note),
     photos: photosOf(raw.photos),
     featured: Boolean(raw.featured),

@@ -63,7 +63,7 @@ function nearestSpot(lat: number, lng: number) {
   return best;
 }
 
-const RADII = [50, 75, 100, 150, 200];
+const RADII = [0, 50, 75, 100, 150, 200];
 
 function nearestRadius(km: number) {
   return RADII.reduce((best, item) => (Math.abs(item - km) < Math.abs(best - km) ? item : best), RADII[2]);
@@ -86,13 +86,20 @@ function showArea(
 ) {
   const chosen = suburb ? suburbSpot(state, city, suburb) : null;
   const centre = chosen || (city ? cityCentre(state, city) : null);
-  circle.setRadius(nearestRadius(radiusKm) * 1000);
+  const km = nearestRadius(radiusKm);
   if (!centre) {
     map.setView([-25.6, 134.3], 4);
     circle.setStyle({ opacity: 0, fillOpacity: 0 });
     return;
   }
   circle.setLatLng([centre.lat, centre.lng]);
+  if (km === 0) {
+    circle.setRadius(0);
+    circle.setStyle({ opacity: 0, fillOpacity: 0 });
+    map.setView([centre.lat, centre.lng], chosen ? 15 : 11);
+    return;
+  }
+  circle.setRadius(km * 1000);
   if (chosen) {
     circle.setStyle({ opacity: 1, fillOpacity: 0.2 });
     map.fitBounds(circle.getBounds(), { padding: [18, 18] });
@@ -401,7 +408,7 @@ export function RegionPreview({
   large?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const km = nearestRadius(radius || 50);
+  const km = nearestRadius(radius == null ? 50 : radius);
 
   useEffect(() => {
     let dead = false;
@@ -425,7 +432,7 @@ export function RegionPreview({
       }).setView(centre ? [centre.lat, centre.lng] : [-25.6, 134.3], centre ? 9 : 4);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
       if (!centre) return;
-      if (pin) {
+      if (pin || km === 0) {
         L.circleMarker([centre.lat, centre.lng], {
           radius: 8,
           color: "#22c55e",
@@ -433,7 +440,7 @@ export function RegionPreview({
           fillColor: "#22c55e",
           fillOpacity: 0.9,
         }).addTo(map);
-        map.setView([centre.lat, centre.lng], 11);
+        map.setView([centre.lat, centre.lng], km === 0 ? 15 : 11);
       } else {
         const circle = L.circle([centre.lat, centre.lng], {
           radius: km * 1000,

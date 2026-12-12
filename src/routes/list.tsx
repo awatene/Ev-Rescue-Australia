@@ -189,7 +189,7 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
     svcState: service.state,
     svcCity: service.city,
     svcSuburb: service.suburb || "",
-    svcRadius: service.radiusKm || 50,
+    svcRadius: service.radiusKm ?? 50,
     svcNote: service.note === "Newly listed workshop." || service.note === "Panel and paint." || service.note === "Home charger installer." || service.note === "Battery inspection." ? "" : service.note,
     svcWebsite: service.website || "",
     feature: service.featured,
