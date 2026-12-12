@@ -33,7 +33,6 @@ export const REPCO_EV_WORKSHOPS: Service[] = [
   workshop("port-adelaide-auto-repairs", "Port Adelaide Auto Repairs", "SA", "Adelaide", "Port Adelaide", "https://www.portadelaideauto.repcoservice.net/"),
   workshop("carrington-street-auto-repairs", "Carrington Street Auto Repairs", "SA", "Adelaide", "Adelaide", "https://www.carringtonst.repcoservice.net/"),
   workshop("west-car-clinic", "West Car Clinic", "SA", "Adelaide", "Ridgehaven", "https://www.westcarclinic.repcoservice.net/"),
-  workshop("rolys-automotive-services", "Roly's Automotive Services", "SA", "Berri", "Berri", "https://www.rolysautomotiveservices.repcoservice.net/"),
   workshop("d-d-mechanical-4wd", "D & D Mechanical & 4WD", "SA", "Goolwa", "Goolwa", "https://www.danddmechanicaland4wd.repcoservice.net/"),
   workshop("renmark-auto-service", "Renmark Auto Service", "SA", "Renmark", "Renmark", "https://www.renmarkauto.repcoservice.net/"),
   workshop("allpoint-automotive", "Allpoint Automotive", "VIC", "Melbourne", "Tullamarine", "https://www.allpointautomotive.repcoservice.net/"),
