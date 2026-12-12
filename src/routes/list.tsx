@@ -22,7 +22,7 @@ export const Route = createFileRoute("/list")({
 });
 
 type ListForm = {
-  type: "" | "ev" | "parts" | "service" | "mobile" | "charger" | "ebike";
+  type: "" | "ev" | "parts" | "service" | "mobile" | "panel" | "charger" | "ebike";
   drive: "" | "Electric" | "Hybrid";
   make: string;
   model: string;
@@ -63,6 +63,10 @@ type ListForm = {
 };
 
 const fieldClass = "min-h-11 w-full rounded-md border border-border bg-bg px-3 text-sm";
+
+function isServiceListing(type: ListForm["type"]) {
+  return type === "service" || type === "mobile" || type === "panel" || type === "charger";
+}
 
 function blankForm(user: User): ListForm {
   return {
@@ -179,14 +183,14 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
   if (!service || kind !== "service") return null;
   return {
     ...base,
-    type: service.serviceType === "Charger" ? "charger" : service.mobile ? "mobile" : "service",
+    type: service.serviceType === "Charger" ? "charger" : service.mobile ? "mobile" : service.serviceType === "Panel" ? "panel" : "service",
     svcName: service.name,
     svcType: service.serviceType,
     svcState: service.state,
     svcCity: service.city,
     svcSuburb: service.suburb || "",
     svcRadius: service.radiusKm || 50,
-    svcNote: service.note === "Newly listed workshop." ? "" : service.note,
+    svcNote: service.note === "Newly listed workshop." || service.note === "Panel and paint." || service.note === "Home charger installer." ? "" : service.note,
     svcWebsite: service.website || "",
     feature: service.featured,
     photos: service.photos,
@@ -389,7 +393,7 @@ function ListPage() {
     const existing =
       form.type === "parts"
         ? ownedParts.find((part) => part.id === editingId)
-        : form.type === "service" || form.type === "mobile" || form.type === "charger"
+        : isServiceListing(form.type)
           ? ownedServices.find((service) => service.id === editingId)
           : ownedCars.find((car) => car.id === (editingId || carId));
     const live = (status?: "pending" | "rejected" | "paused") => status !== "pending" && status !== "rejected";
@@ -491,12 +495,12 @@ function ListPage() {
       addService({
         id,
         name: form.svcName.trim(),
-        serviceType: form.type === "charger" ? "Charger" : form.svcType || "Mechanical",
+        serviceType: form.type === "charger" ? "Charger" : form.type === "panel" ? "Panel" : form.svcType || "Mechanical",
         state: form.svcState,
         city: form.svcCity,
         suburb: form.svcSuburb,
         radiusKm: form.svcRadius,
-        note: form.svcNote.trim() || (form.type === "charger" ? "Home charger installer." : "Newly listed workshop."),
+        note: form.svcNote.trim() || (form.type === "charger" ? "Home charger installer." : form.type === "panel" ? "Panel and paint." : "Newly listed workshop."),
         photos,
         featured,
         phone: form.contactPhone.trim(),
@@ -514,12 +518,12 @@ function ListPage() {
       const title =
         form.type === "parts"
           ? form.partDesc.trim() || `${form.partYear} ${form.partMake} ${form.partModel}`.trim()
-          : form.type === "service" || form.type === "mobile" || form.type === "charger"
+          : isServiceListing(form.type)
             ? form.svcName.trim()
             : `${form.year} ${form.make} ${form.model}`.trim();
       const place =
-        form.type === "parts" ? `${form.partCity}, ${form.partState}` : form.type === "service" || form.type === "mobile" || form.type === "charger" ? [form.svcSuburb, form.svcCity, form.svcState].filter(Boolean).join(", ") : `${form.city}, ${form.state}`;
-      const kind = form.type === "parts" ? "part" : form.type === "service" || form.type === "mobile" || form.type === "charger" ? "service" : "car";
+        form.type === "parts" ? `${form.partCity}, ${form.partState}` : isServiceListing(form.type) ? [form.svcSuburb, form.svcCity, form.svcState].filter(Boolean).join(", ") : `${form.city}, ${form.state}`;
+      const kind = form.type === "parts" ? "part" : isServiceListing(form.type) ? "service" : "car";
       const root = window.location.pathname.replace(/\/list\/?$/, "");
       const link = `${window.location.origin}${root}/admin?open=${encodeURIComponent(`${kind}:${id}`)}`;
       notifyAdmin({
@@ -546,7 +550,7 @@ function ListPage() {
       return;
     }
     if (payForFeature) {
-      const kind = form.type === "parts" ? "part" : form.type === "service" || form.type === "mobile" || form.type === "charger" ? "service" : "car";
+      const kind = form.type === "parts" ? "part" : isServiceListing(form.type) ? "service" : "car";
       setPendingPay({ kind, id });
       void navigate({ to: "/pay" });
       return;
@@ -565,6 +569,10 @@ function ListPage() {
     }
     if (form.type === "charger") {
       void navigate({ to: "/chargers", search: { state: form.svcState, notice: "listed" } });
+      return;
+    }
+    if (form.type === "panel") {
+      void navigate({ to: "/workshops", search: { state: form.svcState, trade: "panel", notice: "listed" } });
       return;
     }
     void navigate({
@@ -626,7 +634,9 @@ function ListPage() {
               disabled={Boolean(editingId)}
               onChange={(event) => {
                 const type = event.target.value as ListForm["type"];
-                update(type === "charger" ? { type, svcType: "Charger" } : { type });
+                if (type === "charger") update({ type, svcType: "Charger" });
+                else if (type === "panel") update({ type, svcType: "Panel" });
+                else update({ type });
               }}
             >
               <option value="ev">Sell an EV</option>
@@ -634,6 +644,7 @@ function ListPage() {
               <option value="parts">EV Parts</option>
               <option value="service">Service centres</option>
               <option value="mobile">Mobile services</option>
+              <option value="panel">Panel and Paint</option>
               <option value="charger">Home charger installers</option>
             </select>
           </label>
@@ -754,13 +765,13 @@ function ListPage() {
             </div>
           ) : null}
 
-          {form.type === "service" || form.type === "mobile" || form.type === "charger" ? (
+          {isServiceListing(form.type) ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm sm:col-span-2">
                 <span className="mb-1 block font-medium">Business name</span>
                 <input id="svc-name" className={`${fieldClass} ${missed.includes("svc-name") && !form.svcName.trim() ? "border-danger ring-2 ring-danger" : ""}`} value={form.svcName} onChange={(event) => update({ svcName: event.target.value })} />
               </label>
-              {form.type === "charger" ? null : (
+              {form.type === "charger" || form.type === "panel" ? null : (
               <label className="block text-sm">
                 <span className="mb-1 block font-medium">Service type</span>
                 <select id="svc-type" className={`${fieldClass} ${missed.includes("svc-type") && !form.svcType ? "border-danger ring-2 ring-danger" : ""}`} value={form.svcType} aria-invalid={missed.includes("svc-type") && !form.svcType} onChange={(event) => update({ svcType: event.target.value as ListForm["svcType"] })}>
@@ -800,7 +811,7 @@ function ListPage() {
             <p className="mb-3 text-xs text-muted">Filled in for you. You do not need to retype them.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Name" value={form.contactName} onChange={(contactName) => update({ contactName })} />
-              {form.type === "service" || form.type === "mobile" || form.type === "charger" ? null : <Field label="Email" value={form.contactEmail} onChange={(contactEmail) => update({ contactEmail })} />}
+              {isServiceListing(form.type) ? null : <Field label="Email" value={form.contactEmail} onChange={(contactEmail) => update({ contactEmail })} />}
             </div>
           </fieldset>
 
