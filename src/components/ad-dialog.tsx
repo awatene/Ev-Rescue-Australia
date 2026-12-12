@@ -10,6 +10,7 @@ import type { Car, Part, Service } from "@/lib/market/types";
 import { Charging } from "@/components/charging";
 import { CarArt } from "@/components/car-art";
 import { WriteOffTag } from "@/components/write-off-tag";
+import { RegionPreview } from "@/components/region-map";
 
 export function DialogFrame({
   title,
@@ -503,6 +504,7 @@ export function CarDialog({
                 {plateName(car.state) ? <span className="rego-legend">{plateName(car.state)}</span> : null}
               </p>
             ) : null}
+            <RegionPreview state={car.state} city={car.city} pin large />
           </>
         }
         sellerName={car.contactName || (car.seller === "Dealer" ? "Dealer" : "Private seller")}
@@ -662,6 +664,7 @@ export function PartDialog({
         sellerName={part.contactName || "Seller"}
         sellerDetail={`${part.city}, ${part.state}`}
         sellerEmail={part.ownerEmail || part.contactEmail}
+        extras={<RegionPreview state={part.state} city={part.city} pin large />}
         messageId="part-message"
         text={text}
         onText={setText}
@@ -754,6 +757,7 @@ export function ServiceDialog({
       <p className="mt-1 text-sm text-muted">
         {service.radiusKm || 50} km around {servicePlace(service)} · {service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType}
       </p>
+      <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} large />
       <div className="mt-4 grid gap-2">
         {website ? (
           <a className="text-sm break-all text-accent underline" href={website} target="_blank" rel="noreferrer">

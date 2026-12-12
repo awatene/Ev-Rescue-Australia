@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
 import { CarArt } from "@/components/car-art";
 import { FitPhoto } from "@/components/fit-photo";
+import { RegionPreview } from "@/components/region-map";
 import { PartDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
@@ -215,6 +216,7 @@ function PartsPage() {
                 <p className="text-sm text-muted">
                   {part.city}, {part.state}
                 </p>
+                <RegionPreview state={part.state} city={part.city} pin />
               </div>
             </article>
               ))}

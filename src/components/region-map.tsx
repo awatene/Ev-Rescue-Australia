@@ -383,11 +383,15 @@ export function RegionPreview({
   city,
   suburb,
   radius,
+  pin = false,
+  large = false,
 }: {
   state: string;
   city: string;
   suburb?: string;
   radius?: number;
+  pin?: boolean;
+  large?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const km = nearestRadius(radius || 50);
@@ -405,8 +409,8 @@ export function RegionPreview({
       const centre = (suburb && suburbSpot(state, city, suburb)) || cityCentre(state, city);
       map = L.map(node, {
         scrollWheelZoom: false,
-        zoomControl: false,
-        dragging: false,
+        zoomControl: large,
+        dragging: large,
         doubleClickZoom: false,
         boxZoom: false,
         keyboard: false,
@@ -414,28 +418,40 @@ export function RegionPreview({
       }).setView(centre ? [centre.lat, centre.lng] : [-25.6, 134.3], centre ? 9 : 4);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
       if (!centre) return;
-      const circle = L.circle([centre.lat, centre.lng], {
-        radius: km * 1000,
-        color: "#22c55e",
-        weight: 2,
-        fillColor: "#22c55e",
-        fillOpacity: 0.2,
-      }).addTo(map);
-      map.fitBounds(circle.getBounds(), { padding: [12, 12] });
+      if (pin) {
+        L.circleMarker([centre.lat, centre.lng], {
+          radius: 8,
+          color: "#22c55e",
+          weight: 2,
+          fillColor: "#22c55e",
+          fillOpacity: 0.9,
+        }).addTo(map);
+        map.setView([centre.lat, centre.lng], 11);
+      } else {
+        const circle = L.circle([centre.lat, centre.lng], {
+          radius: km * 1000,
+          color: "#22c55e",
+          weight: 2,
+          fillColor: "#22c55e",
+          fillOpacity: 0.2,
+        }).addTo(map);
+        map.fitBounds(circle.getBounds(), { padding: [12, 12] });
+      }
       window.setTimeout(() => map?.invalidateSize(), 80);
     })();
     return () => {
       dead = true;
       map?.remove();
     };
-  }, [state, city, suburb, km]);
+  }, [state, city, suburb, km, pin, large]);
 
+  const place = suburb ? `${suburb}, ${city}` : city;
   return (
-    <div className="pointer-events-none mt-3">
+    <div className={large ? "mt-4" : "pointer-events-none mt-3"}>
       <div
         ref={box}
-        className="region-map h-20 w-full overflow-hidden rounded-md border border-border"
-        aria-label={`Map showing ${km} kilometres around ${suburb || city}`}
+        className={`region-map w-full overflow-hidden rounded-md border border-border ${large ? "h-56" : "h-20"}`}
+        aria-label={pin ? `Map showing ${place}` : `Map showing ${km} kilometres around ${place}`}
       />
       <p className="mt-1 text-[10px] text-muted">© OpenStreetMap</p>
     </div>

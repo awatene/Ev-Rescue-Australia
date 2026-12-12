@@ -226,11 +226,14 @@ function HomePage() {
                     <p className="text-xs font-semibold text-accent">Featured</p>
                     <p className="font-semibold">{title}</p>
                     <p className="text-sm text-muted">{place}</p>
-                    {entry.kind === "service" ? (
-                      <RegionPreview state={entry.item.state} city={entry.item.city} suburb={entry.item.suburb} radius={entry.item.radiusKm} />
-                    ) : (
-                      <p className="text-sm font-semibold">{priceLabel}</p>
-                    )}
+                    {entry.kind === "service" ? null : <p className="text-sm font-semibold">{priceLabel}</p>}
+                    <RegionPreview
+                      state={entry.item.state}
+                      city={entry.item.city}
+                      suburb={entry.kind === "service" ? entry.item.suburb : undefined}
+                      radius={entry.kind === "service" ? entry.item.radiusKm : undefined}
+                      pin={entry.kind !== "service"}
+                    />
                   </div>
                 </button>
               );
@@ -299,11 +302,14 @@ function HomePage() {
                       <p className="text-xs font-semibold text-accent">{label}</p>
                       <p className="font-semibold">{title}</p>
                       <p className="text-sm text-muted">{place}</p>
-                      {entry.kind === "service" ? (
-                        <RegionPreview state={entry.item.state} city={entry.item.city} suburb={entry.item.suburb} radius={entry.item.radiusKm} />
-                      ) : (
-                        <p className="text-sm font-semibold">{priceLabel}</p>
-                      )}
+                      {entry.kind === "service" ? null : <p className="text-sm font-semibold">{priceLabel}</p>}
+                      <RegionPreview
+                        state={entry.item.state}
+                        city={entry.item.city}
+                        suburb={entry.kind === "service" ? entry.item.suburb : undefined}
+                        radius={entry.kind === "service" ? entry.item.radiusKm : undefined}
+                        pin={entry.kind !== "service"}
+                      />
                     </div>
                   </button>
                 );

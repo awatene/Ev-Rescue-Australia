@@ -4,6 +4,7 @@ import { Shell } from "@/components/shell";
 import { FrameCycle } from "@/components/car-art";
 import { CarDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
+import { RegionPreview } from "@/components/region-map";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
 import { FEATURED_OFFERS, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, isEbikeCar, isPublicAd, kmLabel, money, plateClass, plateFont, plateName, vehicleDrive } from "@/lib/market/data";
@@ -246,6 +247,7 @@ function CarsPage() {
                 <p className="text-sm text-muted">
                   {car.city}, {car.state}
                 </p>
+                <RegionPreview state={car.state} city={car.city} pin />
               </div>
             </article>
               ))}
