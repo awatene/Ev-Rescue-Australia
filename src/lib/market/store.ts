@@ -1,6 +1,7 @@
 import { saveProfile } from "@/lib/market/profiles";
 import { AVATAR_COLORS, adReview } from "./data";
 import { withMycarStores } from "@/lib/market/mycar-stores";
+import { withRepcoWorkshops } from "@/lib/market/repco-stores";
 import { packPhotos } from "./images";
 import { featureListing, listListings, publishCar, publishPart, publishService, saveCar, savePart, saveService, deleteCar, deletePart, deleteService } from "./listings";
 import { listReports, saveReport } from "./reports";
@@ -275,7 +276,7 @@ export function normalizeState(value: unknown): MarketState {
     return car;
   });
   const parts = Array.isArray(raw.parts) ? withoutDemos(raw.parts.map(normalizePart)) : seed.parts;
-  const services = withMycarStores(Array.isArray(raw.services) ? withoutDemos(raw.services.map(normalizeService)) : seed.services);
+  const services = withRepcoWorkshops(withMycarStores(Array.isArray(raw.services) ? withoutDemos(raw.services.map(normalizeService)) : seed.services));
   const messages = Array.isArray(raw.messages)
     ? raw.messages.map(normalizeMessage).filter((item): item is AdMessage => item !== null)
     : [];
@@ -598,7 +599,7 @@ export async function refreshSharedListings() {
       ...current,
       cars: withoutDemos(applyListingDecisions("car", remote.cars, current.cars)),
       parts: withoutDemos(applyListingDecisions("part", remote.parts, current.parts)),
-      services: withMycarStores(withoutDemos(applyListingDecisions("service", remote.services, current.services))),
+      services: withRepcoWorkshops(withMycarStores(withoutDemos(applyListingDecisions("service", remote.services, current.services)))),
     }));
     await Promise.all(approved.map((key) => publishApproved(key)));
     await restorePhotos(remote);
@@ -607,7 +608,7 @@ export async function refreshSharedListings() {
       removeCar(REVIEW_DEMO_ID);
     }
   } catch {
-    update((current) => ({ ...current, services: withMycarStores(current.services) }));
+    update((current) => ({ ...current, services: withRepcoWorkshops(withMycarStores(current.services)) }));
   }
 }
 
