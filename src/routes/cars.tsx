@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { TilePhoto } from "@/components/car-art";
 import { Shell } from "@/components/shell";
 import { CarDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
@@ -222,11 +223,7 @@ function CarsPage() {
             <article key={car.id} className="overflow-hidden rounded-md border border-border bg-surface">
               <button type="button" className="block w-full text-left" onClick={() => setActive({ id: car.id, message: false, lookup: false, report: false, flag: false })}>
                 <div className="relative">
-                  {car.photos[0] ? (
-                    <img src={car.photos[0]} alt="" className="aspect-video w-full bg-black object-cover" />
-                  ) : (
-                    <div className="aspect-video bg-bg" />
-                  )}
+                  <TilePhoto src={car.photos.find((photo) => photo.trim())} make={car.make} />
                   {car.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
                 </div>
                 <div className="p-3">

@@ -3,6 +3,14 @@ import { MAKE_COLORS } from "@/lib/market/data";
 
 type Visual = { kind: "photo"; src: string } | { kind: "art"; frame: number };
 
+export function TilePhoto({ src, make = "Other" }: { src?: string; make?: string }) {
+  return (
+    <div className="relative aspect-video w-full overflow-hidden bg-black">
+      {src ? <img src={src} alt="" className="absolute inset-0 h-full w-full object-contain" /> : <CarArt make={make} frame={0} />}
+    </div>
+  );
+}
+
 export function CarArt({ make, frame }: { make: string; frame: number }) {
   const rawId = useId().replace(/:/g, "");
   const body = MAKE_COLORS[make] ?? "#22c55e";

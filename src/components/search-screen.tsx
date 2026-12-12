@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { TilePhoto } from "@/components/car-art";
 import { Shell } from "@/components/shell";
 
 export function SearchScreen({ title, count, noun, children }: { title: string; count: number; noun: string; children: ReactNode }) {
@@ -31,7 +32,7 @@ export function SearchCard({
 }) {
   return (
     <Link to={to} search={{ open }} className="overflow-hidden rounded-md border border-border bg-surface">
-      {image ? <img src={image} alt="" className="aspect-video w-full bg-black object-cover" /> : <div className="aspect-video bg-bg" />}
+      <TilePhoto src={image} />
       <div className="p-3">
         <h2 className="text-sm font-semibold">{title}</h2>
         {summary ? <p className="mt-1 line-clamp-2 text-xs text-muted">{summary}</p> : null}

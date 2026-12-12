@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { TilePhoto } from "@/components/car-art";
 import { Shell } from "@/components/shell";
 import { ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
@@ -141,11 +142,7 @@ function BatteryInspectionPage() {
           {shown.map((service) => (
             <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
               <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
-                {service.photos[0] ? (
-                  <img src={service.photos[0]} alt="" className="aspect-video w-full bg-black object-cover" />
-                ) : (
-                  <div className="aspect-video bg-bg" />
-                )}
+                <TilePhoto src={service.photos.find((photo) => photo.trim())} />
                 <div className="p-3">
                   <h2 className="text-sm font-semibold">{service.name}</h2>
                   {service.note ? <p className="mt-1 line-clamp-2 text-xs text-muted">{service.note}</p> : null}

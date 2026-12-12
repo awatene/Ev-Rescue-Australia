@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Battery, BadgeDollarSign, Wrench, Zap } from "lucide-react";
+import { TilePhoto } from "@/components/car-art";
 import { Shell } from "@/components/shell";
 import { Logo } from "@/components/logo";
 import { useMarket } from "@/components/market-provider";
@@ -204,7 +205,7 @@ function HomePage() {
                       : entry.item.name;
                 const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : entry.item.city;
                 const summary = entry.kind === "part" ? entry.item.description : entry.item.note;
-                const photo = entry.item.photos[0];
+                const photo = entry.item.photos.find((item) => item.trim());
                 return (
                   <button
                     key={`${entry.kind}-${entry.item.id}`}
@@ -217,11 +218,7 @@ function HomePage() {
                     }}
                   >
                     <div className="relative">
-                      {photo ? (
-                        <img src={photo} alt="" className="aspect-video w-full bg-black object-cover" />
-                      ) : (
-                        <div className="aspect-video bg-bg" />
-                      )}
+                      <TilePhoto src={photo} make={entry.kind === "service" ? "Other" : entry.item.make} />
                       {entry.kind === "car" && entry.item.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
                     </div>
                     <div className="p-3">

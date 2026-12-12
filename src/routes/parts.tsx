@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { TilePhoto } from "@/components/car-art";
 import { Shell } from "@/components/shell";
 import { PartDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
@@ -200,11 +201,7 @@ function PartsPage() {
               {group.items.map((part) => (
             <article key={part.id} className="overflow-hidden rounded-md border border-border bg-surface">
               <button type="button" className="block w-full text-left" onClick={() => setActive({ id: part.id, message: false, lookup: false, report: false, flag: false })}>
-                {part.photos[0] ? (
-                  <img src={part.photos[0]} alt="" className="aspect-video w-full bg-black object-cover" />
-                ) : (
-                  <div className="aspect-video bg-bg" />
-                )}
+                <TilePhoto src={part.photos.find((photo) => photo.trim())} make={part.make} />
                 <div className="p-3">
                   <h2 className="text-sm font-semibold">{part.title}</h2>
                   {part.description ? <p className="mt-1 line-clamp-2 text-xs text-muted">{part.description}</p> : null}
