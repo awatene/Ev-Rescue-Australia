@@ -67,12 +67,6 @@ export const MYCAR_BATTERY_STORES: Service[] = [
 ];
 
 export function withMycarStores(services: Service[]) {
-  const fresh = new Map(MYCAR_BATTERY_STORES.map((item) => [item.id, item]));
-  const next = services.map((item) => {
-    const update = fresh.get(item.id);
-    if (!update) return item;
-    fresh.delete(item.id);
-    return update;
-  });
-  return fresh.size ? [...fresh.values(), ...next] : next;
+  const rest = services.filter((item) => !item.id.startsWith("mycar-"));
+  return [...rest, ...MYCAR_BATTERY_STORES];
 }

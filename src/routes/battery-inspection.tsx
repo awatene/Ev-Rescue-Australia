@@ -57,11 +57,13 @@ function BatteryInspectionPage() {
     const known = stateFilter ? (CITIES[stateFilter] ?? []) : Object.values(CITIES).flat();
     return [...new Set([...known, ...fromAds])].sort();
   }, [businesses, stateFilter]);
-  const shown = businesses.filter((service) => {
-    if (stateFilter && service.state !== stateFilter) return false;
-    if (cityFilter && service.city !== cityFilter) return false;
-    return true;
-  });
+  const shown = businesses
+    .filter((service) => {
+      if (stateFilter && service.state !== stateFilter) return false;
+      if (cityFilter && service.city !== cityFilter) return false;
+      return true;
+    })
+    .sort((a, b) => Number(a.id.startsWith("mycar-")) - Number(b.id.startsWith("mycar-")));
 
   const openService = active ? services.find((service) => service.id === active.id && canViewAd(service, user?.email)) : undefined;
 
