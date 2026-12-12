@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { JsonLd } from "@/components/json-ld";
@@ -400,6 +400,7 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const home = useRouterState({ select: (state) => state.location.pathname === "/" });
   return (
     <footer className="mt-8 border-t border-border">
       <JsonLd data={organizationSchema()} />
@@ -408,7 +409,12 @@ export function SiteFooter() {
           <div className="logo-glow flex items-center">
           <Logo className="h-[4.5rem] w-auto" />
           </div>
-          <a className="mt-2 block text-sm text-muted" href={`mailto:${SITE_EMAIL}`}>
+          {home ? (
+            <Link to="/contact" className="buy-link mt-3 text-sm font-semibold">
+              Help
+            </Link>
+          ) : null}
+          <a className={`block text-sm text-muted ${home ? "mt-3" : "mt-2"}`} href={`mailto:${SITE_EMAIL}`}>
             {SITE_EMAIL}
           </a>
           <p className="mt-2 text-sm text-muted">EV and Hybrid marketplace</p>
