@@ -320,7 +320,7 @@ export function SiteHeader() {
               <Link to="/chargers" className="buy-link text-sm font-semibold">
                 Home Charger Installers
               </Link>
-              <Link to="/contact" className="buy-link text-sm font-semibold">
+              <Link to="/battery-inspection" className="buy-link text-sm font-semibold">
                 Battery Inspection
               </Link>
             </nav>
@@ -382,7 +382,7 @@ export function SiteHeader() {
           <Link to="/chargers" className="buy-link buy-link-compact text-sm font-semibold">
             Home Charger Installers
           </Link>
-          <Link to="/contact" className="buy-link buy-link-compact text-sm font-semibold">
+          <Link to="/battery-inspection" className="buy-link buy-link-compact text-sm font-semibold">
             Battery Inspection
           </Link>
         </div>

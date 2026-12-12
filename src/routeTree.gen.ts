@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as BatteryInspectionRouteImport } from './routes/battery-inspection'
 import { Route as CarsRouteImport } from './routes/cars'
 import { Route as ChargersRouteImport } from './routes/chargers'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -41,6 +42,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BatteryInspectionRoute = BatteryInspectionRouteImport.update({
+  id: '/battery-inspection',
+  path: '/battery-inspection',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CarsRoute = CarsRouteImport.update({
@@ -152,6 +158,7 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/battery-inspection': typeof BatteryInspectionRoute
   '/cars': typeof CarsRouteWithChildren
   '/chargers': typeof ChargersRoute
   '/contact': typeof ContactRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/battery-inspection': typeof BatteryInspectionRoute
   '/cars': typeof CarsRouteWithChildren
   '/chargers': typeof ChargersRoute
   '/contact': typeof ContactRoute
@@ -203,6 +211,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/battery-inspection': typeof BatteryInspectionRoute
   '/cars': typeof CarsRouteWithChildren
   '/chargers': typeof ChargersRoute
   '/contact': typeof ContactRoute
@@ -230,6 +239,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/battery-inspection'
     | '/cars'
     | '/chargers'
     | '/contact'
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/battery-inspection'
     | '/cars'
     | '/chargers'
     | '/contact'
@@ -280,6 +291,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/battery-inspection'
     | '/cars'
     | '/chargers'
     | '/contact'
@@ -306,6 +318,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  BatteryInspectionRoute: typeof BatteryInspectionRoute
   CarsRoute: typeof CarsRouteWithChildren
   ChargersRoute: typeof ChargersRoute
   ContactRoute: typeof ContactRoute
@@ -340,6 +353,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/battery-inspection': {
+      id: '/battery-inspection'
+      path: '/battery-inspection'
+      fullPath: '/battery-inspection'
+      preLoaderRoute: typeof BatteryInspectionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cars': {
@@ -527,6 +547,7 @@ const WorkshopsRouteWithChildren = WorkshopsRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  BatteryInspectionRoute: BatteryInspectionRoute,
   CarsRoute: CarsRouteWithChildren,
   ChargersRoute: ChargersRoute,
   ContactRoute: ContactRoute,
