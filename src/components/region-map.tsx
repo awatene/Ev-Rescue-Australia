@@ -79,6 +79,7 @@ function stepRadius(km: number, toward: "in" | "out") {
 function showArea(
   map: import("leaflet").Map,
   circle: import("leaflet").Circle,
+  dot: import("leaflet").CircleMarker,
   state: string,
   city: string,
   suburb: string,
@@ -90,15 +91,19 @@ function showArea(
   if (!centre) {
     map.setView([-25.6, 134.3], 4);
     circle.setStyle({ opacity: 0, fillOpacity: 0 });
+    dot.setStyle({ opacity: 0, fillOpacity: 0 });
     return;
   }
   circle.setLatLng([centre.lat, centre.lng]);
+  dot.setLatLng([centre.lat, centre.lng]);
   if (km === 0) {
     circle.setRadius(0);
     circle.setStyle({ opacity: 0, fillOpacity: 0 });
+    dot.setStyle({ opacity: 1, fillOpacity: 1 });
     map.setView([centre.lat, centre.lng], chosen ? 15 : 11);
     return;
   }
+  dot.setStyle({ opacity: 0, fillOpacity: 0 });
   circle.setRadius(km * 1000);
   if (chosen) {
     circle.setStyle({ opacity: 1, fillOpacity: 0.2 });
@@ -129,6 +134,7 @@ export function RegionMap({
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
   const circleRef = useRef<import("leaflet").Circle | null>(null);
+  const dotRef = useRef<import("leaflet").CircleMarker | null>(null);
   const onPickRef = useRef(onPick);
   const onRadiusRef = useRef(onRadius);
   const placeRef = useRef({ state, city, suburb, radius });
@@ -168,13 +174,22 @@ export function RegionMap({
         fillOpacity: 0,
         opacity: 0,
       }).addTo(map);
+      const dot = L.circleMarker([-25.6, 134.3], {
+        radius: 8,
+        color: "#14532d",
+        weight: 2,
+        fillColor: "#22c55e",
+        fillOpacity: 0,
+        opacity: 0,
+      }).addTo(map);
       map.on("click", (event) => {
         const next = nearestSpot(event.latlng.lat, event.latlng.lng);
         applyPickRef.current({ state: next.state, city: next.city, suburb: next.suburb });
       });
       mapRef.current = map;
       circleRef.current = circle;
-      showArea(map, circle, placeRef.current.state, placeRef.current.city, placeRef.current.suburb, placeRef.current.radius);
+      dotRef.current = dot;
+      showArea(map, circle, dot, placeRef.current.state, placeRef.current.city, placeRef.current.suburb, placeRef.current.radius);
       window.setTimeout(() => map.invalidateSize(), 80);
     })();
     return () => {
@@ -183,14 +198,16 @@ export function RegionMap({
       mapRef.current?.remove();
       mapRef.current = null;
       circleRef.current = null;
+      dotRef.current = null;
     };
   }, []);
 
   useEffect(() => {
     const map = mapRef.current;
     const circle = circleRef.current;
-    if (!map || !circle) return;
-    showArea(map, circle, state, city, suburb, radius);
+    const dot = dotRef.current;
+    if (!map || !circle || !dot) return;
+    showArea(map, circle, dot, state, city, suburb, radius);
   }, [state, city, suburb, radius]);
 
   const cities = state ? Object.keys(DATA[state] || {}) : [];
