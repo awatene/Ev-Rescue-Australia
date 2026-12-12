@@ -1,134 +1,178 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
+import { CarArt } from "@/components/car-art";
+import { FitPhoto } from "@/components/fit-photo";
+import { ServiceDialog } from "@/components/ad-dialog";
+import { RegionPreview } from "@/components/region-map";
 import { useMarket } from "@/components/market-provider";
-import { SITE_EMAIL } from "@/lib/market/data";
+import { readState, setIntent } from "@/lib/market/store";
+import { CITIES, STATES, canViewAd, isPublicAd, serviceWebsite } from "@/lib/market/data";
+
+type BatterySearch = { state?: string; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/battery-inspection")({
   head: () => ({
-    meta: [
-      { title: "Battery inspection | EV Rescue" },
-      {
-        name: "description",
-        content: "What a used EV battery inspection covers, and how to ask for one before you buy.",
-      },
-    ],
+    meta: [{ title: "Battery inspection businesses in Australia | EV Rescue" }],
   }),
+  validateSearch: (search: Record<string, unknown>): BatterySearch => {
+    const next: BatterySearch = {};
+    if (typeof search.state === "string" && search.state) next.state = search.state;
+    if (typeof search.open === "string" && search.open) next.open = search.open;
+    if (typeof search.panel === "string" && search.panel) next.panel = search.panel;
+    if (typeof search.notice === "string" && search.notice) next.notice = search.notice;
+    return next;
+  },
   component: BatteryInspectionPage,
 });
 
 function BatteryInspectionPage() {
-  const { user } = useMarket();
-  const [name, setName] = useState(user?.name ?? "");
-  const [email, setEmail] = useState(user?.email ?? "");
-  const [car, setCar] = useState("");
-  const [place, setPlace] = useState("");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const [sent, setSent] = useState(false);
-  const [sending, setSending] = useState(false);
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const { services, user } = useMarket();
+  const [stateFilter, setStateFilter] = useState(search.state ?? "");
+  const [cityFilter, setCityFilter] = useState("");
+  const [notice, setNotice] = useState(search.notice ?? "");
+  const [active, setActive] = useState<{ id: string; contact: boolean; flag: boolean } | null>(null);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || !car.trim() || !place.trim()) {
-      setError("Enter your name, a valid email, the car, and the city.");
-      setSent(false);
+  useEffect(() => {
+    if (search.state) setStateFilter(search.state);
+    setNotice(search.notice ?? "");
+  }, [search.state, search.notice]);
+
+  useEffect(() => {
+    if (!search.open?.startsWith("service:")) return;
+    const id = search.open.slice(8);
+    if (!id) return;
+    const signedIn = Boolean(readState().user);
+    setActive({ id, contact: search.panel === "contact" && signedIn, flag: search.panel === "flag" && signedIn });
+  }, [search.open, search.panel, user]);
+
+  const businesses = useMemo(
+    () => services.filter((service) => isPublicAd(service) && service.serviceType === "Battery"),
+    [services],
+  );
+  const cities = useMemo(() => {
+    const fromAds = businesses.filter((service) => !stateFilter || service.state === stateFilter).map((service) => service.city);
+    const known = stateFilter ? (CITIES[stateFilter] ?? []) : Object.values(CITIES).flat();
+    return [...new Set([...known, ...fromAds])].sort();
+  }, [businesses, stateFilter]);
+  const shown = businesses.filter((service) => {
+    if (stateFilter && service.state !== stateFilter) return false;
+    if (cityFilter && service.city !== cityFilter) return false;
+    return true;
+  });
+
+  const openService = active ? services.find((service) => service.id === active.id && canViewAd(service, user?.email)) : undefined;
+
+  function allowContact(id: string) {
+    if (readState().user) return true;
+    setIntent({ kind: "contact", id });
+    void navigate({ to: "/login" });
+    return false;
+  }
+
+  function closeDialog() {
+    setActive(null);
+    if (search.open || search.panel) {
+      void navigate({ to: "/battery-inspection", search: stateFilter ? { state: stateFilter } : {}, replace: true });
+    }
+  }
+
+  function placeAd() {
+    if (!readState().user) {
+      setIntent({ kind: "list" });
+      void navigate({ to: "/login" });
       return;
     }
-    setError("");
-    setSending(true);
-    try {
-      const response = await fetch("https://formspree.io/f/xjywpglw", {
-        method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({
-          _subject: "Battery inspection request for EV Rescue",
-          name: name.trim(),
-          email: email.trim(),
-          message: [
-            `To: ${SITE_EMAIL}`,
-            "",
-            "Battery inspection request",
-            `Car: ${car.trim()}`,
-            `Place: ${place.trim()}`,
-            message.trim() ? `Note: ${message.trim()}` : "",
-          ]
-            .filter(Boolean)
-            .join("\n"),
-        }),
-      });
-      if (!response.ok) throw new Error("send");
-      setCar("");
-      setPlace("");
-      setMessage("");
-      setSent(true);
-    } catch {
-      setError("The request did not send. Try again in a moment.");
-      setSent(false);
-    } finally {
-      setSending(false);
-    }
+    void navigate({ to: "/list" });
   }
 
   return (
     <Shell>
-      <main className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="text-3xl font-extrabold">Battery inspection</h1>
-        <p className="mt-3 text-sm text-muted">
-          A battery inspection checks how much life is left in the pack before you buy. It is about that car, not a general note about the model.
-        </p>
-        <section className="mt-8">
-          <h2 className="text-xl font-bold">What it covers</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm">
-            <li>State of health: how much of the original capacity is left.</li>
-            <li>How the car has been charged, including heavy fast charging.</li>
-            <li>Whether any battery warranty is still on the car.</li>
-            <li>A written result you can read before you pay.</li>
-          </ul>
-        </section>
-        <section className="mt-8">
-          <h2 className="text-xl font-bold">On an ad</h2>
-          <p className="mt-3 text-sm text-muted">
-            Open a vehicle and press Look up battery type. That shows the usual pack for that model and how long those batteries last. It is not a test of that exact car.
-          </p>
-          <Link to="/cars" className="glow-hover mt-4 inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink">
-            Browse vehicles
-          </Link>
-        </section>
-        <section className="mt-10">
-          <h2 className="text-xl font-bold">Ask for an inspection</h2>
-          <p className="mt-2 text-sm text-muted">
-            This goes to <a className="text-accent underline" href={`mailto:${SITE_EMAIL}`}>{SITE_EMAIL}</a>. It does not book a time by itself.
-          </p>
-          <form className="mt-6 grid gap-3" onSubmit={submit}>
-            <label className="text-sm">
-              <span className="mb-1 block font-medium">Name</span>
-              <input className="min-h-11 w-full rounded-md border border-border bg-bg px-3" value={name} onChange={(event) => setName(event.target.value)} />
-            </label>
-            <label className="text-sm">
-              <span className="mb-1 block font-medium">Email</span>
-              <input className="min-h-11 w-full rounded-md border border-border bg-bg px-3" value={email} onChange={(event) => setEmail(event.target.value)} />
-            </label>
-            <label className="text-sm">
-              <span className="mb-1 block font-medium">Car</span>
-              <input className="min-h-11 w-full rounded-md border border-border bg-bg px-3" value={car} placeholder="2021 Tesla Model 3" onChange={(event) => setCar(event.target.value)} />
-            </label>
-            <label className="text-sm">
-              <span className="mb-1 block font-medium">City</span>
-              <input className="min-h-11 w-full rounded-md border border-border bg-bg px-3" value={place} placeholder="Melbourne" onChange={(event) => setPlace(event.target.value)} />
-            </label>
-            <label className="text-sm">
-              <span className="mb-1 block font-medium">Note (optional)</span>
-              <textarea className="min-h-24 w-full rounded-md border border-border bg-bg px-3 py-2" value={message} onChange={(event) => setMessage(event.target.value)} />
-            </label>
-            {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
-            {sent ? <p className="text-sm text-accent" role="status">Sent to {SITE_EMAIL}.</p> : null}
-            <button type="submit" className="contact-glow glow-hover min-h-11 rounded-md bg-accent text-sm font-semibold text-accent-ink" disabled={sending}>
-              {sending ? "Sending…" : "Send request"}
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <h1 className="text-xl font-bold text-accent sm:text-2xl">Battery inspection</h1>
+        <p className="mt-1 text-sm text-muted">Businesses that inspect EV batteries. Filter by state and city.</p>
+        {notice === "listed" ? (
+          <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">
+            Your ad is live.
+            <button type="button" className="feature-btn glow-hover ml-3 min-h-11 px-3 text-sm" onClick={() => setNotice("")}>
+              Dismiss
             </button>
-          </form>
-        </section>
+          </p>
+        ) : null}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <select
+            aria-label="Battery inspection state"
+            className="min-h-11 rounded-md border border-border bg-bg px-3"
+            value={stateFilter}
+            onChange={(event) => {
+              setStateFilter(event.target.value);
+              setCityFilter("");
+            }}
+          >
+            <option value="">All states</option>
+            {STATES.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+          <select aria-label="Battery inspection city" className="min-h-11 rounded-md border border-border bg-bg px-3" value={cityFilter} onChange={(event) => setCityFilter(event.target.value)}>
+            <option value="">All cities</option>
+            {cities.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="min-h-11 px-3 text-sm text-muted"
+            onClick={() => {
+              setStateFilter("");
+              setCityFilter("");
+            }}
+          >
+            Clear
+          </button>
+        </div>
+        <p className="mt-3 text-sm text-muted">{shown.length} businesses</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((service) => (
+            <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
+              <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
+                {service.photos[0] ? (
+                  <FitPhoto src={service.photos[0]} />
+                ) : (
+                  <div className="aspect-video overflow-hidden">
+                    <CarArt make="Other" frame={1} />
+                  </div>
+                )}
+                <div className="p-4">
+                  <h2 className="font-semibold">{service.name}</h2>
+                  <p className="text-sm text-muted">Battery inspection</p>
+                  <p className="mt-1 text-sm text-muted">{service.note}</p>
+                  <p className="mt-2 text-sm">Suburb: {service.suburb || service.city}</p>
+                  <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} />
+                </div>
+              </button>
+              <div className="px-4 pb-4">
+                {serviceWebsite(service.website) ? (
+                  <a className="text-sm break-all text-accent underline" href={serviceWebsite(service.website)} target="_blank" rel="noreferrer">
+                    {service.website}
+                  </a>
+                ) : (
+                  <p className="text-sm text-muted">No website listed</p>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+        {shown.length === 0 ? <p className="mt-4 text-sm text-muted">No battery inspection businesses listed yet.</p> : null}
+        <button type="button" onClick={placeAd} className="glow-hover mt-6 inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm font-semibold">
+          List your business
+        </button>
       </main>
+      {openService && active ? (
+        <ServiceDialog service={openService} showContact={active.contact} startFlag={active.flag} onClose={closeDialog} onContact={() => allowContact(openService.id)} />
+      ) : null}
     </Shell>
   );
 }

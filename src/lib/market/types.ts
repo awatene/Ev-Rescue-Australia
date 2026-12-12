@@ -72,7 +72,7 @@ export type Part = {
   review?: "pending" | "rejected" | "paused";
 };
 
-export type ServiceType = "Mechanical" | "Panel" | "Both" | "Charger";
+export type ServiceType = "Mechanical" | "Panel" | "Both" | "Charger" | "Battery";
 
 export type Service = {
   id: string;

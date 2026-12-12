@@ -117,7 +117,7 @@ function AdminPage() {
                   <PhotoStrip photos={service.photos} />
                   <h2 className="font-semibold">{service.name}</h2>
                   <p className="text-sm text-muted">
-                    {servicePlace(service)} · Workshop · {service.serviceType}
+                    {servicePlace(service)} · {service.serviceType === "Battery" ? "Battery inspection" : service.serviceType === "Charger" ? "Home charger installer" : `Workshop · ${service.serviceType}`}
                     {service.photos.length ? ` · ${service.photos.length} photo${service.photos.length === 1 ? "" : "s"}` : " · No photos"}
                   </p>
                   <p className="mt-2 text-sm">{service.note}</p>

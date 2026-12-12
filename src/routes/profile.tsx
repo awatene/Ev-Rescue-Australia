@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Shell } from "@/components/shell";
 import { useMarket } from "@/components/market-provider";
 import { checkTemporaryPassword, needsTemporaryPassword, replaceTemporaryPassword } from "@/lib/auth/temp-password";
-import { SITE_EMAIL, isEbikeCar, money, servicePlace } from "@/lib/market/data";
+import { SITE_EMAIL, isEbikeCar, money, serviceHome, servicePlace } from "@/lib/market/data";
 import { savedKeysFor, toggleSaved } from "@/lib/market/saved";
 import { adsCheckedToday } from "@/lib/market/review-day";
 import type { Car, Part, Service } from "@/lib/market/types";
@@ -346,7 +346,7 @@ function SavedItems({
             : part
               ? { to: "/parts" as const, search: { open: `part:${part.id}` } }
               : service
-                ? { to: service.serviceType === "Charger" ? ("/chargers" as const) : ("/workshops" as const), search: { open: `service:${service.id}` } }
+                ? { to: serviceHome(service.serviceType), search: { open: `service:${service.id}` } }
                 : null;
           return (
             <li key={key} className="flex items-center gap-3 rounded-md border border-border bg-surface p-3">

@@ -155,7 +155,7 @@ function normalizePart(value: unknown, index: number): Part {
 
 function normalizeService(value: unknown, index: number): Service {
   const raw = asRecord(value);
-  const serviceType = raw.serviceType === "Panel" || raw.serviceType === "Both" || raw.serviceType === "Charger" ? raw.serviceType : "Mechanical";
+  const serviceType = raw.serviceType === "Panel" || raw.serviceType === "Both" || raw.serviceType === "Charger" || raw.serviceType === "Battery" ? raw.serviceType : "Mechanical";
   return {
     id: str(raw.id, `s${index + 1}`),
     name: str(raw.name, "Workshop"),

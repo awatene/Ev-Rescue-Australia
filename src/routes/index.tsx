@@ -10,7 +10,7 @@ import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { RegionPreview } from "@/components/region-map";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, money } from "@/lib/market/data";
+import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, money, serviceHome } from "@/lib/market/data";
 import { randomFeatured } from "@/lib/market/widen";
 import type { HomeSearch } from "@/lib/market/types";
 
@@ -93,7 +93,7 @@ function HomePage() {
     }
     if (kind === "service") {
       const service = services.find((item) => item.id === id);
-      void navigate({ to: service?.serviceType === "Charger" ? "/chargers" : "/workshops", search: { open: search.open, ...(search.panel ? { panel: search.panel } : {}) } });
+      void navigate({ to: serviceHome(service?.serviceType || ""), search: { open: search.open, ...(search.panel ? { panel: search.panel } : {}) } });
     }
     if (kind === "part") {
       void navigate({ to: "/parts", search: { open: search.open, ...(search.panel ? { panel: search.panel } : {}) } });
@@ -200,7 +200,7 @@ function HomePage() {
                     ? entry.item.title
                     : entry.item.name;
               const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : `${entry.item.city}, ${entry.item.state}`;
-              const priceLabel = entry.kind === "service" ? (entry.item.serviceType === "Charger" ? "Home charger" : entry.item.serviceType) : money(entry.item.price);
+              const priceLabel = entry.kind === "service" ? (entry.item.serviceType === "Charger" ? "Home charger" : entry.item.serviceType === "Battery" ? "Battery inspection" : entry.item.serviceType) : money(entry.item.price);
               return (
                 <button
                   key={`${entry.kind}-${entry.item.id}`}
@@ -280,7 +280,7 @@ function HomePage() {
                       ? entry.item.title
                       : entry.item.name;
                 const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : `${entry.item.city}, ${entry.item.state}`;
-                const priceLabel = entry.kind === "service" ? (entry.item.serviceType === "Charger" ? "Home charger" : entry.item.serviceType) : money(entry.item.price);
+                const priceLabel = entry.kind === "service" ? (entry.item.serviceType === "Charger" ? "Home charger" : entry.item.serviceType === "Battery" ? "Battery inspection" : entry.item.serviceType) : money(entry.item.price);
                 const label = entry.kind === "car" ? "EV" : entry.kind === "part" ? "EV part" : "EV workshop";
                 const photo = entry.item.photos[0];
                 return (

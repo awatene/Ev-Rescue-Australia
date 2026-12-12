@@ -147,7 +147,7 @@ export function searchPaths(rows: ListingRows) {
     for (const path of vehiclePaths("/parts", part, true)) paths.add(path);
   }
   for (const service of rows.services) {
-    if (!isPublicAd(service) || service.serviceType === "Charger") continue;
+    if (!isPublicAd(service) || service.serviceType === "Charger" || service.serviceType === "Battery") continue;
     const state = slugify(service.state);
     const city = slugify(service.city);
     if (isStateSlug(state)) paths.add(`/workshops/${state}`);

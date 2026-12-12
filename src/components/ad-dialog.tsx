@@ -755,7 +755,11 @@ export function ServiceDialog({
       {reviewActions}
       <h2 className="text-xl font-semibold">{service.name}</h2>
       <p className="mt-1 text-sm text-muted">
-        {service.radiusKm || 50} km around {servicePlace(service)} · {service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType}
+        {service.serviceType === "Battery"
+          ? `Battery inspection · ${service.radiusKm || 50} km around ${servicePlace(service)}`
+          : service.serviceType === "Charger"
+            ? `Home charger installer · ${service.radiusKm || 50} km around ${servicePlace(service)}`
+            : `${service.radiusKm || 50} km around ${servicePlace(service)} · ${service.mobile ? "Mobile service" : "Service centre"} · ${service.serviceType}`}
       </p>
       <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} large />
       <div className="mt-4 grid gap-2">
@@ -790,7 +794,7 @@ export function ServiceDialog({
         <h3 className="text-sm font-semibold">Description</h3>
         <p className="mt-2 text-sm">{service.note || "No description added."}</p>
       </section>
-      <SellerCard name={service.name} detail={`${service.serviceType} · ${servicePlace(service)}`} email={service.ownerEmail || service.email} />
+      <SellerCard name={service.name} detail={`${service.serviceType === "Battery" ? "Battery inspection" : service.serviceType} · ${servicePlace(service)}`} email={service.ownerEmail || service.email} />
       <ReportAd kind="service" id={service.id} title={service.name} startOpen={startFlag} />
     </DialogFrame>
   );

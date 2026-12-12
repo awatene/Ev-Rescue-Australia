@@ -22,7 +22,7 @@ export const Route = createFileRoute("/list")({
 });
 
 type ListForm = {
-  type: "" | "ev" | "parts" | "service" | "mobile" | "panel" | "charger" | "ebike";
+  type: "" | "ev" | "parts" | "service" | "mobile" | "panel" | "charger" | "battery" | "ebike";
   drive: "" | "Electric" | "Hybrid";
   make: string;
   model: string;
@@ -65,7 +65,7 @@ type ListForm = {
 const fieldClass = "min-h-11 w-full rounded-md border border-border bg-bg px-3 text-sm";
 
 function isServiceListing(type: ListForm["type"]) {
-  return type === "service" || type === "mobile" || type === "panel" || type === "charger";
+  return type === "service" || type === "mobile" || type === "panel" || type === "charger" || type === "battery";
 }
 
 function blankForm(user: User): ListForm {
@@ -183,14 +183,14 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
   if (!service || kind !== "service") return null;
   return {
     ...base,
-    type: service.serviceType === "Charger" ? "charger" : service.mobile ? "mobile" : service.serviceType === "Panel" ? "panel" : "service",
+    type: service.serviceType === "Charger" ? "charger" : service.serviceType === "Battery" ? "battery" : service.mobile ? "mobile" : service.serviceType === "Panel" ? "panel" : "service",
     svcName: service.name,
     svcType: service.serviceType,
     svcState: service.state,
     svcCity: service.city,
     svcSuburb: service.suburb || "",
     svcRadius: service.radiusKm || 50,
-    svcNote: service.note === "Newly listed workshop." || service.note === "Panel and paint." || service.note === "Home charger installer." ? "" : service.note,
+    svcNote: service.note === "Newly listed workshop." || service.note === "Panel and paint." || service.note === "Home charger installer." || service.note === "Battery inspection." ? "" : service.note,
     svcWebsite: service.website || "",
     feature: service.featured,
     photos: service.photos,
@@ -495,12 +495,12 @@ function ListPage() {
       addService({
         id,
         name: form.svcName.trim(),
-        serviceType: form.type === "charger" ? "Charger" : form.type === "panel" ? "Panel" : form.svcType || "Mechanical",
+        serviceType: form.type === "charger" ? "Charger" : form.type === "panel" ? "Panel" : form.type === "battery" ? "Battery" : form.svcType || "Mechanical",
         state: form.svcState,
         city: form.svcCity,
         suburb: form.svcSuburb,
         radiusKm: form.svcRadius,
-        note: form.svcNote.trim() || (form.type === "charger" ? "Home charger installer." : form.type === "panel" ? "Panel and paint." : "Newly listed workshop."),
+        note: form.svcNote.trim() || (form.type === "charger" ? "Home charger installer." : form.type === "panel" ? "Panel and paint." : form.type === "battery" ? "Battery inspection." : "Newly listed workshop."),
         photos,
         featured,
         phone: form.contactPhone.trim(),
@@ -571,6 +571,10 @@ function ListPage() {
       void navigate({ to: "/chargers", search: { state: form.svcState, notice: "listed" } });
       return;
     }
+    if (form.type === "battery") {
+      void navigate({ to: "/battery-inspection", search: { state: form.svcState, notice: "listed" } });
+      return;
+    }
     if (form.type === "panel") {
       void navigate({ to: "/workshops", search: { state: form.svcState, trade: "panel", notice: "listed" } });
       return;
@@ -636,6 +640,7 @@ function ListPage() {
                 const type = event.target.value as ListForm["type"];
                 if (type === "charger") update({ type, svcType: "Charger" });
                 else if (type === "panel") update({ type, svcType: "Panel" });
+                else if (type === "battery") update({ type, svcType: "Battery" });
                 else update({ type });
               }}
             >
@@ -646,6 +651,7 @@ function ListPage() {
               <option value="mobile">Mobile services</option>
               <option value="panel">Panel and Paint</option>
               <option value="charger">Home charger installers</option>
+              <option value="battery">Battery inspection</option>
             </select>
           </label>
 
@@ -771,7 +777,7 @@ function ListPage() {
                 <span className="mb-1 block font-medium">Business name</span>
                 <input id="svc-name" className={`${fieldClass} ${missed.includes("svc-name") && !form.svcName.trim() ? "border-danger ring-2 ring-danger" : ""}`} value={form.svcName} onChange={(event) => update({ svcName: event.target.value })} />
               </label>
-              {form.type === "charger" || form.type === "panel" ? null : (
+              {form.type === "charger" || form.type === "panel" || form.type === "battery" ? null : (
               <label className="block text-sm">
                 <span className="mb-1 block font-medium">Service type</span>
                 <select id="svc-type" className={`${fieldClass} ${missed.includes("svc-type") && !form.svcType ? "border-danger ring-2 ring-danger" : ""}`} value={form.svcType} aria-invalid={missed.includes("svc-type") && !form.svcType} onChange={(event) => update({ svcType: event.target.value as ListForm["svcType"] })}>

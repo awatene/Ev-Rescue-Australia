@@ -188,9 +188,15 @@ export function isEbikeCar(car: { id: string; ebike?: boolean }) {
   return Boolean(car.ebike) || car.id.startsWith("ebike-") || car.id.startsWith("emoto-");
 }
 
-export function serviceKind(value: string | undefined): "Mechanical" | "Panel" | "Both" | "Charger" {
-  if (value === "Panel" || value === "Both" || value === "Charger") return value;
+export function serviceKind(value: string | undefined): "Mechanical" | "Panel" | "Both" | "Charger" | "Battery" {
+  if (value === "Panel" || value === "Both" || value === "Charger" || value === "Battery") return value;
   return "Mechanical";
+}
+
+export function serviceHome(type: string): "/chargers" | "/battery-inspection" | "/workshops" {
+  if (type === "Charger") return "/chargers";
+  if (type === "Battery") return "/battery-inspection";
+  return "/workshops";
 }
 
 export function partCondition(part: { condition?: string }): "used" | "new" {
