@@ -179,9 +179,11 @@ function WorkshopsPage() {
             <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
               <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
                 {service.photos[0] ? (
-                  <img src={service.photos[0]} alt="" className="block h-auto w-full bg-black" />
+                  <div className="relative h-56 w-full overflow-hidden bg-black sm:h-64">
+                    <img src={service.photos[0]} alt="" className="absolute inset-0 h-full w-full object-contain" />
+                  </div>
                 ) : (
-                  <div className="aspect-[3/4] overflow-hidden">
+                  <div className="h-56 overflow-hidden sm:h-64">
                     <CarArt make="Other" frame={1} />
                   </div>
                 )}

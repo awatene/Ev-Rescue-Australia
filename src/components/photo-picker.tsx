@@ -115,7 +115,9 @@ export function PhotoPicker({ photos, onChange }: { photos: string[]; onChange: 
                   aria-pressed={photo.ticked}
                   onClick={() => toggle(photo.id)}
                 >
-                  <img src={photo.url} alt="" className="aspect-square w-full rounded-md bg-black object-contain" />
+                  <span className="relative block aspect-square w-full overflow-hidden rounded-md bg-black">
+                    <img src={photo.url} alt="" className="absolute inset-0 h-full w-full object-contain" />
+                  </span>
                   <span
                     className={`absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full border text-base font-bold ${photo.ticked ? "border-accent bg-accent text-accent-ink" : "border-white bg-black/50 text-white"}`}
                   >
@@ -152,7 +154,9 @@ export function PhotoPicker({ photos, onChange }: { photos: string[]; onChange: 
               }}
               className="rounded-md border border-border bg-bg p-2"
             >
-              <img src={src} alt="" className="aspect-square w-full rounded bg-black object-contain" />
+              <span className="relative block aspect-square w-full overflow-hidden rounded bg-black">
+                <img src={src} alt="" className="absolute inset-0 h-full w-full object-contain" />
+              </span>
               {index === 0 ? <p className="mt-1 text-xs font-semibold text-accent">Main image</p> : null}
               <button type="button" className="mt-1 min-h-11 w-full rounded border border-border text-xs font-semibold" onClick={() => setEditing(index)}>
                 Edit
@@ -439,7 +443,9 @@ function PhotoEditor({
           }}
         />
         <p className="mt-3 text-xs font-semibold">On the ad tile</p>
-        <canvas ref={tileRef} className="mt-1 w-full rounded-md bg-black" />
+        <div className="relative mt-1 h-56 w-full overflow-hidden rounded-md bg-black">
+          <canvas ref={tileRef} className="absolute inset-0 h-full w-full object-contain" />
+        </div>
         <div className="mt-3">
           <p className="text-sm font-semibold">Effects</p>
           <div className="mt-2 grid grid-cols-2 gap-2">

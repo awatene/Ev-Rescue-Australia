@@ -80,7 +80,6 @@ export function FrameCycle({
 }) {
   const visuals = buildFrames(photos);
   const [index, setIndex] = useState(0);
-  const [ratio, setRatio] = useState(3 / 4);
   const showingMore = index >= visuals.length;
   const visual = visuals[index];
   const startX = useRef<number | null>(null);
@@ -97,8 +96,7 @@ export function FrameCycle({
   return (
     <button
       type="button"
-      className="relative block w-full touch-pan-y overflow-hidden bg-black"
-      style={{ aspectRatio: String(ratio) }}
+      className="relative block h-56 w-full touch-pan-y overflow-hidden bg-black sm:h-64"
       onPointerDown={(event) => {
         startX.current = event.clientX;
       }}
@@ -133,19 +131,11 @@ export function FrameCycle({
       }}
     >
       {showingMore || !visual ? (
-        <span className="flex h-full items-center justify-center px-4 text-center text-sm font-semibold text-fg">
+        <span className="absolute inset-0 flex items-center justify-center px-4 text-center text-sm font-semibold text-fg">
           View more images
         </span>
       ) : visual.kind === "photo" ? (
-        <img
-          src={visual.src}
-          alt=""
-          className="h-full w-full object-contain"
-          onLoad={(event) => {
-            const image = event.currentTarget;
-            if (image.naturalWidth > 0 && image.naturalHeight > 0) setRatio(image.naturalWidth / image.naturalHeight);
-          }}
-        />
+        <img src={visual.src} alt="" className="absolute inset-0 h-full w-full object-contain" />
       ) : (
         <CarArt make={make} frame={visual.frame} />
       )}
