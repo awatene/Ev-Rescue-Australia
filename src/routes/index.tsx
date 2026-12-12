@@ -32,6 +32,13 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
+function pageName(entry: { kind: "car" | "part" | "service"; item: { serviceType?: string } }) {
+  if (entry.kind === "car") return "Buy An EV";
+  if (entry.kind === "part") return "EV Parts Suppliers";
+  if (entry.item.serviceType === "Charger") return "Home Charger Installers";
+  return "EV Repair";
+}
+
 type Active =
   | { kind: "car"; id: string; message: boolean; lookup: boolean; report: boolean; flag?: boolean }
   | { kind: "part"; id: string; message: boolean; lookup: boolean; report: boolean; flag?: boolean }
@@ -221,9 +228,10 @@ function HomePage() {
                     {entry.kind === "car" && entry.item.writeoff ? (
                       <WriteOffTag className="absolute top-2 left-2" />
                     ) : null}
+                    <span className="absolute bottom-2 left-2 rounded bg-black/80 px-2 py-1 text-xs font-semibold text-accent">{pageName(entry)}</span>
                   </div>
                   <div className="p-3">
-                    <p className="text-xs font-semibold text-accent">Featured</p>
+                    <p className="text-xs font-semibold text-accent">Featured · {pageName(entry)}</p>
                     <p className="font-semibold">{title}</p>
                     <p className="text-sm text-muted">{place}</p>
                     {entry.kind === "service" ? (
@@ -278,7 +286,7 @@ function HomePage() {
                       : entry.item.name;
                 const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : `${entry.item.city}, ${entry.item.state}`;
                 const priceLabel = entry.kind === "service" ? (entry.item.serviceType === "Charger" ? "Home charger" : entry.item.serviceType) : money(entry.item.price);
-                const label = entry.kind === "car" ? "EV" : entry.kind === "part" ? "EV part" : "EV workshop";
+                const label = pageName(entry);
                 const photo = entry.item.photos[0];
                 return (
                   <button
@@ -294,6 +302,7 @@ function HomePage() {
                     <div className="relative">
                       {photo ? <FitPhoto src={photo} /> : <CarArt make={entry.kind === "service" ? "Other" : entry.item.make} frame={0} />}
                       {entry.kind === "car" && entry.item.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
+                      <span className="absolute bottom-2 left-2 rounded bg-black/80 px-2 py-1 text-xs font-semibold text-accent">{label}</span>
                     </div>
                     <div className="p-3">
                       <p className="text-xs font-semibold text-accent">{label}</p>
