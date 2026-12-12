@@ -34,6 +34,13 @@ function withSeedPhotos<T extends { id: string; photos: string[] }>(items: T[], 
   return [...seed.filter((item) => !seen.has(item.id)), ...filled];
 }
 
+function withListedWebsite(services: Service[]) {
+  return services.filter((service) => {
+    const site = service.website?.trim() ?? "";
+    return site.startsWith("http://") || site.startsWith("https://");
+  });
+}
+
 function seedState(): MarketState {
   return {
     user: null,
@@ -273,7 +280,7 @@ export function normalizeState(value: unknown): MarketState {
   const raw = asRecord(value);
   const cars = withSeedPhotos(Array.isArray(raw.cars) ? raw.cars.map(normalizeCar) : [], SEED_CARS);
   const parts = withSeedPhotos(Array.isArray(raw.parts) ? raw.parts.map(normalizePart) : [], SEED_PARTS);
-  const services = withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(withSeedPhotos(Array.isArray(raw.services) ? raw.services.map(normalizeService) : [], SEED_SERVICES)))));
+  const services = withListedWebsite(withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(withSeedPhotos(Array.isArray(raw.services) ? raw.services.map(normalizeService) : [], SEED_SERVICES))))));
   const messages = Array.isArray(raw.messages)
     ? raw.messages.map(normalizeMessage).filter((item): item is AdMessage => item !== null)
     : [];
@@ -596,7 +603,7 @@ export async function refreshSharedListings() {
       ...current,
       cars: withSeedPhotos(applyListingDecisions("car", remote.cars, current.cars), SEED_CARS),
       parts: withSeedPhotos(applyListingDecisions("part", remote.parts, current.parts), SEED_PARTS),
-      services: withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(withSeedPhotos(applyListingDecisions("service", remote.services, current.services), SEED_SERVICES))))),
+      services: withListedWebsite(withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(withSeedPhotos(applyListingDecisions("service", remote.services, current.services), SEED_SERVICES)))))),
     }));
     await Promise.all(approved.map((key) => publishApproved(key)));
     await restorePhotos(remote);
@@ -605,7 +612,7 @@ export async function refreshSharedListings() {
       removeCar(REVIEW_DEMO_ID);
     }
   } catch {
-    update((current) => ({ ...current, services: withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(current.services)))) }));
+    update((current) => ({ ...current, services: withListedWebsite(withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(current.services))))) }));
   }
 }
 

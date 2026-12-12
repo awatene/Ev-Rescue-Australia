@@ -533,56 +533,7 @@ export const SEED_PARTS: Part[] = [
   },
 ];
 
-export const SEED_SERVICES: Service[] = [
-  {
-    id: "s1",
-    name: "GreenVolt EV Service",
-    serviceType: "Mechanical",
-    state: "QLD",
-    city: "Brisbane",
-    note: "Diagnostics, battery health, software.",
-    photos: ["/demo/workshop-greenvolt.jpg"],
-    featured: false,
-    phone: DEMO_PHONE,
-    email: DEMO_EMAIL,
-  },
-  {
-    id: "s2",
-    name: "Panel Pro EV",
-    serviceType: "Panel",
-    state: "VIC",
-    city: "Melbourne",
-    note: "EV-aware panel and structural repair.",
-    photos: ["/demo/workshop-panel.jpg"],
-    featured: false,
-    phone: DEMO_PHONE,
-    email: DEMO_EMAIL,
-  },
-  {
-    id: "s3",
-    name: "ElectroWorks Sydney",
-    serviceType: "Both",
-    state: "NSW",
-    city: "Sydney",
-    note: "Mechanical and panel for most EV brands.",
-    photos: ["/demo/workshop-sydney.jpg"],
-    featured: false,
-    phone: DEMO_PHONE,
-    email: DEMO_EMAIL,
-  },
-  {
-    id: "s4",
-    name: "Amp Repair Perth",
-    serviceType: "Mechanical",
-    state: "WA",
-    city: "Perth",
-    note: "High-voltage qualified technicians.",
-    photos: ["/demo/workshop-perth.jpg"],
-    featured: false,
-    phone: DEMO_PHONE,
-    email: DEMO_EMAIL,
-  },
-];
+export const SEED_SERVICES: Service[] = [];
 
 const MODEL_FACTS: Record<string, { battery: string; motor: string; other: string }> = {
   "Tesla Model 3 RWD": {
