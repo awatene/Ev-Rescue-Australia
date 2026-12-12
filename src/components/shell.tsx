@@ -314,7 +314,7 @@ export function SiteHeader() {
             </button>
             <RepairMenu />
             <Link to="/chargers" className="buy-link buy-link-nav font-semibold">
-              Charger Installers
+              Charging
             </Link>
             <Link to="/battery-inspection" className="buy-link buy-link-nav font-semibold">
               Battery Inspection
@@ -375,7 +375,7 @@ export function SiteHeader() {
           <RepairMenu up />
           <PartsMenu up />
           <Link to="/chargers" className="buy-link buy-link-compact min-w-0 flex-1 font-semibold">
-            Charger Installers
+            Charging
           </Link>
           <Link to="/battery-inspection" className="buy-link buy-link-compact min-w-0 flex-1 font-semibold">
             Battery Inspection
@@ -418,7 +418,7 @@ export function SiteFooter() {
           <Link to="/cars">EVs for sale</Link>
           <Link to="/parts">Parts</Link>
           <Link to="/workshops">Services</Link>
-          <Link to="/chargers">Charger Installers</Link>
+          <Link to="/chargers">Charging</Link>
           <Link to="/" hash="longevity">Longevity</Link>
           <Link to="/terms">Terms</Link>
           <Link to="/faq">FAQ</Link>
