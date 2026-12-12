@@ -27,7 +27,14 @@ function suburbSpot(state: string, city: string, suburb: string) {
   const wanted = suburb.trim().toLowerCase();
   if (!wanted) return null;
   const row = DATA[state]?.[city]?.find((item) => item[0].toLowerCase() === wanted);
-  return row ? { lat: row[1], lng: row[2] } : null;
+  if (row) return { lat: row[1], lng: row[2] };
+  const cities = DATA[state];
+  if (!cities) return null;
+  for (const rows of Object.values(cities)) {
+    const match = rows.find((item) => item[0].toLowerCase() === wanted);
+    if (match) return { lat: match[1], lng: match[2] };
+  }
+  return null;
 }
 
 function cityCentre(state: string, city: string) {
