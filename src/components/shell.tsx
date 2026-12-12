@@ -321,7 +321,7 @@ export function SiteHeader() {
                 Home Charger Installers
               </Link>
               <Link to="/contact" className="buy-link text-sm font-semibold">
-                Help
+                Battery Inspection
               </Link>
             </nav>
             {account}
@@ -383,7 +383,7 @@ export function SiteHeader() {
             Home Charger Installers
           </Link>
           <Link to="/contact" className="buy-link buy-link-compact text-sm font-semibold">
-            Help
+            Battery Inspection
           </Link>
         </div>
       </nav>
