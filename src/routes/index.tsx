@@ -9,7 +9,6 @@ import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
 import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, serviceHome, servicePlace } from "@/lib/market/data";
-import { randomFeatured } from "@/lib/market/widen";
 import type { HomeSearch } from "@/lib/market/types";
 
 export const Route = createFileRoute("/")({
@@ -99,17 +98,11 @@ function HomePage() {
   }, [search.open, search.panel, user, cars, services, navigate]);
 
   const spotlight = useMemo(() => {
-    const pool = [
-      ...cars.filter((car) => car.featured && isPublicAd(car) && !isEbikeCar(car)).map((item) => ({ kind: "car" as const, item })),
-      ...parts.filter((part) => part.featured && isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
-      ...services.filter((service) => service.featured && isPublicAd(service)).map((item) => ({ kind: "service" as const, item })),
+    return [
+      ...cars.filter((car) => isPublicAd(car) && !isEbikeCar(car)).map((item) => ({ kind: "car" as const, item })),
+      ...parts.filter((part) => isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
+      ...services.filter((service) => isPublicAd(service)).map((item) => ({ kind: "service" as const, item })),
     ];
-    const order = randomFeatured(
-      pool.map((entry) => ({ id: `${entry.kind}-${entry.item.id}` })),
-      "home",
-    ).map((entry) => entry.id);
-    const byId = new Map(pool.map((entry) => [`${entry.kind}-${entry.item.id}`, entry]));
-    return order.map((id) => byId.get(id)).filter((entry): entry is (typeof pool)[number] => Boolean(entry));
   }, [cars, parts, services]);
 
   function allowMessage(target: "car" | "part", id: string) {
@@ -190,10 +183,8 @@ function HomePage() {
 
       <section className="border-t border-border" aria-label="Ads">
         <div className="mx-auto max-w-6xl px-4 py-8">
-          <h2 className="text-2xl font-bold">Premium</h2>
-          <p className="mt-1 text-sm text-muted">Only premium ads appear here. Swipe sideways.</p>
           {spotlight.length === 0 ? (
-            <p className="mt-4 text-sm text-muted">No premium ads yet.</p>
+            <p className="text-sm text-muted">No ads yet.</p>
           ) : (
             <div className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {spotlight.map((entry) => {
