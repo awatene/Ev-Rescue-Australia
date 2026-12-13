@@ -70,48 +70,6 @@ function BuyMenu({ up = false }: { up?: boolean }) {
   );
 }
 
-function PartsMenu({ up = false }: { up?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (event: MouseEvent) => {
-      if (!box.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  return (
-    <div className={up ? "relative min-w-0 flex-1" : "nav-slot relative"} ref={box}>
-      <button
-        type="button"
-        className={`buy-link font-semibold ${up ? "buy-link-compact" : "buy-link-nav"}`}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        onClick={() => setOpen((value) => !value)}
-      >
-        Parts
-      </button>
-      {open ? (
-        <div role="menu" className={`absolute left-0 z-50 min-w-36 overflow-hidden rounded-md border border-border bg-bg shadow-lg ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
-          <Link role="menuitem" to="/parts" search={{ condition: "used" }} className="block px-3 py-3 text-sm font-semibold hover:bg-surface" onClick={() => setOpen(false)}>
-            Used Parts
-          </Link>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 function RepairMenu({ up = false }: { up?: boolean }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -301,7 +259,9 @@ export function SiteHeader() {
               Home
             </Link>
             <BuyMenu />
-            <PartsMenu />
+            <Link to="/parts" className="buy-link buy-link-nav font-semibold">
+              Parts
+            </Link>
             <button type="button" onClick={placeAd} className="ad-sign flex shrink-0 -rotate-6 flex-col items-center" aria-label="Post ad free now">
               <span className="border-2 border-[#dc2626] bg-[#fffaf3] px-2 py-1 text-center text-[11px] font-extrabold leading-none tracking-wide text-[#dc2626] uppercase shadow-[2px_2px_0_#dc2626]">
                 Post ad
@@ -370,7 +330,9 @@ export function SiteHeader() {
           </Link>
           <BuyMenu up />
           <RepairMenu up />
-          <PartsMenu up />
+          <Link to="/parts" className="buy-link buy-link-compact min-w-0 flex-1 font-semibold">
+            Parts
+          </Link>
           <Link to="/chargers" className="buy-link buy-link-compact min-w-0 flex-1 font-semibold">
             Charging
           </Link>
