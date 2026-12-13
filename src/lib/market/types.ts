@@ -68,6 +68,7 @@ export type Part = {
   contactName?: string;
   contactEmail?: string;
   contactPhone?: string;
+  website?: string;
   ownerEmail?: string;
   condition?: "used" | "new";
   review?: "pending" | "rejected" | "paused";

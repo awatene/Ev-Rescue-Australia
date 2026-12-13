@@ -690,7 +690,31 @@ export function PartDialog({
         sellerName={part.contactName || "Seller"}
         sellerDetail={`${part.city}, ${part.state}`}
         sellerEmail={part.ownerEmail || part.contactEmail}
-        extras={<RegionPreview state={part.state} city={part.city} pin large />}
+        extras={
+          <>
+            {part.contactPhone || part.website ? (
+              <div className="mt-3 rounded-md bg-bg p-3 text-sm">
+                {part.contactPhone ? (
+                  <p>
+                    Phone{" "}
+                    <a className="font-semibold text-accent underline" href={`tel:${part.contactPhone.replace(/[^\d+]/g, "")}`}>
+                      {part.contactPhone}
+                    </a>
+                  </p>
+                ) : null}
+                {part.website ? (
+                  <p className={part.contactPhone ? "mt-2" : ""}>
+                    Website{" "}
+                    <a className="break-all font-semibold text-accent underline" href={part.website} target="_blank" rel="noreferrer">
+                      {part.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                    </a>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            <RegionPreview state={part.state} city={part.city} pin large />
+          </>
+        }
         messageId="part-message"
         text={text}
         onText={setText}
@@ -727,6 +751,7 @@ export function PartDialog({
         onSeeReply={() => {
           void navigate({ to: "/inbox", search: thread ? { open: thread.id } : {} });
         }}
+        allowMessage={!part.id.startsWith("listed-part-")}
       >
         {batteryBusy ? (
           <Charging className="mt-4" label="Looking up battery…" />

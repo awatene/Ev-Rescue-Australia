@@ -5,6 +5,7 @@ import { withLocalEvWorkshops } from "@/lib/market/local-ev-stores";
 import { withBoschWorkshops } from "@/lib/market/bosch-stores";
 import { withRepcoWorkshops } from "@/lib/market/repco-stores";
 import { withListedCars } from "@/lib/market/listed-cars";
+import { withListedParts } from "@/lib/market/listed-parts";
 import { packPhotos } from "./images";
 import { featureListing, listListings, publishCar, publishPart, publishService, saveCar, savePart, saveService, deleteCar, deletePart, deleteService, setListingPremium } from "./listings";
 import { listReports, saveReport } from "./reports";
@@ -162,6 +163,7 @@ function normalizePart(value: unknown, index: number): Part {
     contactName: str(raw.contactName) || undefined,
     contactEmail: str(raw.contactEmail) || undefined,
     contactPhone: str(raw.contactPhone) || undefined,
+    website: str(raw.website) || undefined,
     ownerEmail: str(raw.ownerEmail) || undefined,
     review: adReview(raw.review),
   };
@@ -282,7 +284,7 @@ function normalizePending(value: unknown): PendingPay {
 export function normalizeState(value: unknown): MarketState {
   const raw = asRecord(value);
   const cars = withListedCars(withoutDemos(Array.isArray(raw.cars) ? raw.cars.map(normalizeCar) : []));
-  const parts = withoutDemos(Array.isArray(raw.parts) ? raw.parts.map(normalizePart) : []);
+  const parts = withListedParts(withoutDemos(Array.isArray(raw.parts) ? raw.parts.map(normalizePart) : []));
   const services = withListedWebsite(withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(withoutDemos(Array.isArray(raw.services) ? raw.services.map(normalizeService) : []))))));
   const messages = Array.isArray(raw.messages)
     ? raw.messages.map(normalizeMessage).filter((item): item is AdMessage => item !== null)
@@ -605,7 +607,7 @@ export async function refreshSharedListings() {
     update((current) => ({
       ...current,
       cars: withListedCars(withoutDemos(applyListingDecisions("car", remote.cars, current.cars))),
-      parts: withoutDemos(applyListingDecisions("part", remote.parts, current.parts)),
+      parts: withListedParts(withoutDemos(applyListingDecisions("part", remote.parts, current.parts))),
       services: withListedWebsite(withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(withoutDemos(applyListingDecisions("service", remote.services, current.services))))))),
     }));
     await Promise.all(approved.map((key) => publishApproved(key)));
@@ -615,7 +617,7 @@ export async function refreshSharedListings() {
       removeCar(REVIEW_DEMO_ID);
     }
   } catch {
-    update((current) => ({ ...current, cars: withListedCars(current.cars), services: withListedWebsite(withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(current.services))))) }));
+    update((current) => ({ ...current, cars: withListedCars(current.cars), parts: withListedParts(current.parts), services: withListedWebsite(withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(current.services))))) }));
   }
 }
 
