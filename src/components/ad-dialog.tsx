@@ -9,6 +9,7 @@ import { useMarket } from "@/components/market-provider";
 import type { Car, Part, Service } from "@/lib/market/types";
 import { Charging } from "@/components/charging";
 import { CarArt } from "@/components/car-art";
+import { FitPhoto } from "@/components/fit-photo";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { RegionPreview } from "@/components/region-map";
 
@@ -259,7 +260,7 @@ function AdPhotos({ photos, make, stage = false }: { photos: string[]; make: str
   return (
     <>
       <div className="relative bg-black touch-pan-y" {...gesture(() => setLarge(true))}>
-        <img src={photo} alt="" className="mx-auto max-h-[70vh] w-full object-contain" />
+        <FitPhoto src={photo} />
         {counter}
       </div>
       {large && stage ? (

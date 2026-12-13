@@ -8,7 +8,6 @@ function workshop(
   suburb: string,
   phone: string,
   website: string,
-  photo = "/bosch/sign.jpg",
 ): Service {
   return {
     id: `bosch-${slug}`,
@@ -19,7 +18,7 @@ function workshop(
     suburb,
     radiusKm: 0,
     note: `${name} is a Bosch workshop in ${suburb}. They publicly advertise electric or hybrid vehicle servicing.`,
-    photos: [photo],
+    photos: [`/bosch/${slug}.jpg`],
     featured: false,
     phone,
     email: "",
@@ -82,7 +81,6 @@ export const BOSCH_EV_WORKSHOPS: Service[] = [
     "Ringwood",
     "(03) 9879 4559",
     "https://boschcarserviceringwood.com.au/our-services/electric-and-hybrid-vehicle-servicing/",
-    "/bosch/ringwood.jpg",
   ),
   workshop(
     "brunswick",

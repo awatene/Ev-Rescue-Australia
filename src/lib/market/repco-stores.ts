@@ -27,7 +27,6 @@ function workshop(
 
 /** One ad per Repco NexDrive workshop, each with that business's own site. Preview only until approved. */
 export const REPCO_EV_WORKSHOPS: Service[] = [
-  workshop("maryborough-service-centre", "Maryborough Service Centre", "QLD", "Maryborough", "Maryborough", "https://www.maryboroughservicecentre.repcoservice.net/"),
   workshop("marjac-automotive", "Marjac Automotive", "QLD", "Sunshine Coast", "Alexandra Headland", "https://www.marjac.repcoservice.net/"),
   workshop("tamborine-mountain-auto-clinic", "Tamborine Mountain Auto Clinic", "QLD", "Tamborine Mountain", "North Tamborine", "https://www.tamborinemountainautoclinic.repcoservice.net/"),
   workshop("port-adelaide-auto-repairs", "Port Adelaide Auto Repairs", "SA", "Adelaide", "Port Adelaide", "https://www.portadelaideauto.repcoservice.net/"),
@@ -40,7 +39,6 @@ export const REPCO_EV_WORKSHOPS: Service[] = [
   workshop("auto-care-ocean-grove", "Auto Care Ocean Grove", "VIC", "Geelong", "Ocean Grove", "https://www.autocareoceangrove.repcoservice.net/"),
   workshop("j-f-motors", "J & F Motors", "VIC", "Melbourne", "Richmond", "https://www.jfmotors.repcoservice.net/book"),
   workshop("de-jonge-mechanical-repairs", "De Jonge Mechanical Repairs", "WA", "Albany", "Albany", "https://www.dejongemechanical.repcoservice.net/"),
-  workshop("schneider-mechanical-tyre-centre", "Schneider Mechanical & Tyre Centre", "WA", "Perth", "Dianella", "https://www.schneidermtc.repcoservice.net/"),
 ];
 
 export function withRepcoWorkshops(services: Service[]) {
