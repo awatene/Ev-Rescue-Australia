@@ -18,7 +18,7 @@ function workshop(
     city,
     suburb,
     radiusKm: 0,
-    note: `${name} is an independent workshop in ${suburb}, not a franchise. They service electric or hybrid vehicles and have their own website.`,
+    note: `${name} in ${suburb} services electric or hybrid vehicles.`,
     photos: photo ? [photo] : [],
     featured: false,
     phone,
