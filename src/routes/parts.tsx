@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { PartDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, MAKES, MODELS_BY_MAKE, STATES, canViewAd, isPublicAd, partCondition } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, CITIES, MAKES, MODELS_BY_MAKE, STATES, canViewAd, coversCity, coversState, isPublicAd, partCondition } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type PartsSearch = { state?: string; make?: string; model?: string; condition?: "used" | "new"; open?: string; panel?: string; notice?: string };
@@ -68,7 +68,7 @@ function PartsPage() {
     return [...new Set([...known, ...listed])].sort();
   }, [parts, make]);
   const cities = useMemo(() => {
-    const fromAds = parts.filter((part) => !stateFilter || part.state === stateFilter).map((part) => part.city);
+    const fromAds = parts.filter((part) => coversState(part.state, stateFilter) && part.city !== ALL_CITIES).map((part) => part.city);
     const known = stateFilter ? (CITIES[stateFilter] ?? []) : Object.values(CITIES).flat();
     return [...new Set([...known, ...fromAds])].sort();
   }, [parts, stateFilter]);
@@ -77,8 +77,8 @@ function PartsPage() {
   const matches = (part: (typeof pool)[number], relax: { make?: boolean; model?: boolean; state?: boolean; city?: boolean }) => {
     if (!relax.make && make && part.make !== make) return false;
     if (!relax.model && model && part.model !== model) return false;
-    if (!relax.state && stateFilter && part.state !== stateFilter) return false;
-    if (!relax.city && cityFilter && part.city !== cityFilter) return false;
+    if (!relax.state && !coversState(part.state, stateFilter)) return false;
+    if (!relax.city && !coversCity(part.city, cityFilter)) return false;
     return true;
   };
   const steps = [{ label: "", pass: (part: (typeof pool)[number]) => matches(part, {}) }];
@@ -205,7 +205,7 @@ function PartsPage() {
                 <div className="px-3 py-2">
                   <h2 className="line-clamp-1 text-sm font-semibold">{part.title}</h2>
                   {part.description ? <p className="mt-1 line-clamp-1 text-xs text-muted">{part.description}</p> : null}
-                  <p className="mt-1 text-xs">{part.city}</p>
+                  <p className="mt-1 text-xs">{part.state === ALL_STATES ? ALL_STATES : part.city}</p>
                 </div>
               </button>
             </article>

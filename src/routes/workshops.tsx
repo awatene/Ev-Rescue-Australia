@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, STATES, canViewAd, isPublicAd, servicePlace } from "@/lib/market/data";
+import { ALL_CITIES, CITIES, STATES, canViewAd, coversCity, coversState, isPublicAd, servicePlace } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type WorkshopsSearch = { state?: string; trade?: "mechanical" | "panel"; open?: string; panel?: string; notice?: string };
@@ -53,7 +53,7 @@ function WorkshopsPage() {
   }, [search.open, search.panel, user]);
 
   const cities = useMemo(() => {
-    const fromAds = services.filter((service) => !stateFilter || service.state === stateFilter).map((service) => service.city);
+    const fromAds = services.filter((service) => coversState(service.state, stateFilter) && service.city !== ALL_CITIES).map((service) => service.city);
     const known = stateFilter ? (CITIES[stateFilter] ?? []) : Object.values(CITIES).flat();
     return [...new Set([...known, ...fromAds])].sort();
   }, [services, stateFilter]);
@@ -72,8 +72,8 @@ function WorkshopsPage() {
     return true;
   };
   const matches = (service: (typeof pool)[number], relax: { state?: boolean; city?: boolean; type?: boolean }) => {
-    if (!relax.state && stateFilter && service.state !== stateFilter) return false;
-    if (!relax.city && cityFilter && service.city !== cityFilter) return false;
+    if (!relax.state && !coversState(service.state, stateFilter)) return false;
+    if (!relax.city && !coversCity(service.city, cityFilter)) return false;
     return typeOk(service, Boolean(relax.type));
   };
   const steps = [{ label: "", pass: (service: (typeof pool)[number]) => matches(service, {}) }];

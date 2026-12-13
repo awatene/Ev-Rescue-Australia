@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import suburbs from "@/lib/market/suburbs.json";
-import { STATES } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, ALL_SUBURBS, STATES } from "@/lib/market/data";
 
 type SuburbRow = [string, number, number];
 type SuburbData = Record<string, Record<string, SuburbRow[]>>;
@@ -210,8 +210,8 @@ export function RegionMap({
     showArea(map, circle, dot, state, city, suburb, radius);
   }, [state, city, suburb, radius]);
 
-  const cities = state ? Object.keys(DATA[state] || {}) : [];
-  const suburbNames = state && city ? (DATA[state]?.[city] || []).map((row) => row[0]) : [];
+  const cities = state === ALL_STATES ? [ALL_CITIES] : state ? Object.keys(DATA[state] || {}) : [];
+  const suburbNames = state && city && city !== ALL_CITIES ? (DATA[state]?.[city] || []).map((row) => row[0]) : [];
   const [open, setOpen] = useState(false);
   const [cityOpen, setCityOpen] = useState(false);
   const [cityQuery, setCityQuery] = useState(city);
@@ -227,14 +227,18 @@ export function RegionMap({
   }, [city]);
   const query = suburb.trim().toLowerCase();
   const cityText = cityQuery.trim().toLowerCase();
-  const cityMatches = cities
-    .filter((name) => !cityText || name.toLowerCase().includes(cityText))
-    .sort((a, b) => Number(!a.toLowerCase().startsWith(cityText)) - Number(!b.toLowerCase().startsWith(cityText)) || a.localeCompare(b))
-    .slice(0, 12);
-  const matches = suburbNames
-    .filter((name) => !query || name.toLowerCase().includes(query))
-    .sort((a, b) => Number(!a.toLowerCase().startsWith(query)) - Number(!b.toLowerCase().startsWith(query)) || a.localeCompare(b))
-    .slice(0, 12);
+  const cityMatches = [
+    ALL_CITIES,
+    ...cities
+      .filter((name) => name !== ALL_CITIES && (!cityText || name.toLowerCase().includes(cityText)))
+      .sort((a, b) => Number(!a.toLowerCase().startsWith(cityText)) - Number(!b.toLowerCase().startsWith(cityText)) || a.localeCompare(b)),
+  ].slice(0, 12);
+  const matches = [
+    ALL_SUBURBS,
+    ...suburbNames
+      .filter((name) => !query || name.toLowerCase().includes(query))
+      .sort((a, b) => Number(!a.toLowerCase().startsWith(query)) - Number(!b.toLowerCase().startsWith(query)) || a.localeCompare(b)),
+  ].slice(0, 12);
   const selectClass = (empty: boolean) =>
     `min-h-11 w-full rounded-md border bg-bg px-3 text-sm ${invalid && empty ? "border-danger ring-2 ring-danger" : "border-border"}`;
 
@@ -247,9 +251,13 @@ export function RegionMap({
             id="svc-region"
             className={selectClass(!state)}
             value={state}
-            onChange={(event) => onPick({ state: event.target.value, city: "", suburb: "" })}
+            onChange={(event) => {
+              const next = event.target.value;
+              onPick(next === ALL_STATES ? { state: next, city: ALL_CITIES, suburb: ALL_SUBURBS } : { state: next, city: "", suburb: "" });
+            }}
           >
             <option value="">Select state</option>
+            <option value={ALL_STATES}>{ALL_STATES}</option>
             {STATES.map((item) => (
               <option key={item} value={item}>
                 {item}
@@ -298,7 +306,8 @@ export function RegionMap({
                     className="block w-full px-3 py-2 text-left text-sm hover:bg-surface"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {
-                      onPick({ state, city: item, suburb: item === city ? suburb : "" });
+                      if (item === ALL_CITIES) onPick({ state, city: ALL_CITIES, suburb: ALL_SUBURBS });
+                      else onPick({ state, city: item, suburb: item === city ? suburb : "" });
                       setCityQuery(item);
                       setCityOpen(false);
                     }}
@@ -401,9 +410,15 @@ export function RegionMap({
         </div>
       </div>
       <p className="mt-1 text-xs text-muted">
-        {suburb
-          ? `${km} km around ${suburb}, ${city}.`
-          : "Type a suburb, or click the map to find it."}
+        {state === ALL_STATES
+          ? "Covers all states."
+          : city === ALL_CITIES
+            ? `Covers all cities in ${state}.`
+            : suburb === ALL_SUBURBS
+              ? `Covers all suburbs in ${city}, ${state}.`
+              : suburb
+                ? `${km} km around ${suburb}, ${city}.`
+                : "Type a suburb, or click the map to find it."}
       </p>
     </div>
   );

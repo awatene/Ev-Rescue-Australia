@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { money, kmLabel, DEMO_PHONE, isPublicAd, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
+import { money, kmLabel, DEMO_PHONE, isPublicAd, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
@@ -498,7 +498,7 @@ export function CarDialog({
         price={money(car.price)}
         meta={`${
           car.ebike || car.id.startsWith("ebike-") ? `${new Intl.NumberFormat("en-AU").format(car.km)} hours` : kmLabel(car.km)
-        } · ${car.city}, ${car.state}`}
+        } · ${placeLine(car.city, car.state)}`}
         description={car.note}
         extras={
           <>
@@ -533,7 +533,7 @@ export function CarDialog({
           </>
         }
         sellerName={car.contactName || (car.seller === "Dealer" ? "Dealer" : "Private seller")}
-        sellerDetail={`${car.seller} · ${car.city}, ${car.state}`}
+        sellerDetail={`${car.seller} · ${placeLine(car.city, car.state)}`}
         sellerEmail={car.ownerEmail || car.contactEmail}
         messageId="seller-message"
         text={text}
@@ -685,10 +685,10 @@ export function PartDialog({
         id={part.id}
         title={part.title}
         price={money(part.price)}
-        meta={`${part.city}, ${part.state} · Fits ${part.make} ${part.model} ${part.year}`}
+        meta={`${placeLine(part.city, part.state)} · Fits ${part.make} ${part.model} ${part.year}`}
         description={part.description}
         sellerName={part.contactName || "Seller"}
-        sellerDetail={`${part.city}, ${part.state}`}
+        sellerDetail={placeLine(part.city, part.state)}
         sellerEmail={part.ownerEmail || part.contactEmail}
         extras={
           <>

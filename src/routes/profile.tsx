@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Shell } from "@/components/shell";
 import { useMarket } from "@/components/market-provider";
 import { checkTemporaryPassword, needsTemporaryPassword, replaceTemporaryPassword } from "@/lib/auth/temp-password";
-import { SITE_EMAIL, isEbikeCar, money, serviceHome, servicePlace } from "@/lib/market/data";
+import { SITE_EMAIL, isEbikeCar, money, placeLine, serviceHome, servicePlace } from "@/lib/market/data";
 import { savedKeysFor, toggleSaved } from "@/lib/market/saved";
 import { adsCheckedToday } from "@/lib/market/review-day";
 import type { Car, Part, Service } from "@/lib/market/types";
@@ -333,9 +333,9 @@ function SavedItems({
                 ? service.name
                 : "This ad is no longer listed";
           const detail = shownCar
-            ? `${shownCar.city}, ${shownCar.state}`
+            ? placeLine(shownCar.city, shownCar.state)
             : part
-              ? `${part.city}, ${part.state}`
+              ? placeLine(part.city, part.state)
               : service
                 ? servicePlace(service)
                 : "";

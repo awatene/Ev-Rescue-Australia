@@ -4,7 +4,7 @@ import { Shell } from "@/components/shell";
 import { FitPhoto } from "@/components/fit-photo";
 import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
-import { SITE_EMAIL, isPublicAd, money, servicePlace } from "@/lib/market/data";
+import { SITE_EMAIL, isPublicAd, money, placeLine, servicePlace } from "@/lib/market/data";
 import { markAdsChecked } from "@/lib/market/review-day";
 
 export const Route = createFileRoute("/admin")({
@@ -58,14 +58,14 @@ function AdminPage() {
         id: car.id,
         featured: Boolean(car.featured),
         title: `${car.year} ${car.make} ${car.model}`.trim(),
-        place: `${car.city}, ${car.state}`,
+        place: placeLine(car.city, car.state),
       })),
       ...parts.filter(isPublicAd).map((part) => ({
         kind: "part" as const,
         id: part.id,
         featured: Boolean(part.featured),
         title: part.title,
-        place: `${part.city}, ${part.state}`,
+        place: placeLine(part.city, part.state),
       })),
       ...services.filter(isPublicAd).map((service) => ({
         kind: "service" as const,

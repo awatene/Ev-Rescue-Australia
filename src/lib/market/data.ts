@@ -1,6 +1,23 @@
 import type { Car, Part, Service, Specs } from "./types.ts";
 
 export const STATES = ["QLD", "NSW", "VIC", "SA", "WA", "TAS", "ACT", "NT"] as const;
+export const ALL_STATES = "All States";
+export const ALL_CITIES = "All Cities";
+export const ALL_SUBURBS = "All Suburbs";
+
+export function coversState(value: string, filter: string) {
+  return !filter || value === ALL_STATES || value === filter;
+}
+
+export function coversCity(value: string, filter: string) {
+  return !filter || value === ALL_CITIES || value === filter;
+}
+
+export function placeLine(city: string, state: string) {
+  if (state === ALL_STATES) return ALL_STATES;
+  if (city === ALL_CITIES) return `${ALL_CITIES}, ${state}`;
+  return `${city}, ${state}`;
+}
 
 export function plateClass(state?: string) {
   switch ((state || "").toUpperCase()) {
@@ -52,6 +69,9 @@ export function plateName(state?: string) {
 }
 
 export function servicePlace(service: { suburb?: string; city: string; state: string }) {
+  if (service.state === ALL_STATES) return ALL_STATES;
+  if (service.city === ALL_CITIES) return `${ALL_CITIES}, ${service.state}`;
+  if (service.suburb === ALL_SUBURBS) return `${ALL_SUBURBS}, ${service.city}, ${service.state}`;
   return [service.suburb, service.city, service.state].filter(Boolean).join(", ");
 }
 

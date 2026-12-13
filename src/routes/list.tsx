@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { PhotoPicker } from "@/components/photo-picker";
 import { RegionMap } from "@/components/region-map";
 import { useMarket } from "@/components/market-provider";
-import { CITIES, E_MOTO_MAKES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, YEARS, plateClass, plateFont, plateName } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, CITIES, E_MOTO_MAKES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, YEARS, placeLine, plateClass, plateFont, plateName, servicePlace } from "@/lib/market/data";
 import { packPhotos } from "@/lib/market/images";
 import { offensiveLanguage } from "@/lib/market/moderate";
 import { notifyAdmin } from "@/lib/market/notify";
@@ -298,8 +298,8 @@ function ListPage() {
     );
   }
 
-  const cities = CITIES[form.state] ?? [];
-  const partCities = CITIES[form.partState] ?? [];
+  const cities = form.state === ALL_STATES ? [ALL_CITIES] : form.state ? [ALL_CITIES, ...(CITIES[form.state] ?? [])] : [];
+  const partCities = form.partState === ALL_STATES ? [ALL_CITIES] : form.partState ? [ALL_CITIES, ...(CITIES[form.partState] ?? [])] : [];
   const models = MODELS_BY_MAKE[form.make] ?? [];
   const partModels = MODELS_BY_MAKE[form.partMake] ?? [];
 
@@ -521,7 +521,11 @@ function ListPage() {
             ? form.svcName.trim()
             : `${form.year} ${form.make} ${form.model}`.trim();
       const place =
-        form.type === "parts" ? `${form.partCity}, ${form.partState}` : isServiceListing(form.type) ? [form.svcSuburb, form.svcCity, form.svcState].filter(Boolean).join(", ") : `${form.city}, ${form.state}`;
+        form.type === "parts"
+          ? placeLine(form.partCity, form.partState)
+          : isServiceListing(form.type)
+            ? servicePlace({ suburb: form.svcSuburb, city: form.svcCity, state: form.svcState })
+            : placeLine(form.city, form.state);
       const kind = form.type === "parts" ? "part" : isServiceListing(form.type) ? "service" : "car";
       const root = window.location.pathname.replace(/\/list\/?$/, "");
       const link = `${window.location.origin}${root}/admin?open=${encodeURIComponent(`${kind}:${id}`)}`;
@@ -656,7 +660,7 @@ function ListPage() {
 
           {form.type === "ev" ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Select id="ev-state" invalid={missed.includes("ev-state") && !form.state} label="State" value={form.state} options={[...STATES]} onChange={(state) => update({ state, city: "" })} />
+              <Select id="ev-state" invalid={missed.includes("ev-state") && !form.state} label="State" value={form.state} options={[ALL_STATES, ...STATES]} onChange={(state) => update({ state, city: state === ALL_STATES ? ALL_CITIES : "" })} />
               <Select id="ev-drive" invalid={missed.includes("ev-drive") && !form.drive} label="Electric or Hybrid" value={form.drive} options={["Electric", "Hybrid"]} placeholder="Select" onChange={(drive) => update({ drive: drive === "Hybrid" ? "Hybrid" : "Electric" })} />
               <Select id="ev-make" invalid={missed.includes("ev-make") && !form.make} label="Make" value={form.make} options={MAKES} onChange={(make) => update({ make, model: "" })} />
               <Select id="ev-model" invalid={missed.includes("ev-model") && !form.model} label="Model" value={form.model} options={models} placeholder="Select model" onChange={(model) => update({ model })} />
@@ -731,7 +735,7 @@ function ListPage() {
               <Select id="ev-year" invalid={missed.includes("ev-year") && !form.year} label="Year" value={form.year} options={YEARS} onChange={(year) => update({ year })} />
               <Field label="Hours (optional)" value={form.km} onChange={(km) => update({ km })} inputMode="numeric" />
               <Select id="ev-city" invalid={missed.includes("ev-city") && !form.city} label="City" value={form.city} options={cities} placeholder="Select city" onChange={(city) => update({ city })} />
-              <Select id="ev-state" invalid={missed.includes("ev-state") && !form.state} label="State" value={form.state} options={[...STATES]} onChange={(state) => update({ state, city: "" })} />
+              <Select id="ev-state" invalid={missed.includes("ev-state") && !form.state} label="State" value={form.state} options={[ALL_STATES, ...STATES]} onChange={(state) => update({ state, city: state === ALL_STATES ? ALL_CITIES : "" })} />
               <Field label="Price AUD (optional)" value={form.price} onChange={(price) => update({ price })} inputMode="numeric" />
             </div>
           ) : null}
@@ -759,7 +763,7 @@ function ListPage() {
                 ) : null}
                 <input className={fieldClass} value={form.vin} maxLength={17} onChange={(event) => update({ vin: event.target.value.toUpperCase() })} />
               </label>
-              <Select id="part-state" invalid={missed.includes("part-state") && !form.partState} label="State" value={form.partState} options={[...STATES]} onChange={(partState) => update({ partState, partCity: "" })} />
+              <Select id="part-state" invalid={missed.includes("part-state") && !form.partState} label="State" value={form.partState} options={[ALL_STATES, ...STATES]} onChange={(partState) => update({ partState, partCity: partState === ALL_STATES ? ALL_CITIES : "" })} />
               <Select id="part-city" invalid={missed.includes("part-city") && !form.partCity} label="City" value={form.partCity} options={partCities} placeholder="Select city" onChange={(partCity) => update({ partCity })} />
               <Field label="Price AUD (optional)" value={form.partPrice} onChange={(partPrice) => update({ partPrice })} inputMode="numeric" />
               <label className="block text-sm sm:col-span-2">

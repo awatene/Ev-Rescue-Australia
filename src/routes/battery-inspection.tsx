@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, STATES, canViewAd, isPublicAd, servicePlace } from "@/lib/market/data";
+import { ALL_CITIES, CITIES, STATES, canViewAd, coversCity, coversState, isPublicAd, servicePlace } from "@/lib/market/data";
 import { premiumFirst } from "@/lib/market/widen";
 
 type BatterySearch = { state?: string; open?: string; panel?: string; notice?: string };
@@ -52,15 +52,15 @@ function BatteryInspectionPage() {
     [services],
   );
   const cities = useMemo(() => {
-    const fromAds = businesses.filter((service) => !stateFilter || service.state === stateFilter).map((service) => service.city);
+    const fromAds = businesses.filter((service) => coversState(service.state, stateFilter) && service.city !== ALL_CITIES).map((service) => service.city);
     const known = stateFilter ? (CITIES[stateFilter] ?? []) : Object.values(CITIES).flat();
     return [...new Set([...known, ...fromAds])].sort();
   }, [businesses, stateFilter]);
   const shown = premiumFirst(
     businesses
       .filter((service) => {
-        if (stateFilter && service.state !== stateFilter) return false;
-        if (cityFilter && service.city !== cityFilter) return false;
+        if (!coversState(service.state, stateFilter)) return false;
+        if (!coversCity(service.city, cityFilter)) return false;
         return true;
       })
       .sort((a, b) => Number(a.id.startsWith("mycar-")) - Number(b.id.startsWith("mycar-"))),
