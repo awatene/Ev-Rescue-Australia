@@ -3,11 +3,11 @@ import { MAKE_COLORS } from "@/lib/market/data";
 
 type Visual = { kind: "photo"; src: string } | { kind: "art"; frame: number };
 
-export function TilePhoto({ src, make = "Other" }: { src?: string; make?: string }) {
+export function TilePhoto({ src, make = "Other", fit = "cover" }: { src?: string; make?: string; fit?: "cover" | "contain" }) {
   return (
     <div className="relative aspect-[112/71] w-full overflow-hidden bg-black">
       {src ? (
-        <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
+        <img src={src} alt="" className={`absolute inset-0 h-full w-full object-center ${fit === "contain" ? "object-contain" : "object-cover"}`} />
       ) : (
         <CarArt make={make} frame={0} />
       )}

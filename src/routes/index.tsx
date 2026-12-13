@@ -209,7 +209,7 @@ function HomePage() {
                     }}
                   >
                     <div className="relative">
-                      <TilePhoto src={photo} make={entry.kind === "service" ? "Other" : entry.item.make} />
+                      <TilePhoto src={photo} make={entry.kind === "service" ? "Other" : entry.item.make} fit={entry.kind === "service" ? "contain" : "cover"} />
                       {entry.kind === "car" && entry.item.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
                     </div>
                     <div className="px-3 py-2">

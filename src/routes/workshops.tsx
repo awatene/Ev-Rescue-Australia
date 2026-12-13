@@ -177,7 +177,7 @@ function WorkshopsPage() {
               {group.items.map((service) => (
             <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
               <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
-                <TilePhoto src={service.photos.find((photo) => photo.trim())} />
+                <TilePhoto src={service.photos.find((photo) => photo.trim())} fit="contain" />
                 <div className="px-3 py-2">
                   <h2 className="line-clamp-1 text-sm font-semibold">{service.name}</h2>
                   {service.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{service.note}</p> : null}
