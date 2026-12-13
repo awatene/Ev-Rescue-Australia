@@ -36,7 +36,6 @@ function SignupPage() {
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState("");
-  const [facebookWarned, setFacebookWarned] = useState(false);
 
   function finish(next: User) {
     signInUser(next);
@@ -63,10 +62,6 @@ function SignupPage() {
   }
 
   function continueWithFacebook() {
-    if (!facebookWarned) {
-      setFacebookWarned(true);
-      return;
-    }
     setErrors([]);
     setBusy("facebook");
     void signInWithFacebook({ callbackURL: "/signup" }).catch(() => {
@@ -95,13 +90,8 @@ function SignupPage() {
             Continue with Google
           </button>
           <button type="button" className="glow-hover min-h-11 rounded-md border border-border text-sm font-semibold" onClick={continueWithFacebook}>
-            {facebookWarned ? "Continue" : "Continue with Facebook"}
+            Continue with Facebook
           </button>
-          {facebookWarned ? (
-            <p className="text-sm text-muted" role="status">
-              Facebook’s extra security check can be slow the first time you sign in on a new device. Use another method, or press Continue.
-            </p>
-          ) : null}
           <button type="button" className="glow-hover min-h-11 rounded-md border border-border text-sm font-semibold" onClick={() => continueWith("grok-x")}>
             Continue with X
           </button>
