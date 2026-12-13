@@ -8,7 +8,7 @@ import { useMarket } from "@/components/market-provider";
 import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, serviceHome } from "@/lib/market/data";
+import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, serviceHome, servicePlace } from "@/lib/market/data";
 import { randomFeatured } from "@/lib/market/widen";
 import type { HomeSearch } from "@/lib/market/types";
 
@@ -203,7 +203,7 @@ function HomePage() {
                     : entry.kind === "part"
                       ? entry.item.title
                       : entry.item.name;
-                const place = entry.kind === "service" ? entry.item.suburb || entry.item.city : entry.item.city;
+                const place = entry.kind === "service" ? servicePlace(entry.item) : `${entry.item.city}, ${entry.item.state}`;
                 const summary = entry.kind === "part" ? entry.item.description : entry.item.note;
                 const photo = entry.item.photos.find((item) => item.trim());
                 return (

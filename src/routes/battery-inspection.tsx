@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { CITIES, STATES, canViewAd, isPublicAd } from "@/lib/market/data";
+import { CITIES, STATES, canViewAd, isPublicAd, servicePlace } from "@/lib/market/data";
 import { premiumFirst } from "@/lib/market/widen";
 
 type BatterySearch = { state?: string; open?: string; panel?: string; notice?: string };
@@ -146,7 +146,7 @@ function BatteryInspectionPage() {
                 <div className="p-3">
                   <h2 className="text-sm font-semibold">{service.name}</h2>
                   {service.note ? <p className="mt-1 line-clamp-2 text-xs text-muted">{service.note}</p> : null}
-                  <p className="mt-1 text-xs">{service.suburb || service.city}</p>
+                  <p className="mt-1 text-xs">{servicePlace(service)}</p>
                 </div>
               </button>
             </article>

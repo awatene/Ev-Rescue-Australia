@@ -482,7 +482,7 @@ export function RegionPreview({
       <div
         ref={box}
         className={`region-map w-full overflow-hidden rounded-md border border-border ${large ? "h-56" : "h-20"}`}
-        aria-label={pin ? `Map showing ${place}` : `Map showing ${km} kilometres around ${place}`}
+        aria-label={pin || km === 0 ? `Map showing ${place}` : `Map showing ${km} kilometres around ${place}`}
       />
       <p className="mt-1 text-[10px] text-muted">© OpenStreetMap</p>
     </div>
