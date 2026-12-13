@@ -101,7 +101,7 @@ function HomePage() {
     return [
       ...cars.filter((car) => isPublicAd(car) && !isEbikeCar(car)).map((item) => ({ kind: "car" as const, item })),
       ...parts.filter((part) => isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
-      ...services.filter((service) => isPublicAd(service)).map((item) => ({ kind: "service" as const, item })),
+      ...services.filter((service) => isPublicAd(service) && service.serviceType !== "Battery").map((item) => ({ kind: "service" as const, item })),
     ];
   }, [cars, parts, services]);
 
