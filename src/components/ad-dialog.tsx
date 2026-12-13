@@ -297,6 +297,7 @@ function BuyerPanel({
   onSend,
   onSeeReply,
   children,
+  allowMessage = true,
 }: {
   kind: string;
   id: string;
@@ -316,6 +317,7 @@ function BuyerPanel({
   onSend: (body: string) => void;
   onSeeReply: () => void;
   children?: ReactNode;
+  allowMessage?: boolean;
 }) {
   const [saved, toggleSaved] = useSaved(`${kind}:${id}`);
   const [shareNote, setShareNote] = useState("");
@@ -349,6 +351,7 @@ function BuyerPanel({
         </button>
       </div>
       {shareNote ? <p className="mt-2 text-sm text-muted">{shareNote}</p> : null}
+      {allowMessage ? (
       <form
         className="mt-4"
         onSubmit={(event) => {
@@ -373,6 +376,7 @@ function BuyerPanel({
           </p>
         ) : null}
       </form>
+      ) : null}
       <section className="mt-5 border-t border-border pt-4">
         <h3 className="text-sm font-semibold">Description</h3>
         <p className="mt-2 text-sm">{description || "No description added."}</p>
@@ -499,6 +503,26 @@ export function CarDialog({
         extras={
           <>
             {car.writeoff ? <WriteOffTag pinned className="mt-3" /> : null}
+            {car.contactPhone || car.website ? (
+              <div className="mt-3 rounded-md bg-bg p-3 text-sm">
+                {car.contactPhone ? (
+                  <p>
+                    Phone{" "}
+                    <a className="font-semibold text-accent underline" href={`tel:${car.contactPhone.replace(/[^\d+]/g, "")}`}>
+                      {car.contactPhone}
+                    </a>
+                  </p>
+                ) : null}
+                {car.website ? (
+                  <p className={car.contactPhone ? "mt-2" : ""}>
+                    Website{" "}
+                    <a className="break-all font-semibold text-accent underline" href={car.website} target="_blank" rel="noreferrer">
+                      {car.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                    </a>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             {car.registration ? (
               <p className={`rego-plate rego-ad mt-3 ${plateClass(car.state)}`}>
                 <span style={{ fontSize: plateFont(car.registration) }}>{car.registration}</span>
@@ -547,6 +571,7 @@ export function CarDialog({
         onSeeReply={() => {
           void navigate({ to: "/inbox", search: thread ? { open: thread.id } : {} });
         }}
+        allowMessage={!car.id.startsWith("listed-")}
       >
         {sellerDetails.length ? (
           <div className="mt-4 rounded-md bg-bg p-3 text-sm">

@@ -46,6 +46,7 @@ export type Car = {
   contactName?: string;
   contactEmail?: string;
   contactPhone?: string;
+  website?: string;
   ownerEmail?: string;
   ebike?: boolean;
   drive?: "electric" | "hybrid";
