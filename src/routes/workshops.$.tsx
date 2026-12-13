@@ -15,16 +15,18 @@ async function rows(): Promise<ListingRows> {
 
 export const Route = createFileRoute("/workshops/$")({
   loader: async ({ params }) => {
+    const splat = (params._splat ?? "").trim();
+    if (!splat) return { title: "EV and Hybrid mechanics and workshops near you", services: [] };
     const data = await rows();
     const place = parseWorkshopPath(params._splat ?? "", citySlugSet(data));
     if (!place) throw notFound();
     const services = filterServices(data.services, place);
     return { title: workshopTitle(place, services), services };
   },
-  head: ({ loaderData }) => ({
+  head: ({ loaderData, params }) => ({
     meta: [
       { title: `${loaderData?.title ?? "Workshops"} | EV Rescue` },
-      ...(loaderData && loaderData.services.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
+      ...(params._splat?.trim() && loaderData && loaderData.services.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
     ],
   }),
   component: WorkshopsSearchPage,

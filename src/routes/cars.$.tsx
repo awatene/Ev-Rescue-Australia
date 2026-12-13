@@ -15,16 +15,18 @@ async function rows(): Promise<ListingRows> {
 
 export const Route = createFileRoute("/cars/$")({
   loader: async ({ params }) => {
+    const splat = (params._splat ?? "").trim();
+    if (!splat) return { title: "Used electric and hybrid vehicles for sale in Australia", cars: [] };
     const data = await rows();
     const query = parseVehiclePath(params._splat ?? "", citySlugSet(data));
     if (!query) throw notFound();
     const cars = filterCars(data.cars, query, false);
     return { title: carTitle(query, cars), cars };
   },
-  head: ({ loaderData }) => ({
+  head: ({ loaderData, params }) => ({
     meta: [
       { title: `${loaderData?.title ?? "Vehicles"} | EV Rescue` },
-      ...(loaderData && loaderData.cars.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
+      ...(params._splat?.trim() && loaderData && loaderData.cars.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
     ],
   }),
   component: CarsSearchPage,

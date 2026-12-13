@@ -15,16 +15,18 @@ async function rows(): Promise<ListingRows> {
 
 export const Route = createFileRoute("/parts/$")({
   loader: async ({ params }) => {
+    const splat = (params._splat ?? "").trim();
+    if (!splat) return { title: "Used EV parts and batteries", parts: [] };
     const data = await rows();
     const query = parseVehiclePath(params._splat ?? "", citySlugSet(data));
     if (!query) throw notFound();
     const parts = filterParts(data.parts, query);
     return { title: partTitle(query, parts), parts };
   },
-  head: ({ loaderData }) => ({
+  head: ({ loaderData, params }) => ({
     meta: [
       { title: `${loaderData?.title ?? "Parts"} | EV Rescue` },
-      ...(loaderData && loaderData.parts.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
+      ...(params._splat?.trim() && loaderData && loaderData.parts.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
     ],
   }),
   component: PartsSearchPage,
