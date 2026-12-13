@@ -212,9 +212,9 @@ function HomePage() {
                       <TilePhoto src={photo} make={entry.kind === "service" ? "Other" : entry.item.make} />
                       {entry.kind === "car" && entry.item.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
                     </div>
-                    <div className="p-3">
-                      <h3 className="text-sm font-semibold">{title}</h3>
-                      {summary ? <p className="mt-1 line-clamp-2 text-xs text-muted">{summary}</p> : null}
+                    <div className="px-3 py-2">
+                      <h3 className="line-clamp-1 text-sm font-semibold">{title}</h3>
+                      {summary ? <p className="mt-1 line-clamp-1 text-xs text-muted">{summary}</p> : null}
                       <p className="mt-1 text-xs">{place}</p>
                     </div>
                   </button>

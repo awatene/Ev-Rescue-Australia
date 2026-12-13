@@ -202,9 +202,9 @@ function PartsPage() {
             <article key={part.id} className="overflow-hidden rounded-md border border-border bg-surface">
               <button type="button" className="block w-full text-left" onClick={() => setActive({ id: part.id, message: false, lookup: false, report: false, flag: false })}>
                 <TilePhoto src={part.photos.find((photo) => photo.trim())} make={part.make} />
-                <div className="p-3">
-                  <h2 className="text-sm font-semibold">{part.title}</h2>
-                  {part.description ? <p className="mt-1 line-clamp-2 text-xs text-muted">{part.description}</p> : null}
+                <div className="px-3 py-2">
+                  <h2 className="line-clamp-1 text-sm font-semibold">{part.title}</h2>
+                  {part.description ? <p className="mt-1 line-clamp-1 text-xs text-muted">{part.description}</p> : null}
                   <p className="mt-1 text-xs">{part.city}</p>
                 </div>
               </button>

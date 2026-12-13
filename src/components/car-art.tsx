@@ -4,25 +4,13 @@ import { MAKE_COLORS } from "@/lib/market/data";
 type Visual = { kind: "photo"; src: string } | { kind: "art"; frame: number };
 
 export function TilePhoto({ src, make = "Other" }: { src?: string; make?: string }) {
-  const [ratio, setRatio] = useState(16 / 9);
-  if (!src) {
-    return (
-      <div className="relative aspect-video w-full overflow-hidden bg-black">
-        <CarArt make={make} frame={0} />
-      </div>
-    );
-  }
   return (
-    <div className="relative w-full overflow-hidden bg-black" style={{ aspectRatio: String(ratio) }}>
-      <img
-        src={src}
-        alt=""
-        className="absolute inset-0 h-full w-full object-contain"
-        onLoad={(event) => {
-          const image = event.currentTarget;
-          if (image.naturalWidth > 0 && image.naturalHeight > 0) setRatio(image.naturalWidth / image.naturalHeight);
-        }}
-      />
+    <div className="relative aspect-[112/71] w-full overflow-hidden bg-black">
+      {src ? (
+        <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
+      ) : (
+        <CarArt make={make} frame={0} />
+      )}
     </div>
   );
 }

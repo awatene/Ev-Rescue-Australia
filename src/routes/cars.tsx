@@ -226,11 +226,11 @@ function CarsPage() {
                   <TilePhoto src={car.photos.find((photo) => photo.trim())} make={car.make} />
                   {car.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
                 </div>
-                <div className="p-3">
-                  <h2 className="text-sm font-semibold">
+                <div className="px-3 py-2">
+                  <h2 className="line-clamp-1 text-sm font-semibold">
                     {car.year} {car.make} {car.model}
                   </h2>
-                  {car.note ? <p className="mt-1 line-clamp-2 text-xs text-muted">{car.note}</p> : null}
+                  {car.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{car.note}</p> : null}
                   <p className="mt-1 text-xs">{car.city}</p>
                 </div>
               </button>

@@ -33,9 +33,9 @@ export function SearchCard({
   return (
     <Link to={to} search={{ open }} className="overflow-hidden rounded-md border border-border bg-surface">
       <TilePhoto src={image} />
-      <div className="p-3">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        {summary ? <p className="mt-1 line-clamp-2 text-xs text-muted">{summary}</p> : null}
+      <div className="px-3 py-2">
+        <h2 className="line-clamp-1 text-sm font-semibold">{title}</h2>
+        {summary ? <p className="mt-1 line-clamp-1 text-xs text-muted">{summary}</p> : null}
         <p className="mt-1 text-xs">{suburb}</p>
       </div>
     </Link>
