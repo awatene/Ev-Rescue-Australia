@@ -34,7 +34,7 @@ const DEMO_IDS = new Set([
 ]);
 
 function withoutDemos<T extends { id: string }>(items: T[]) {
-  return items.filter((item) => !DEMO_IDS.has(item.id) && item.id !== "exploren");
+  return items.filter((item) => !DEMO_IDS.has(item.id));
 }
 
 function withListedWebsite(services: Service[]) {
