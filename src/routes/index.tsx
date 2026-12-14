@@ -8,7 +8,7 @@ import { useMarket } from "@/components/market-provider";
 import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, placeLine, serviceHome, servicePlace } from "@/lib/market/data";
+import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, placeLine, serviceHome, servicePlace, vehicleDrive } from "@/lib/market/data";
 import type { HomeSearch } from "@/lib/market/types";
 
 export const Route = createFileRoute("/")({
@@ -200,6 +200,18 @@ function HomePage() {
                       ? entry.item.title
                       : entry.item.name;
                 const place = entry.kind === "service" ? servicePlace(entry.item) : placeLine(entry.item.city, entry.item.state);
+                const category =
+                  entry.kind === "car"
+                    ? vehicleDrive(entry.item) === "hybrid"
+                      ? "Hybrid"
+                      : "Electric"
+                    : entry.kind === "part"
+                      ? "Parts"
+                      : entry.item.serviceType === "Charger"
+                        ? "Charging"
+                        : entry.item.serviceType === "Battery"
+                          ? "Battery Inspection"
+                          : "Repair & Service";
                 const summary = entry.kind === "part" ? entry.item.description : entry.item.note;
                 const photo = entry.item.photos.find((item) => item.trim());
                 return (
@@ -218,6 +230,7 @@ function HomePage() {
                       {entry.kind === "car" && entry.item.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
                     </div>
                     <div className="px-3 py-2">
+                      <p className="text-xs font-bold tracking-wide text-accent uppercase">{category}</p>
                       <h3 className="line-clamp-1 text-sm font-semibold">{title}</h3>
                       {summary ? <p className="mt-1 line-clamp-1 text-xs text-muted">{summary}</p> : null}
                       <p className="mt-1 text-xs">{place}</p>
