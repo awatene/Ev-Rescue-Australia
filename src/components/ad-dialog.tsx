@@ -467,10 +467,11 @@ function OtherCars({ currentId, onOpen }: { currentId: string; onOpen: (id: stri
   const others = cars.filter((item) => item.id !== currentId && canViewAd(item, user?.email) && !isEbikeCar(item));
   if (!others.length) return <p className="text-sm text-muted">No other cars listed.</p>;
   return (
-    <div className="grid gap-3">
+    <div>
       <h3 className="text-sm font-semibold">Other cars</h3>
+      <div className="mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:snap-none md:grid-cols-1 md:overflow-visible">
       {others.map((item) => (
-        <button key={item.id} type="button" className="overflow-hidden rounded-md border border-border bg-surface text-left" onClick={() => onOpen(item.id)}>
+        <button key={item.id} type="button" className="w-[calc(50%-0.25rem)] shrink-0 snap-start overflow-hidden rounded-md border border-border bg-surface text-left md:w-auto" onClick={() => onOpen(item.id)}>
           <TilePhoto src={item.photos.find((photo) => photo.trim())} make={item.make} />
           <div className="px-2 py-2">
             <p className="line-clamp-1 text-sm font-semibold">
@@ -480,6 +481,7 @@ function OtherCars({ currentId, onOpen }: { currentId: string; onOpen: (id: stri
           </div>
         </button>
       ))}
+      </div>
     </div>
   );
 }
