@@ -257,6 +257,14 @@ function CarsPage() {
           onOpenPart={(id) => {
             void navigate({ to: "/parts", search: { open: `part:${id}` } });
           }}
+          onOpenCar={(id) => {
+            setActive({ id, message: false, lookup: false, report: false, flag: false });
+            void navigate({
+              to: "/cars",
+              search: { ...(stateFilter ? { state: stateFilter } : {}), ...(search.drive ? { drive: search.drive } : {}), open: `car:${id}` },
+              replace: true,
+            });
+          }}
         />
       ) : null}
     </Shell>

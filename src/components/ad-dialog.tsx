@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { money, kmLabel, DEMO_PHONE, isPublicAd, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
+import { money, kmLabel, DEMO_PHONE, ALL_STATES, canViewAd, isEbikeCar, isPublicAd, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
 import { useMarket } from "@/components/market-provider";
 import type { Car, Part, Service } from "@/lib/market/types";
 import { Charging } from "@/components/charging";
-import { CarArt } from "@/components/car-art";
+import { CarArt, TilePhoto } from "@/components/car-art";
 import { FitPhoto } from "@/components/fit-photo";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { RegionPreview } from "@/components/region-map";
@@ -18,11 +18,13 @@ export function DialogFrame({
   onClose,
   media,
   children,
+  rail,
 }: {
   title: string;
   onClose: () => void;
   media: ReactNode;
   children: ReactNode;
+  rail?: ReactNode;
 }) {
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -38,7 +40,7 @@ export function DialogFrame({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[1300] overflow-y-auto bg-surface [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="presentation">
+    <div className="fixed inset-0 z-[1300] flex flex-col bg-surface" role="presentation">
       <div className="sticky top-0 z-20 flex items-center justify-between bg-black px-2 py-2">
         <button type="button" className="min-h-11 rounded-md px-4 text-sm font-semibold text-white" onClick={onClose}>
           Back
@@ -52,9 +54,21 @@ export function DialogFrame({
           ×
         </button>
       </div>
-      <div role="dialog" aria-modal="true" aria-label={title} className="w-full">
-        {media}
-        <div className="mx-auto w-full max-w-3xl px-4 py-4">{children}</div>
+      <div role="dialog" aria-modal="true" aria-label={title} className="flex min-h-0 flex-1">
+        <div className={`min-h-0 overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${rail ? "min-w-0 flex-1 md:max-w-2xl" : "w-full"}`}>
+          {rail ? (
+            <div className="w-full px-4 py-4 md:pl-8">
+              {media}
+              {children}
+            </div>
+          ) : (
+            <>
+              {media}
+              <div className="mx-auto w-full max-w-3xl px-4 py-4">{children}</div>
+            </>
+          )}
+        </div>
+        {rail ? <aside className="hidden min-h-0 w-72 shrink-0 overflow-y-auto border-l border-border bg-bg px-3 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:block">{rail}</aside> : null}
       </div>
     </div>
   );
@@ -205,7 +219,7 @@ function BatteryResult({ found, make, model, year }: { found: BatteryLookup; mak
   );
 }
 
-function AdPhotos({ photos, make, stage = false }: { photos: string[]; make: string; stage?: boolean }) {
+function AdPhotos({ photos, make, stage = false, bounded = false }: { photos: string[]; make: string; stage?: boolean; bounded?: boolean }) {
   const [index, setIndex] = useState(0);
   const [large, setLarge] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -260,7 +274,13 @@ function AdPhotos({ photos, make, stage = false }: { photos: string[]; make: str
   return (
     <>
       <div className="relative bg-black touch-pan-y" {...gesture(() => setLarge(true))}>
-        <FitPhoto src={photo} />
+        {bounded ? (
+          <div className="relative h-56 w-full overflow-hidden bg-black">
+            <img src={photo} alt="" className="absolute inset-0 h-full w-full object-contain" />
+          </div>
+        ) : (
+          <FitPhoto src={photo} />
+        )}
         {counter}
       </div>
       {large && stage ? (
@@ -391,6 +411,27 @@ function BuyerPanel({
   );
 }
 
+function OtherCars({ currentId, onOpen }: { currentId: string; onOpen: (id: string) => void }) {
+  const { cars, user } = useMarket();
+  const others = cars.filter((item) => item.id !== currentId && canViewAd(item, user?.email) && !isEbikeCar(item));
+  if (!others.length) return <p className="text-sm text-muted">No other cars listed.</p>;
+  return (
+    <div className="grid gap-3">
+      {others.map((item) => (
+        <button key={item.id} type="button" className="overflow-hidden rounded-md border border-border bg-surface text-left" onClick={() => onOpen(item.id)}>
+          <TilePhoto src={item.photos.find((photo) => photo.trim())} make={item.make} />
+          <div className="px-2 py-2">
+            <p className="line-clamp-1 text-sm font-semibold">
+              {item.year} {item.make} {item.model}
+            </p>
+            <p className="mt-1 text-xs">{item.state === ALL_STATES ? ALL_STATES : item.city}</p>
+          </div>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function CarDialog({
   car,
   startMessage,
@@ -402,6 +443,7 @@ export function CarDialog({
   onLookupStarted,
   onReportStarted,
   onOpenPart,
+  onOpenCar,
   reviewActions,
 }: {
   car: Car;
@@ -414,6 +456,7 @@ export function CarDialog({
   onLookupStarted?: () => void;
   onReportStarted?: () => void;
   onOpenPart: (id: string) => void;
+  onOpenCar?: (id: string) => void;
   reviewActions?: ReactNode;
 }) {
   const { user, messages, parts, addMessage, setIntent } = useMarket();
@@ -493,7 +536,12 @@ export function CarDialog({
   }, [startLookup]);
 
   return (
-    <DialogFrame title={`${car.year} ${car.make} ${car.model}`} onClose={onClose} media={<AdPhotos key={car.id} photos={car.photos} make={car.make} stage />}>
+    <DialogFrame
+      title={`${car.year} ${car.make} ${car.model}`}
+      onClose={onClose}
+      media={<AdPhotos key={car.id} photos={car.photos} make={car.make} stage bounded />}
+      rail={<OtherCars currentId={car.id} onOpen={(id) => onOpenCar?.(id)} />}
+    >
       {reviewActions}
       <BuyerPanel
         kind="car"

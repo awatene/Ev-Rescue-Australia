@@ -238,6 +238,7 @@ function AdminPage() {
           onClose={() => setOpenAd(null)}
           onMessage={() => true}
           onOpenPart={(id) => setOpenAd({ kind: "part", id })}
+          onOpenCar={(id) => setOpenAd({ kind: "car", id })}
           reviewActions={
             openCar.review === "pending" ? (
               <ReviewActions

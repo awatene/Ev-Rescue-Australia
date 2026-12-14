@@ -296,6 +296,7 @@ function HomePage() {
           }}
           onMessage={() => allowMessage("car", openCar.id)}
           onOpenPart={(id) => setActive({ kind: "part", id, message: false, lookup: false, report: false })}
+          onOpenCar={(id) => setActive({ kind: "car", id, message: false, lookup: false, report: false })}
         />
       ) : null}
       {openPart && active?.kind === "part" ? (
