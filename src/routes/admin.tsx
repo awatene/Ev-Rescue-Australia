@@ -261,6 +261,7 @@ function AdminPage() {
           startMessage={false}
           onClose={() => setOpenAd(null)}
           onMessage={() => true}
+          onOpenPart={(id) => setOpenAd({ kind: "part", id })}
           reviewActions={
             openPart.review === "pending" ? (
               <ReviewActions
@@ -283,6 +284,7 @@ function AdminPage() {
           showContact
           onClose={() => setOpenAd(null)}
           onContact={() => true}
+          onOpenService={(id) => setOpenAd({ kind: "service", id })}
           reviewActions={
             openService.review === "pending" ? (
               <ReviewActions

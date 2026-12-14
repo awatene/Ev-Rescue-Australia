@@ -156,7 +156,7 @@ function ChargersPage() {
         </button>
       </main>
       {openService && active ? (
-        <ServiceDialog service={openService} showContact={active.contact} startFlag={active.flag} onClose={closeDialog} onContact={() => allowContact(openService.id)} />
+        <ServiceDialog service={openService} showContact={active.contact} startFlag={active.flag} onClose={closeDialog} onContact={() => allowContact(openService.id)} onOpenService={(id) => setActive({ id, contact: false, flag: false })} />
       ) : null}
     </Shell>
   );

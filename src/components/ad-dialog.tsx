@@ -53,21 +53,21 @@ export function DialogFrame({
           ×
         </button>
       </div>
-      <div role="dialog" aria-modal="true" aria-label={title} className="flex min-h-0 flex-1">
-        <div className={`min-h-0 ${rail ? "h-full min-w-0 flex-1 overflow-hidden" : "w-full overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}`}>
-          {rail ? (
-            <div className="flex h-full min-h-0 w-full flex-col px-4 py-3 md:pl-6">
-              <div className="shrink-0">{media}</div>
-              <div className="min-h-0 flex-1 overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{children}</div>
-            </div>
-          ) : (
+      <div role="dialog" aria-modal="true" aria-label={title} className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <div className={`relative min-h-0 bg-black ${rail ? "min-h-[46vh] flex-1 md:min-h-0" : "w-full overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}`}>
+          {rail ? media : (
             <>
               {media}
               <div className="mx-auto w-full max-w-3xl px-4 py-4">{children}</div>
             </>
           )}
         </div>
-        {rail ? <aside className="hidden min-h-0 w-72 shrink-0 overflow-y-auto border-l border-border bg-bg px-3 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:block">{rail}</aside> : null}
+        {rail ? (
+          <aside className="flex min-h-0 w-full shrink-0 flex-col overflow-y-auto border-t border-border bg-surface [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-[40%] md:border-t-0 md:border-l">
+            <div className="px-4 py-4">{children}</div>
+            <div className="border-t border-border px-3 py-3">{rail}</div>
+          </aside>
+        ) : null}
       </div>
     </div>
   );
@@ -218,7 +218,7 @@ function BatteryResult({ found, make, model, year }: { found: BatteryLookup; mak
   );
 }
 
-function AdPhotos({ photos, make, stage = false }: { photos: string[]; make: string; stage?: boolean }) {
+function AdPhotos({ photos, make, stage = false, fill = false }: { photos: string[]; make: string; stage?: boolean; fill?: boolean }) {
   const [index, setIndex] = useState(0);
   const [large, setLarge] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -272,9 +272,26 @@ function AdPhotos({ photos, make, stage = false }: { photos: string[]; make: str
 
   return (
     <>
-      <div className="relative flex w-full items-center justify-center bg-black touch-pan-y" {...gesture(() => setLarge(true))}>
-        <img src={photo} alt="" className="max-h-[46vh] w-full object-contain" />
-        {counter}
+      <div className={fill ? "absolute inset-0 flex flex-col bg-black" : "relative flex w-full items-center justify-center bg-black"}>
+        <div className={fill ? "relative min-h-0 flex-1" : "relative w-full"} {...gesture(() => setLarge(true))}>
+          <img src={photo} alt="" className={fill ? "absolute inset-0 h-full w-full object-contain" : "max-h-[46vh] w-full object-contain"} />
+          {fill ? null : counter}
+        </div>
+        {fill && total > 1 ? (
+          <div className="flex gap-1 overflow-x-auto bg-black px-2 py-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {photos.map((src, item) => (
+              <button
+                key={`${src}-${item}`}
+                type="button"
+                className={`h-14 w-20 shrink-0 overflow-hidden rounded border ${item === index ? "border-white" : "border-transparent"}`}
+                onClick={() => setIndex(item)}
+                aria-label={`Photo ${item + 1}`}
+              >
+                <img src={src} alt="" className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
       {large && stage ? (
         <div className="fixed inset-0 z-[60] bg-black">
@@ -404,12 +421,53 @@ function BuyerPanel({
   );
 }
 
+function OtherParts({ currentId, onOpen }: { currentId: string; onOpen: (id: string) => void }) {
+  const { parts, user } = useMarket();
+  const others = parts.filter((item) => item.id !== currentId && canViewAd(item, user?.email));
+  if (!others.length) return null;
+  return (
+    <div className="grid gap-3">
+      <h3 className="text-sm font-semibold">Other parts</h3>
+      {others.map((item) => (
+        <button key={item.id} type="button" className="overflow-hidden rounded-md border border-border bg-surface text-left" onClick={() => onOpen(item.id)}>
+          <TilePhoto src={item.photos.find((photo) => photo.trim())} make={item.make} />
+          <div className="px-2 py-2">
+            <p className="line-clamp-1 text-sm font-semibold">{item.title}</p>
+            <p className="mt-1 text-xs">{isNationwide(item.state) ? (item.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : item.city}</p>
+          </div>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function OtherServices({ currentId, onOpen }: { currentId: string; onOpen: (id: string) => void }) {
+  const { services, user } = useMarket();
+  const others = services.filter((item) => item.id !== currentId && canViewAd(item, user?.email));
+  if (!others.length) return null;
+  return (
+    <div className="grid gap-3">
+      <h3 className="text-sm font-semibold">Other services</h3>
+      {others.map((item) => (
+        <button key={item.id} type="button" className="overflow-hidden rounded-md border border-border bg-surface text-left" onClick={() => onOpen(item.id)}>
+          <TilePhoto src={item.photos.find((photo) => photo.trim())} make="Other" />
+          <div className="px-2 py-2">
+            <p className="line-clamp-1 text-sm font-semibold">{item.name}</p>
+            <p className="mt-1 text-xs">{servicePlace(item)}</p>
+          </div>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function OtherCars({ currentId, onOpen }: { currentId: string; onOpen: (id: string) => void }) {
   const { cars, user } = useMarket();
   const others = cars.filter((item) => item.id !== currentId && canViewAd(item, user?.email) && !isEbikeCar(item));
   if (!others.length) return <p className="text-sm text-muted">No other cars listed.</p>;
   return (
     <div className="grid gap-3">
+      <h3 className="text-sm font-semibold">Other cars</h3>
       {others.map((item) => (
         <button key={item.id} type="button" className="overflow-hidden rounded-md border border-border bg-surface text-left" onClick={() => onOpen(item.id)}>
           <TilePhoto src={item.photos.find((photo) => photo.trim())} make={item.make} />
@@ -532,7 +590,7 @@ export function CarDialog({
     <DialogFrame
       title={`${car.year} ${car.make} ${car.model}`}
       onClose={onClose}
-      media={<AdPhotos key={car.id} photos={car.photos} make={car.make} stage />}
+      media={<AdPhotos key={car.id} photos={car.photos} make={car.make} stage fill />}
       rail={<OtherCars currentId={car.id} onOpen={(id) => onOpenCar?.(id)} />}
     >
       {reviewActions}
@@ -665,6 +723,7 @@ export function PartDialog({
   onClose,
   onMessage,
   onLookupStarted,
+  onOpenPart,
   reviewActions,
 }: {
   part: Part;
@@ -674,6 +733,7 @@ export function PartDialog({
   onClose: () => void;
   onMessage: () => boolean;
   onLookupStarted?: () => void;
+  onOpenPart?: (id: string) => void;
   reviewActions?: ReactNode;
 }) {
   const { user, messages, addMessage, setIntent } = useMarket();
@@ -728,7 +788,12 @@ export function PartDialog({
   }, [startLookup]);
 
   return (
-    <DialogFrame title={part.title} onClose={onClose} media={<AdPhotos key={part.id} photos={part.photos} make={part.make} stage />}>
+    <DialogFrame
+      title={part.title}
+      onClose={onClose}
+      media={<AdPhotos key={part.id} photos={part.photos} make={part.make} stage fill />}
+      rail={<OtherParts currentId={part.id} onOpen={(id) => onOpenPart?.(id)} />}
+    >
       {reviewActions}
       <BuyerPanel
         kind="part"
@@ -762,7 +827,7 @@ export function PartDialog({
                 ) : null}
               </div>
             ) : null}
-            <RegionPreview state={part.state} city={part.city} pin large />
+            <RegionPreview state={part.state} city={part.city} pin large short />
           </>
         }
         messageId="part-message"
@@ -822,6 +887,7 @@ export function ServiceDialog({
   service,
   startFlag = false,
   onClose,
+  onOpenService,
   reviewActions,
 }: {
   service: Service;
@@ -829,6 +895,7 @@ export function ServiceDialog({
   startFlag?: boolean;
   onClose: () => void;
   onContact: () => boolean;
+  onOpenService?: (id: string) => void;
   reviewActions?: ReactNode;
 }) {
   const website = serviceWebsite(service.website);
@@ -852,7 +919,12 @@ export function ServiceDialog({
   }
 
   return (
-    <DialogFrame title={service.name} onClose={onClose} media={<AdPhotos key={service.id} photos={service.photos} make="Other" stage />}>
+    <DialogFrame
+      title={service.name}
+      onClose={onClose}
+      media={<AdPhotos key={service.id} photos={service.photos} make="Other" stage fill />}
+      rail={<OtherServices currentId={service.id} onOpen={(id) => onOpenService?.(id)} />}
+    >
       {reviewActions}
       <h2 className="text-xl font-semibold">{service.name}</h2>
       <p className="mt-1 text-sm text-muted">
@@ -862,7 +934,7 @@ export function ServiceDialog({
             ? `Home charger installer · ${servicePlace(service)}`
             : `${servicePlace(service)} · ${service.mobile ? "Mobile service" : "Service centre"} · ${service.serviceType}`}
       </p>
-      <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} large />
+      <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} pin large short />
       <div className="mt-4 grid gap-2">
         {website ? (
           <a className="text-sm break-all text-accent underline" href={website} target="_blank" rel="noreferrer">

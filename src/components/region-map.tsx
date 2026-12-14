@@ -472,29 +472,35 @@ export function RegionPreview({
       }).setView(centre ? [centre.lat, centre.lng] : [-25.6, 134.3], centre ? 9 : 4);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
       if (!centre) return;
+      const zoom = km === 0 ? 13 : 8;
+      let area: import("leaflet").Circle | null = null;
+      L.circleMarker([centre.lat, centre.lng], {
+        radius: 8,
+        color: "#22c55e",
+        weight: 2,
+        fillColor: "#22c55e",
+        fillOpacity: 0.9,
+      }).addTo(map);
       if (pin || km === 0) {
-        L.circleMarker([centre.lat, centre.lng], {
-          radius: 8,
-          color: "#22c55e",
-          weight: 2,
-          fillColor: "#22c55e",
-          fillOpacity: 0.9,
-        }).addTo(map);
-        map.setView([centre.lat, centre.lng], km === 0 ? 13 : 8);
+        map.setView([centre.lat, centre.lng], zoom);
       } else {
-        const circle = L.circle([centre.lat, centre.lng], {
+        area = L.circle([centre.lat, centre.lng], {
           radius: km * 1000,
           color: "#22c55e",
           weight: 2,
           fillColor: "#22c55e",
           fillOpacity: 0.2,
         }).addTo(map);
-        map.fitBounds(circle.getBounds(), { padding: [12, 12] });
+        map.fitBounds(area.getBounds(), { padding: [12, 12] });
       }
-      window.setTimeout(() => {
-        map?.invalidateSize();
-        if (centre) map?.setView([centre.lat, centre.lng], map.getZoom());
-      }, 80);
+      const placeDot = () => {
+        if (!map) return;
+        map.invalidateSize();
+        if (area) map.fitBounds(area.getBounds(), { padding: [12, 12], animate: false });
+        else map.setView([centre.lat, centre.lng], zoom, { animate: false });
+      };
+      window.setTimeout(placeDot, 60);
+      window.setTimeout(placeDot, 250);
     })();
     return () => {
       dead = true;
@@ -507,7 +513,7 @@ export function RegionPreview({
     <div className={large ? (short ? "mt-2" : "mt-4") : "pointer-events-none mt-3"}>
       <div
         ref={box}
-        className={`region-map overflow-hidden rounded-md border border-border ${large ? (short ? "mx-auto h-[11.25vh] min-h-[3.75rem] w-1/2" : "mx-auto h-[8.75rem] w-1/2") : "h-20 w-full"}`}
+        className={`region-map overflow-hidden rounded-md border border-border ${large ? (short ? "mx-auto h-[11.25vh] min-h-[3.75rem] w-full" : "mx-auto h-[8.75rem] w-full") : "h-20 w-full"}`}
         aria-label={pin || km === 0 ? `Map showing ${place}` : `Map showing ${km} kilometres around ${place}`}
       />
       <p className="mt-1 text-[10px] text-muted">© OpenStreetMap</p>

@@ -226,6 +226,7 @@ function PartsPage() {
           startFlag={active.flag}
           onClose={closeDialog}
           onMessage={() => allowMessage(openPart.id)}
+          onOpenPart={(id) => setActive({ id, message: false, lookup: false, report: false, flag: false })}
         />
       ) : null}
     </Shell>

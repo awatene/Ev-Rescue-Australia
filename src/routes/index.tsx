@@ -307,10 +307,11 @@ function HomePage() {
           startFlag={Boolean(active.flag)}
           onClose={closeDialog}
           onMessage={() => allowMessage("part", openPart.id)}
+          onOpenPart={(id) => setActive({ kind: "part", id, message: false, lookup: false, report: false })}
         />
       ) : null}
       {openService && active?.kind === "service" ? (
-        <ServiceDialog service={openService} showContact={active.contact} startFlag={Boolean(active.flag)} onClose={closeDialog} onContact={() => true} />
+        <ServiceDialog service={openService} showContact={active.contact} startFlag={Boolean(active.flag)} onClose={closeDialog} onContact={() => true} onOpenService={(id) => setActive({ kind: "service", id, contact: false })} />
       ) : null}
     </Shell>
   );
