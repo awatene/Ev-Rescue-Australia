@@ -73,7 +73,10 @@ export function plateName(state?: string) {
   }
 }
 
-export function servicePlace(service: { suburb?: string; city: string; state: string }) {
+export function servicePlace(service: { suburb?: string; city: string; state: string; name?: string; website?: string }) {
+  if (service.state === "Australia" || /exploren|evse/i.test(`${service.name ?? ""} ${service.website ?? ""}`)) {
+    return "Australia & New Zealand Wide";
+  }
   if (isNationwide(service.state)) return service.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES;
   if (service.city === ALL_CITIES) return `${ALL_CITIES}, ${service.state}`;
   if (service.suburb === ALL_SUBURBS) return `${ALL_SUBURBS}, ${service.city}, ${service.state}`;
