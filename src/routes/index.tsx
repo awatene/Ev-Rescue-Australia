@@ -98,10 +98,15 @@ function HomePage() {
   }, [search.open, search.panel, user, cars, services, navigate]);
 
   const spotlight = useMemo(() => {
+    const homePin = (name: string) => /exploren|^evse/i.test(name.trim());
+    const pinned = services.filter((service) => isPublicAd(service) && homePin(service.name));
     return [
+      ...pinned.map((item) => ({ kind: "service" as const, item })),
       ...cars.filter((car) => isPublicAd(car) && !isEbikeCar(car)).map((item) => ({ kind: "car" as const, item })),
       ...parts.filter((part) => isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
-      ...services.filter((service) => isPublicAd(service) && service.serviceType !== "Battery").map((item) => ({ kind: "service" as const, item })),
+      ...services
+        .filter((service) => isPublicAd(service) && service.serviceType !== "Battery" && !homePin(service.name))
+        .map((item) => ({ kind: "service" as const, item })),
     ];
   }, [cars, parts, services]);
 
