@@ -252,12 +252,15 @@ export function RegionMap({
             className={selectClass(!state)}
             value={state}
             onChange={(event) => {
-              const next = event.target.value;
+              const next = event.target.value || ALL_STATES;
               onPick(next === ALL_STATES ? { state: next, city: ALL_CITIES, suburb: ALL_SUBURBS } : { state: next, city: "", suburb: "" });
             }}
           >
-            <option value="">Select state</option>
-            <option value={ALL_STATES}>{ALL_STATES}</option>
+            {state ? (
+              <option value={ALL_STATES}>{ALL_STATES}</option>
+            ) : (
+              <option value="">{ALL_STATES}</option>
+            )}
             {STATES.map((item) => (
               <option key={item} value={item}>
                 {item}
@@ -275,7 +278,7 @@ export function RegionMap({
             value={cityQuery}
             disabled={!state}
             maxLength={60}
-            placeholder={state ? "Type your city" : "Select a state first"}
+            placeholder="All Cities"
             autoComplete="off"
             role="combobox"
             aria-expanded={cityOpen}
@@ -330,7 +333,7 @@ export function RegionMap({
             value={suburb}
             disabled={!city}
             maxLength={60}
-            placeholder={city ? "Type your suburb" : "Select a city first"}
+            placeholder="All Suburbs"
             autoComplete="off"
             role="combobox"
             aria-expanded={open}

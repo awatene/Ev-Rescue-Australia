@@ -660,7 +660,7 @@ function ListPage() {
 
           {form.type === "ev" ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Select id="ev-state" invalid={missed.includes("ev-state") && !form.state} label="State" value={form.state} options={[ALL_STATES, ...STATES]} onChange={(state) => update({ state, city: state === ALL_STATES ? ALL_CITIES : "" })} />
+              <Select id="ev-state" invalid={missed.includes("ev-state") && !form.state} label="State" value={form.state} options={[...STATES]} placeholder={ALL_STATES} onChange={(state) => update({ state: state || ALL_STATES, city: !state || state === ALL_STATES ? ALL_CITIES : "" })} />
               <Select id="ev-drive" invalid={missed.includes("ev-drive") && !form.drive} label="Electric or Hybrid" value={form.drive} options={["Electric", "Hybrid"]} placeholder="Select" onChange={(drive) => update({ drive: drive === "Hybrid" ? "Hybrid" : "Electric" })} />
               <Select id="ev-make" invalid={missed.includes("ev-make") && !form.make} label="Make" value={form.make} options={MAKES} onChange={(make) => update({ make, model: "" })} />
               <Select id="ev-model" invalid={missed.includes("ev-model") && !form.model} label="Model" value={form.model} options={models} placeholder="Select model" onChange={(model) => update({ model })} />
@@ -706,7 +706,7 @@ function ListPage() {
                   onChange={(event) => update({ extra: event.target.value })}
                 />
               </label>
-              <Select id="ev-city" invalid={missed.includes("ev-city") && !form.city} label="City" value={form.city} options={cities} placeholder="Select city" onChange={(city) => update({ city })} />
+              <Select id="ev-city" invalid={missed.includes("ev-city") && !form.city} label="City" value={form.city} options={cities.filter((item) => item !== ALL_CITIES)} placeholder={ALL_CITIES} onChange={(city) => update({ city: city || ALL_CITIES })} />
               <Field label="Kilometres (optional)" value={form.km} onChange={(km) => update({ km })} inputMode="numeric" />
               <Field label="Price AUD (optional)" value={form.price} onChange={(price) => update({ price })} inputMode="numeric" />
               <label className="block text-sm sm:col-span-2">
@@ -734,8 +734,8 @@ function ListPage() {
               </label>
               <Select id="ev-year" invalid={missed.includes("ev-year") && !form.year} label="Year" value={form.year} options={YEARS} onChange={(year) => update({ year })} />
               <Field label="Hours (optional)" value={form.km} onChange={(km) => update({ km })} inputMode="numeric" />
-              <Select id="ev-city" invalid={missed.includes("ev-city") && !form.city} label="City" value={form.city} options={cities} placeholder="Select city" onChange={(city) => update({ city })} />
-              <Select id="ev-state" invalid={missed.includes("ev-state") && !form.state} label="State" value={form.state} options={[ALL_STATES, ...STATES]} onChange={(state) => update({ state, city: state === ALL_STATES ? ALL_CITIES : "" })} />
+              <Select id="ev-city" invalid={missed.includes("ev-city") && !form.city} label="City" value={form.city} options={cities.filter((item) => item !== ALL_CITIES)} placeholder={ALL_CITIES} onChange={(city) => update({ city: city || ALL_CITIES })} />
+              <Select id="ev-state" invalid={missed.includes("ev-state") && !form.state} label="State" value={form.state} options={[...STATES]} placeholder={ALL_STATES} onChange={(state) => update({ state: state || ALL_STATES, city: !state || state === ALL_STATES ? ALL_CITIES : "" })} />
               <Field label="Price AUD (optional)" value={form.price} onChange={(price) => update({ price })} inputMode="numeric" />
             </div>
           ) : null}
@@ -763,8 +763,8 @@ function ListPage() {
                 ) : null}
                 <input className={fieldClass} value={form.vin} maxLength={17} onChange={(event) => update({ vin: event.target.value.toUpperCase() })} />
               </label>
-              <Select id="part-state" invalid={missed.includes("part-state") && !form.partState} label="State" value={form.partState} options={[ALL_STATES, ...STATES]} onChange={(partState) => update({ partState, partCity: partState === ALL_STATES ? ALL_CITIES : "" })} />
-              <Select id="part-city" invalid={missed.includes("part-city") && !form.partCity} label="City" value={form.partCity} options={partCities} placeholder="Select city" onChange={(partCity) => update({ partCity })} />
+              <Select id="part-state" invalid={missed.includes("part-state") && !form.partState} label="State" value={form.partState} options={[...STATES]} placeholder={ALL_STATES} onChange={(partState) => update({ partState: partState || ALL_STATES, partCity: !partState || partState === ALL_STATES ? ALL_CITIES : "" })} />
+              <Select id="part-city" invalid={missed.includes("part-city") && !form.partCity} label="City" value={form.partCity} options={partCities.filter((item) => item !== ALL_CITIES)} placeholder={ALL_CITIES} onChange={(partCity) => update({ partCity: partCity || ALL_CITIES })} />
               <Field label="Price AUD (optional)" value={form.partPrice} onChange={(partPrice) => update({ partPrice })} inputMode="numeric" />
               <label className="block text-sm sm:col-span-2">
                 <span className="mb-1 block font-medium">Description (optional)</span>
@@ -910,8 +910,8 @@ function Select({
         aria-invalid={invalid}
         onChange={(event) => onChange(event.target.value)}
       >
-        <option value="">{placeholder}</option>
-        {options.map((option) => (
+        {placeholder && value !== placeholder ? <option value="">{placeholder}</option> : null}
+        {(value && !options.includes(value) ? [value, ...options] : options).map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
