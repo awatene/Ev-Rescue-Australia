@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { PhotoPicker } from "@/components/photo-picker";
 import { RegionMap } from "@/components/region-map";
 import { useMarket } from "@/components/market-provider";
-import { ALL_CITIES, ALL_STATES, CITIES, E_MOTO_MAKES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, YEARS, placeLine, plateClass, plateFont, plateName, servicePlace } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, ALL_SUBURBS, AUSTRALIA_WIDE, CITIES, E_MOTO_MAKES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, YEARS, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace } from "@/lib/market/data";
 import { packPhotos } from "@/lib/market/images";
 import { offensiveLanguage } from "@/lib/market/moderate";
 import { notifyAdmin } from "@/lib/market/notify";
@@ -298,8 +298,17 @@ function ListPage() {
     );
   }
 
-  const cities = form.state === ALL_STATES ? [ALL_CITIES] : form.state ? [ALL_CITIES, ...(CITIES[form.state] ?? [])] : [];
-  const partCities = form.partState === ALL_STATES ? [ALL_CITIES] : form.partState ? [ALL_CITIES, ...(CITIES[form.partState] ?? [])] : [];
+  const cities = isNationwide(form.state) ? [ALL_CITIES] : form.state ? [ALL_CITIES, ...(CITIES[form.state] ?? [])] : [];
+  const partCities = isNationwide(form.partState) ? [ALL_CITIES] : form.partState ? [ALL_CITIES, ...(CITIES[form.partState] ?? [])] : [];
+  const areaValue = (isServiceListing(form.type) ? form.svcState : form.type === "parts" ? form.partState : form.state) || AUSTRALIA_WIDE;
+
+  function applyArea(area: string) {
+    const next = !area || area === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : area;
+    const city = isNationwide(next) ? ALL_CITIES : "";
+    if (form.type === "parts") update({ partState: next, partCity: city });
+    else if (isServiceListing(form.type)) update({ svcState: next, svcCity: city, svcSuburb: next === AUSTRALIA_WIDE || next === ALL_STATES ? ALL_SUBURBS : "" });
+    else update({ state: next, city });
+  }
   const models = MODELS_BY_MAKE[form.make] ?? [];
   const partModels = MODELS_BY_MAKE[form.partMake] ?? [];
 
@@ -316,36 +325,43 @@ function ListPage() {
 
   async function submitAd() {
     if (!form || !user) return;
+    const carState = form.state || AUSTRALIA_WIDE;
+    const carCity = form.city || (isNationwide(carState) ? ALL_CITIES : "");
+    const partState = form.partState || AUSTRALIA_WIDE;
+    const partCity = form.partCity || (isNationwide(partState) ? ALL_CITIES : "");
+    const svcState = form.svcState || AUSTRALIA_WIDE;
+    const svcCity = form.svcCity || (isNationwide(svcState) ? ALL_CITIES : "");
+    const svcSuburb = form.svcSuburb || (isNationwide(svcState) ? ALL_SUBURBS : "");
     const missing =
       form.type === "ev"
         ? [
-            ["ev-state", form.state, "State is required."],
+            ["ev-state", carState, "State is required."],
             ["ev-drive", form.drive, "Choose electric or hybrid."],
             ["ev-make", form.make, "Make is required."],
             ["ev-model", form.model, "Model is required."],
             ["ev-year", form.year, "Year is required."],
-            ["ev-city", form.city, "City is required."],
+            ["ev-city", carCity, "City is required."],
           ]
         : form.type === "ebike"
           ? [
               ["ebike-make", form.make, "Make is required."],
               ["ebike-desc", form.description.trim(), "Describe your bike."],
               ["ev-year", form.year, "Year is required."],
-              ["ev-state", form.state, "State is required."],
-              ["ev-city", form.city, "City is required."],
+              ["ev-state", carState, "State is required."],
+              ["ev-city", carCity, "City is required."],
             ]
         : form.type === "parts"
           ? [
               ["part-make", form.partMake, "Make is required."],
               ["part-model", form.partModel, "Model is required."],
               ["part-year", form.partYear, "Year is required."],
-              ["part-state", form.partState, "State is required."],
-              ["part-city", form.partCity, "City is required."],
+              ["part-state", partState, "State is required."],
+              ["part-city", partCity, "City is required."],
             ]
           : [
               ["svc-name", form.svcName.trim(), "Business name is required."],
               ["svc-type", form.svcType, "Service type is required."],
-              ["svc-region", form.svcState && form.svcCity && form.svcSuburb, "State, city and suburb are required."],
+              ["svc-region", svcState && svcCity && svcSuburb, "State, city and suburb are required."],
               ["svc-phone", form.contactPhone.trim(), "Phone is required."],
             ];
     const missedIds = missing.filter((item) => !item[1]).map((item) => item[0]);
@@ -453,8 +469,8 @@ function ListPage() {
         year: Number(form.year),
         km: Number(form.km) || 0,
         price: Number(form.price) || 0,
-        state: form.state,
-        city: form.city,
+        state: carState,
+        city: carCity,
         registration: form.type === "ev" ? form.registration.trim().toUpperCase() || undefined : undefined,
         writeoff: form.type === "ev" ? form.writeoff : false,
         seller,
@@ -478,8 +494,8 @@ function ListPage() {
         make: form.partMake,
         model: form.partModel,
         year: form.partYear,
-        state: form.partState,
-        city: form.partCity,
+        state: partState,
+        city: partCity,
         price: Number(form.partPrice) || 0,
         description: [form.partDesc.trim(), form.batteryNote].filter(Boolean).join("\n\n"),
         condition: "used",
@@ -495,9 +511,9 @@ function ListPage() {
         id,
         name: form.svcName.trim(),
         serviceType: form.type === "charger" ? "Charger" : form.type === "panel" ? "Panel" : form.type === "battery" ? "Battery" : form.svcType || "Mechanical",
-        state: form.svcState,
-        city: form.svcCity,
-        suburb: form.svcSuburb,
+        state: svcState,
+        city: svcCity,
+        suburb: svcSuburb,
         radiusKm: form.svcRadius,
         note: form.svcNote.trim() || (form.type === "charger" ? "Home charger installer." : form.type === "panel" ? "Panel and paint." : form.type === "battery" ? "Battery inspection." : "Newly listed workshop."),
         photos,
@@ -657,6 +673,7 @@ function ListPage() {
               <option value="battery">Battery inspection</option>
             </select>
           </label>
+          <Select id="ad-area" label="Area" value={areaValue} options={[AUSTRALIA_WIDE, ...STATES]} placeholder="" onChange={applyArea} />
 
           {form.type === "ev" ? (
             <div className="grid gap-3 sm:grid-cols-2">

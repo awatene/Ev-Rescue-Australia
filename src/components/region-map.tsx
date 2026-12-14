@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import suburbs from "@/lib/market/suburbs.json";
-import { ALL_CITIES, ALL_STATES, ALL_SUBURBS, STATES } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, ALL_SUBURBS, AUSTRALIA_WIDE, STATES } from "@/lib/market/data";
 
 type SuburbRow = [string, number, number];
 type SuburbData = Record<string, Record<string, SuburbRow[]>>;
@@ -210,7 +210,7 @@ export function RegionMap({
     showArea(map, circle, dot, state, city, suburb, radius);
   }, [state, city, suburb, radius]);
 
-  const cities = state === ALL_STATES ? [ALL_CITIES] : state ? Object.keys(DATA[state] || {}) : [];
+  const cities = state === ALL_STATES || state === AUSTRALIA_WIDE ? [ALL_CITIES] : state ? Object.keys(DATA[state] || {}) : [];
   const suburbNames = state && city && city !== ALL_CITIES ? (DATA[state]?.[city] || []).map((row) => row[0]) : [];
   const [open, setOpen] = useState(false);
   const [cityOpen, setCityOpen] = useState(false);
@@ -252,15 +252,16 @@ export function RegionMap({
             className={selectClass(!state)}
             value={state}
             onChange={(event) => {
-              const next = event.target.value || ALL_STATES;
-              onPick(next === ALL_STATES ? { state: next, city: ALL_CITIES, suburb: ALL_SUBURBS } : { state: next, city: "", suburb: "" });
+              const next = event.target.value || AUSTRALIA_WIDE;
+              onPick(next === ALL_STATES || next === AUSTRALIA_WIDE ? { state: next, city: ALL_CITIES, suburb: ALL_SUBURBS } : { state: next, city: "", suburb: "" });
             }}
           >
-            {state ? (
-              <option value={ALL_STATES}>{ALL_STATES}</option>
+            {state === AUSTRALIA_WIDE || !state ? (
+              <option value={state ? AUSTRALIA_WIDE : ""}>{AUSTRALIA_WIDE}</option>
             ) : (
-              <option value="">{ALL_STATES}</option>
+              <option value={AUSTRALIA_WIDE}>{AUSTRALIA_WIDE}</option>
             )}
+            <option value={ALL_STATES}>{ALL_STATES}</option>
             {STATES.map((item) => (
               <option key={item} value={item}>
                 {item}
@@ -413,7 +414,9 @@ export function RegionMap({
         </div>
       </div>
       <p className="mt-1 text-xs text-muted">
-        {state === ALL_STATES
+        {state === AUSTRALIA_WIDE
+          ? "Australia Wide."
+          : state === ALL_STATES
           ? "Covers all states."
           : city === ALL_CITIES
             ? `Covers all cities in ${state}.`

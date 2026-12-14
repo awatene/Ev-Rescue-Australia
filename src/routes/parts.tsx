@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { PartDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { ALL_CITIES, ALL_STATES, CITIES, MAKES, MODELS_BY_MAKE, STATES, canViewAd, coversCity, coversState, isPublicAd, partCondition } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, STATES, canViewAd, coversCity, coversState, isNationwide, isPublicAd, partCondition } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type PartsSearch = { state?: string; make?: string; model?: string; condition?: "used" | "new"; open?: string; panel?: string; notice?: string };
@@ -205,7 +205,7 @@ function PartsPage() {
                 <div className="px-3 py-2">
                   <h2 className="line-clamp-1 text-sm font-semibold">{part.title}</h2>
                   {part.description ? <p className="mt-1 line-clamp-1 text-xs text-muted">{part.description}</p> : null}
-                  <p className="mt-1 text-xs">{part.state === ALL_STATES ? ALL_STATES : part.city}</p>
+                  <p className="mt-1 text-xs">{isNationwide(part.state) ? (part.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : part.city}</p>
                 </div>
               </button>
             </article>

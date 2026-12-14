@@ -1,4 +1,4 @@
-import { ALL_CITIES, ALL_STATES, CITIES, isEbikeCar, isPublicAd, STATES } from "./data.ts";
+import { ALL_CITIES, CITIES, isEbikeCar, isNationwide, isPublicAd, STATES } from "./data.ts";
 import type { Car, Part, Service } from "./types.ts";
 
 export type ListingRows = { cars: Car[]; parts: Part[]; services: Service[] };
@@ -111,7 +111,7 @@ export function parseWorkshopPath(splat: string, cities: Set<string> = knownCity
 function vehiclePaths(base: string, item: { make: string; model: string; state: string; city?: string }, withModel: boolean) {
   const make = slugify(item.make);
   const model = slugify(item.model);
-  const state = item.state === ALL_STATES ? "" : slugify(item.state);
+  const state = isNationwide(item.state) ? "" : slugify(item.state);
   const city = !item.city || item.city === ALL_CITIES ? "" : slugify(item.city);
   const paths: string[] = [];
   if (state && isStateSlug(state)) paths.push(`${base}/${state}`);
@@ -136,7 +136,7 @@ export function searchPaths(rows: ListingRows) {
     for (const path of vehiclePaths("/cars", car, true)) paths.add(path);
     if (!isEbikeCar(car) && car.writeoff) {
       paths.add(`/cars/${WRITEOFF_SLUG}`);
-      const state = car.state === ALL_STATES ? "" : slugify(car.state);
+      const state = isNationwide(car.state) ? "" : slugify(car.state);
       const city = car.city === ALL_CITIES ? "" : slugify(car.city);
       if (isStateSlug(state)) paths.add(`/cars/${WRITEOFF_SLUG}/${state}`);
       if (city && !isStateSlug(city)) paths.add(`/cars/${WRITEOFF_SLUG}/${city}`);
@@ -148,7 +148,7 @@ export function searchPaths(rows: ListingRows) {
   }
   for (const service of rows.services) {
     if (!isPublicAd(service) || service.serviceType === "Charger" || service.serviceType === "Battery") continue;
-    const state = service.state === ALL_STATES ? "" : slugify(service.state);
+    const state = isNationwide(service.state) ? "" : slugify(service.state);
     const city = service.city === ALL_CITIES ? "" : slugify(service.city);
     if (isStateSlug(state)) paths.add(`/workshops/${state}`);
     if (city && !isStateSlug(city)) paths.add(`/workshops/${city}`);
@@ -162,7 +162,7 @@ export function filterCars(cars: Car[], query: VehicleQuery, ebike: boolean) {
     if (query.writeoff && !car.writeoff) return false;
     if (query.make && slugify(car.make) !== query.make) return false;
     if (query.model && slugify(car.model) !== query.model) return false;
-    if (query.state && slugify(car.state) !== query.state && car.state !== ALL_STATES) return false;
+    if (query.state && slugify(car.state) !== query.state && !isNationwide(car.state)) return false;
     if (query.city && slugify(car.city) !== query.city && car.city !== ALL_CITIES) return false;
     return true;
   });
@@ -173,7 +173,7 @@ export function filterParts(parts: Part[], query: VehicleQuery) {
     if (!isPublicAd(part)) return false;
     if (query.make && slugify(part.make) !== query.make) return false;
     if (query.model && slugify(part.model) !== query.model) return false;
-    if (query.state && slugify(part.state) !== query.state && part.state !== ALL_STATES) return false;
+    if (query.state && slugify(part.state) !== query.state && !isNationwide(part.state)) return false;
     if (query.city && slugify(part.city) !== query.city && part.city !== ALL_CITIES) return false;
     return true;
   });
@@ -182,7 +182,7 @@ export function filterParts(parts: Part[], query: VehicleQuery) {
 export function filterServices(services: Service[], place: { state?: string; city?: string }) {
   return services.filter((service) => {
     if (!isPublicAd(service)) return false;
-    if (place.state && slugify(service.state) !== place.state && service.state !== ALL_STATES) return false;
+    if (place.state && slugify(service.state) !== place.state && !isNationwide(service.state)) return false;
     if (place.city && slugify(service.city) !== place.city && service.city !== ALL_CITIES) return false;
     return true;
   });

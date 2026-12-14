@@ -4,9 +4,14 @@ export const STATES = ["QLD", "NSW", "VIC", "SA", "WA", "TAS", "ACT", "NT"] as c
 export const ALL_STATES = "All States";
 export const ALL_CITIES = "All Cities";
 export const ALL_SUBURBS = "All Suburbs";
+export const AUSTRALIA_WIDE = "Australia Wide";
+
+export function isNationwide(state: string) {
+  return state === ALL_STATES || state === AUSTRALIA_WIDE;
+}
 
 export function coversState(value: string, filter: string) {
-  return !filter || value === ALL_STATES || value === filter;
+  return !filter || isNationwide(value) || value === filter;
 }
 
 export function coversCity(value: string, filter: string) {
@@ -14,7 +19,7 @@ export function coversCity(value: string, filter: string) {
 }
 
 export function placeLine(city: string, state: string) {
-  if (state === ALL_STATES) return ALL_STATES;
+  if (isNationwide(state)) return state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES;
   if (city === ALL_CITIES) return `${ALL_CITIES}, ${state}`;
   return `${city}, ${state}`;
 }
@@ -69,7 +74,7 @@ export function plateName(state?: string) {
 }
 
 export function servicePlace(service: { suburb?: string; city: string; state: string }) {
-  if (service.state === ALL_STATES) return ALL_STATES;
+  if (isNationwide(service.state)) return service.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES;
   if (service.city === ALL_CITIES) return `${ALL_CITIES}, ${service.state}`;
   if (service.suburb === ALL_SUBURBS) return `${ALL_SUBURBS}, ${service.city}, ${service.state}`;
   return [service.suburb, service.city, service.state].filter(Boolean).join(", ");

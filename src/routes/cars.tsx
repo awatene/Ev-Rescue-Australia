@@ -6,7 +6,7 @@ import { CarDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { ALL_CITIES, ALL_STATES, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, coversCity, coversState, isEbikeCar, isPublicAd, vehicleDrive } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, coversCity, coversState, isEbikeCar, isNationwide, isPublicAd, vehicleDrive } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 
 type CarsSearch = { state?: string; drive?: "electric" | "hybrid"; open?: string; panel?: string; notice?: string };
@@ -231,7 +231,7 @@ function CarsPage() {
                     {car.year} {car.make} {car.model}
                   </h2>
                   {car.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{car.note}</p> : null}
-                  <p className="mt-1 text-xs">{car.state === ALL_STATES ? ALL_STATES : car.city}</p>
+                  <p className="mt-1 text-xs">{isNationwide(car.state) ? (car.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : car.city}</p>
                 </div>
               </button>
             </article>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { money, kmLabel, DEMO_PHONE, ALL_STATES, canViewAd, isEbikeCar, isPublicAd, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
+import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, isPublicAd, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
@@ -424,7 +424,7 @@ function OtherCars({ currentId, onOpen }: { currentId: string; onOpen: (id: stri
             <p className="line-clamp-1 text-sm font-semibold">
               {item.year} {item.make} {item.model}
             </p>
-            <p className="mt-1 text-xs">{item.state === ALL_STATES ? ALL_STATES : item.city}</p>
+            <p className="mt-1 text-xs">{isNationwide(item.state) ? (item.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : item.city}</p>
           </div>
         </button>
       ))}
