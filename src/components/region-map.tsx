@@ -480,7 +480,7 @@ export function RegionPreview({
           fillColor: "#22c55e",
           fillOpacity: 0.9,
         }).addTo(map);
-        map.setView([centre.lat, centre.lng], km === 0 ? 15 : 11);
+        map.setView([centre.lat, centre.lng], km === 0 ? 13 : 8);
       } else {
         const circle = L.circle([centre.lat, centre.lng], {
           radius: km * 1000,
@@ -491,7 +491,10 @@ export function RegionPreview({
         }).addTo(map);
         map.fitBounds(circle.getBounds(), { padding: [12, 12] });
       }
-      window.setTimeout(() => map?.invalidateSize(), 80);
+      window.setTimeout(() => {
+        map?.invalidateSize();
+        if (centre) map?.setView([centre.lat, centre.lng], map.getZoom());
+      }, 80);
     })();
     return () => {
       dead = true;
@@ -504,7 +507,7 @@ export function RegionPreview({
     <div className={large ? (short ? "mt-2" : "mt-4") : "pointer-events-none mt-3"}>
       <div
         ref={box}
-        className={`region-map w-full overflow-hidden rounded-md border border-border ${large ? (short ? "h-[18vh] min-h-24" : "h-56") : "h-20"}`}
+        className={`region-map overflow-hidden rounded-md border border-border ${large ? (short ? "mx-auto h-[11.25vh] min-h-[3.75rem] w-1/2" : "mx-auto h-[8.75rem] w-1/2") : "h-20 w-full"}`}
         aria-label={pin || km === 0 ? `Map showing ${place}` : `Map showing ${km} kilometres around ${place}`}
       />
       <p className="mt-1 text-[10px] text-muted">© OpenStreetMap</p>
