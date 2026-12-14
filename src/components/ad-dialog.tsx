@@ -298,6 +298,7 @@ function BuyerPanel({
   onSeeReply,
   children,
   allowMessage = true,
+  hideDescription = false,
 }: {
   kind: string;
   id: string;
@@ -318,6 +319,7 @@ function BuyerPanel({
   onSeeReply: () => void;
   children?: ReactNode;
   allowMessage?: boolean;
+  hideDescription?: boolean;
 }) {
   const [saved, toggleSaved] = useSaved(`${kind}:${id}`);
   const [shareNote, setShareNote] = useState("");
@@ -377,10 +379,12 @@ function BuyerPanel({
         ) : null}
       </form>
       ) : null}
+      {hideDescription ? null : (
       <section className="mt-5 border-t border-border pt-4">
         <h3 className="text-sm font-semibold">Description</h3>
         <p className="mt-2 text-sm">{description || "No description added."}</p>
       </section>
+      )}
       <SellerCard name={sellerName} detail={sellerDetail} email={sellerEmail} />
       {children}
     </>
@@ -529,6 +533,31 @@ export function CarDialog({
                 {plateName(car.state) ? <span className="rego-legend">{plateName(car.state)}</span> : null}
               </p>
             ) : null}
+            <section className="mt-4">
+              <h3 className="text-sm font-semibold">Description</h3>
+              <p className="mt-2 text-sm">{car.note || "No description added."}</p>
+            </section>
+            {batteryBusy ? (
+              <Charging className="mt-3" label="Looking up battery…" />
+            ) : (
+              <button type="button" className="lookup-plate glow-hover mt-3 min-h-11 px-3 text-sm" onClick={() => void lookupBattery()}>
+                Look up battery type
+              </button>
+            )}
+            {batteryError ? <p className="mt-2 text-sm text-danger">{batteryError}</p> : null}
+            {batteryResult ? <BatteryResult found={batteryResult} make={car.make} model={car.model} year={String(car.year)} /> : null}
+            {car.writeoff ? (
+              <>
+                <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={openReport}>
+                  Look up accident report
+                </button>
+                {reportNote ? <p className="mt-2 text-sm text-muted">{reportNote}</p> : null}
+              </>
+            ) : null}
+            <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={() => setShowParts((open) => !open)}>
+              Parts for this car
+            </button>
+            {showParts ? <NearbyParts parts={parts} car={car} onOpen={onOpenPart} /> : null}
             <RegionPreview state={car.state} city={car.city} pin large />
           </>
         }
@@ -572,6 +601,7 @@ export function CarDialog({
           void navigate({ to: "/inbox", search: thread ? { open: thread.id } : {} });
         }}
         allowMessage={!car.id.startsWith("listed-")}
+        hideDescription
       >
         {sellerDetails.length ? (
           <div className="mt-4 rounded-md bg-bg p-3 text-sm">
@@ -580,27 +610,6 @@ export function CarDialog({
             ))}
           </div>
         ) : null}
-        {batteryBusy ? (
-          <Charging className="mt-3" label="Looking up battery…" />
-        ) : (
-          <button type="button" className="lookup-plate glow-hover mt-3 min-h-11 px-3 text-sm" onClick={() => void lookupBattery()}>
-            Look up battery type
-          </button>
-        )}
-        {batteryError ? <p className="mt-2 text-sm text-danger">{batteryError}</p> : null}
-        {batteryResult ? <BatteryResult found={batteryResult} make={car.make} model={car.model} year={String(car.year)} /> : null}
-        {car.writeoff ? (
-          <>
-            <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={openReport}>
-              Look up accident report
-            </button>
-            {reportNote ? <p className="mt-2 text-sm text-muted">{reportNote}</p> : null}
-          </>
-        ) : null}
-        <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={() => setShowParts((open) => !open)}>
-          Parts for this car
-        </button>
-        {showParts ? <NearbyParts parts={parts} car={car} onOpen={onOpenPart} /> : null}
         <ReportAd kind="car" id={car.id} title={`${car.year} ${car.make} ${car.model}`} startOpen={startFlag} />
       </BuyerPanel>
     </DialogFrame>
