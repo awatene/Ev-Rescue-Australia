@@ -437,6 +437,7 @@ export function RegionPreview({
   radius,
   pin = false,
   large = false,
+  short = false,
 }: {
   state: string;
   city: string;
@@ -444,6 +445,7 @@ export function RegionPreview({
   radius?: number;
   pin?: boolean;
   large?: boolean;
+  short?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const km = nearestRadius(radius == null ? 50 : radius);
@@ -499,10 +501,10 @@ export function RegionPreview({
 
   const place = suburb ? `${suburb}, ${city}` : city;
   return (
-    <div className={large ? "mt-4" : "pointer-events-none mt-3"}>
+    <div className={large ? (short ? "mt-2" : "mt-4") : "pointer-events-none mt-3"}>
       <div
         ref={box}
-        className={`region-map w-full overflow-hidden rounded-md border border-border ${large ? "h-56" : "h-20"}`}
+        className={`region-map w-full overflow-hidden rounded-md border border-border ${large ? (short ? "h-[18vh] min-h-24" : "h-56") : "h-20"}`}
         aria-label={pin || km === 0 ? `Map showing ${place}` : `Map showing ${km} kilometres around ${place}`}
       />
       <p className="mt-1 text-[10px] text-muted">© OpenStreetMap</p>

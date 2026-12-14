@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Charging } from "@/components/charging";
 import { Shell } from "@/components/shell";
 import { PhotoPicker } from "@/components/photo-picker";
-import { RegionMap } from "@/components/region-map";
 import { useMarket } from "@/components/market-provider";
 import { ALL_CITIES, ALL_STATES, ALL_SUBURBS, AUSTRALIA_WIDE, CITIES, E_MOTO_MAKES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, YEARS, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace } from "@/lib/market/data";
 import { packPhotos } from "@/lib/market/images";
@@ -60,6 +59,7 @@ type ListForm = {
   contactEmail: string;
   contactPhone: string;
   photos: string[];
+  area: "Australia Wide" | "State" | "Suburb";
 };
 
 const fieldClass = "min-h-11 w-full rounded-md border border-border bg-bg px-3 text-sm";
@@ -108,6 +108,7 @@ function blankForm(user: User): ListForm {
     contactEmail: user.email,
     contactPhone: user.phone,
     photos: [],
+    area: "Australia Wide",
   };
 }
 
@@ -123,6 +124,20 @@ function applyDraft(base: ListForm, draft: Draft): ListForm {
     }
   });
   return next;
+}
+
+function areaFrom(state: string, city: string, suburb = ""): ListForm["area"] {
+  if (!state || state === AUSTRALIA_WIDE || state === ALL_STATES) return "Australia Wide";
+  if ((suburb && suburb !== ALL_SUBURBS) || (city && city !== ALL_CITIES)) return "Suburb";
+  return "State";
+}
+
+function stateOk(value: string) {
+  return Boolean(value) && !isNationwide(value);
+}
+
+function placeOk(value: string) {
+  return Boolean(value) && value !== ALL_CITIES && value !== ALL_SUBURBS;
 }
 
 function owned(email: string | undefined, userEmail: string) {
@@ -156,6 +171,7 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
       contactName: car.contactName || user.name,
       contactEmail: car.contactEmail || user.email,
       contactPhone: car.contactPhone || user.phone,
+      area: areaFrom(car.state, car.city),
     };
   }
   if (kind === "part") {
@@ -177,6 +193,7 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
       contactName: part.contactName || user.name,
       contactEmail: part.contactEmail || user.email,
       contactPhone: part.contactPhone || user.phone,
+      area: areaFrom(part.state, part.city),
     };
   }
   const service = services.find((item) => item.id === id && (owned(item.ownerEmail, user.email) || owned(item.email, user.email)));
@@ -197,6 +214,7 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
     contactName: user.name,
     contactEmail: service.email || user.email,
     contactPhone: service.phone || user.phone,
+    area: areaFrom(service.state, service.city, service.suburb || ""),
   };
 }
 
@@ -251,7 +269,13 @@ function ListPage() {
     const draft = readState().draft;
     const base = blankForm(user);
     if (draft) {
-      setForm(applyDraft(base, draft));
+      const next = applyDraft(base, draft);
+      if (typeof draft.values.area !== "string") {
+        const state = next.type === "parts" ? next.partState : isServiceListing(next.type) ? next.svcState : next.state;
+        const city = next.type === "parts" ? next.partCity : isServiceListing(next.type) ? next.svcCity : next.city;
+        next.area = areaFrom(state, city, next.svcSuburb);
+      }
+      setForm(next);
       setStatus("Draft restored");
     } else {
       setForm(base);
@@ -298,16 +322,28 @@ function ListPage() {
     );
   }
 
-  const cities = isNationwide(form.state) ? [ALL_CITIES] : form.state ? [ALL_CITIES, ...(CITIES[form.state] ?? [])] : [];
-  const partCities = isNationwide(form.partState) ? [ALL_CITIES] : form.partState ? [ALL_CITIES, ...(CITIES[form.partState] ?? [])] : [];
-  const areaValue = (isServiceListing(form.type) ? form.svcState : form.type === "parts" ? form.partState : form.state) || AUSTRALIA_WIDE;
+  const ad = form;
+  const locationState = ad.type === "parts" ? ad.partState : isServiceListing(ad.type) ? ad.svcState : ad.state;
+  const locationCity = ad.type === "parts" ? ad.partCity : isServiceListing(ad.type) ? ad.svcCity : ad.city;
+  const areaShown = !locationState || locationState === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : locationState;
+  const suburbShown = !locationCity || locationCity === ALL_CITIES || locationCity === ALL_SUBURBS ? ALL_SUBURBS : locationCity;
 
   function applyArea(area: string) {
-    const next = !area || area === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : area;
-    const city = isNationwide(next) ? ALL_CITIES : "";
-    if (form.type === "parts") update({ partState: next, partCity: city });
-    else if (isServiceListing(form.type)) update({ svcState: next, svcCity: city, svcSuburb: next === AUSTRALIA_WIDE || next === ALL_STATES ? ALL_SUBURBS : "" });
-    else update({ state: next, city });
+    const state = !area || area === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : area;
+    const nationwide = isNationwide(state);
+    const areaMode: ListForm["area"] = nationwide ? "Australia Wide" : "State";
+    if (ad.type === "parts") update({ area: areaMode, partState: state, partCity: ALL_CITIES });
+    else if (isServiceListing(ad.type)) update({ area: areaMode, svcState: state, svcCity: ALL_CITIES, svcSuburb: ALL_SUBURBS });
+    else update({ area: areaMode, state, city: ALL_CITIES });
+  }
+
+  function applySuburb(suburb: string) {
+    const next = !suburb || suburb === ALL_SUBURBS ? ALL_SUBURBS : suburb;
+    const city = next === ALL_SUBURBS ? ALL_CITIES : next;
+    const areaMode: ListForm["area"] = next === ALL_SUBURBS ? "State" : "Suburb";
+    if (ad.type === "parts") update({ area: areaMode, partCity: city });
+    else if (isServiceListing(ad.type)) update({ area: areaMode, svcCity: city, svcSuburb: next === ALL_SUBURBS ? ALL_SUBURBS : next });
+    else update({ area: areaMode, city });
   }
   const models = MODELS_BY_MAKE[form.make] ?? [];
   const partModels = MODELS_BY_MAKE[form.partMake] ?? [];
@@ -325,43 +361,44 @@ function ListPage() {
 
   async function submitAd() {
     if (!form || !user) return;
-    const carState = form.state || AUSTRALIA_WIDE;
-    const carCity = form.city || (isNationwide(carState) ? ALL_CITIES : "");
-    const partState = form.partState || AUSTRALIA_WIDE;
-    const partCity = form.partCity || (isNationwide(partState) ? ALL_CITIES : "");
-    const svcState = form.svcState || AUSTRALIA_WIDE;
-    const svcCity = form.svcCity || (isNationwide(svcState) ? ALL_CITIES : "");
-    const svcSuburb = form.svcSuburb || (isNationwide(svcState) ? ALL_SUBURBS : "");
+    const area = form.area || "Australia Wide";
+    const carState = area === "Australia Wide" ? (form.state === ALL_STATES ? ALL_STATES : AUSTRALIA_WIDE) : form.state;
+    const carCity = area === "Suburb" ? form.city : ALL_CITIES;
+    const partState = area === "Australia Wide" ? (form.partState === ALL_STATES ? ALL_STATES : AUSTRALIA_WIDE) : form.partState;
+    const partCity = area === "Suburb" ? form.partCity : ALL_CITIES;
+    const svcState = area === "Australia Wide" ? (form.svcState === ALL_STATES ? ALL_STATES : AUSTRALIA_WIDE) : form.svcState;
+    const svcCity = area === "Suburb" ? form.svcCity : ALL_CITIES;
+    const svcSuburb = area === "Suburb" ? form.svcSuburb : ALL_SUBURBS;
     const missing =
       form.type === "ev"
         ? [
-            ["ev-state", carState, "State is required."],
+            ["ev-state", area === "Australia Wide" || stateOk(carState), "State is required."],
             ["ev-drive", form.drive, "Choose electric or hybrid."],
             ["ev-make", form.make, "Make is required."],
             ["ev-model", form.model, "Model is required."],
             ["ev-year", form.year, "Year is required."],
-            ["ev-city", carCity, "City is required."],
+            ["ev-city", area !== "Suburb" || placeOk(carCity), "City is required."],
           ]
         : form.type === "ebike"
           ? [
               ["ebike-make", form.make, "Make is required."],
               ["ebike-desc", form.description.trim(), "Describe your bike."],
               ["ev-year", form.year, "Year is required."],
-              ["ev-state", carState, "State is required."],
-              ["ev-city", carCity, "City is required."],
+              ["ev-state", area === "Australia Wide" || stateOk(carState), "State is required."],
+              ["ev-city", area !== "Suburb" || placeOk(carCity), "City is required."],
             ]
         : form.type === "parts"
           ? [
               ["part-make", form.partMake, "Make is required."],
               ["part-model", form.partModel, "Model is required."],
               ["part-year", form.partYear, "Year is required."],
-              ["part-state", partState, "State is required."],
-              ["part-city", partCity, "City is required."],
+              ["part-state", area === "Australia Wide" || stateOk(partState), "State is required."],
+              ["part-city", area !== "Suburb" || placeOk(partCity), "City is required."],
             ]
           : [
               ["svc-name", form.svcName.trim(), "Business name is required."],
               ["svc-type", form.svcType, "Service type is required."],
-              ["svc-region", svcState && svcCity && svcSuburb, "State, city and suburb are required."],
+              ["svc-region", area === "Australia Wide" || (stateOk(svcState) && (area === "State" || (placeOk(svcCity) && placeOk(svcSuburb)))), "State, city and suburb are required."],
               ["svc-phone", form.contactPhone.trim(), "Phone is required."],
             ];
     const missedIds = missing.filter((item) => !item[1]).map((item) => item[0]);
@@ -673,11 +710,13 @@ function ListPage() {
               <option value="battery">Battery inspection</option>
             </select>
           </label>
-          <Select id="ad-area" label="Area" value={areaValue} options={[AUSTRALIA_WIDE, ...STATES]} placeholder="" onChange={applyArea} />
+          <Select id="ad-area" label="Area" value={areaShown} options={[AUSTRALIA_WIDE, ALL_STATES, ...STATES]} placeholder="" onChange={applyArea} />
+          {isNationwide(areaShown) ? null : (
+            <Select id="ad-suburb" label="Suburb" value={suburbShown} options={(CITIES[areaShown] ?? []).filter((item) => item !== ALL_SUBURBS)} placeholder={ALL_SUBURBS} onChange={applySuburb} />
+          )}
 
           {form.type === "ev" ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Select id="ev-state" invalid={missed.includes("ev-state") && !form.state} label="State" value={form.state} options={[...STATES]} placeholder={ALL_STATES} onChange={(state) => update({ state: state || ALL_STATES, city: !state || state === ALL_STATES ? ALL_CITIES : "" })} />
               <Select id="ev-drive" invalid={missed.includes("ev-drive") && !form.drive} label="Electric or Hybrid" value={form.drive} options={["Electric", "Hybrid"]} placeholder="Select" onChange={(drive) => update({ drive: drive === "Hybrid" ? "Hybrid" : "Electric" })} />
               <Select id="ev-make" invalid={missed.includes("ev-make") && !form.make} label="Make" value={form.make} options={MAKES} onChange={(make) => update({ make, model: "" })} />
               <Select id="ev-model" invalid={missed.includes("ev-model") && !form.model} label="Model" value={form.model} options={models} placeholder="Select model" onChange={(model) => update({ model })} />
@@ -723,7 +762,6 @@ function ListPage() {
                   onChange={(event) => update({ extra: event.target.value })}
                 />
               </label>
-              <Select id="ev-city" invalid={missed.includes("ev-city") && !form.city} label="City" value={form.city} options={cities.filter((item) => item !== ALL_CITIES)} placeholder={ALL_CITIES} onChange={(city) => update({ city: city || ALL_CITIES })} />
               <Field label="Kilometres (optional)" value={form.km} onChange={(km) => update({ km })} inputMode="numeric" />
               <Field label="Price AUD (optional)" value={form.price} onChange={(price) => update({ price })} inputMode="numeric" />
               <label className="block text-sm sm:col-span-2">
@@ -751,8 +789,6 @@ function ListPage() {
               </label>
               <Select id="ev-year" invalid={missed.includes("ev-year") && !form.year} label="Year" value={form.year} options={YEARS} onChange={(year) => update({ year })} />
               <Field label="Hours (optional)" value={form.km} onChange={(km) => update({ km })} inputMode="numeric" />
-              <Select id="ev-city" invalid={missed.includes("ev-city") && !form.city} label="City" value={form.city} options={cities.filter((item) => item !== ALL_CITIES)} placeholder={ALL_CITIES} onChange={(city) => update({ city: city || ALL_CITIES })} />
-              <Select id="ev-state" invalid={missed.includes("ev-state") && !form.state} label="State" value={form.state} options={[...STATES]} placeholder={ALL_STATES} onChange={(state) => update({ state: state || ALL_STATES, city: !state || state === ALL_STATES ? ALL_CITIES : "" })} />
               <Field label="Price AUD (optional)" value={form.price} onChange={(price) => update({ price })} inputMode="numeric" />
             </div>
           ) : null}
@@ -780,8 +816,6 @@ function ListPage() {
                 ) : null}
                 <input className={fieldClass} value={form.vin} maxLength={17} onChange={(event) => update({ vin: event.target.value.toUpperCase() })} />
               </label>
-              <Select id="part-state" invalid={missed.includes("part-state") && !form.partState} label="State" value={form.partState} options={[...STATES]} placeholder={ALL_STATES} onChange={(partState) => update({ partState: partState || ALL_STATES, partCity: !partState || partState === ALL_STATES ? ALL_CITIES : "" })} />
-              <Select id="part-city" invalid={missed.includes("part-city") && !form.partCity} label="City" value={form.partCity} options={partCities.filter((item) => item !== ALL_CITIES)} placeholder={ALL_CITIES} onChange={(partCity) => update({ partCity: partCity || ALL_CITIES })} />
               <Field label="Price AUD (optional)" value={form.partPrice} onChange={(partPrice) => update({ partPrice })} inputMode="numeric" />
               <label className="block text-sm sm:col-span-2">
                 <span className="mb-1 block font-medium">Description (optional)</span>
@@ -807,15 +841,6 @@ function ListPage() {
                 </select>
               </label>
               )}
-              <RegionMap
-                state={form.svcState}
-                city={form.svcCity}
-                suburb={form.svcSuburb}
-                radius={form.svcRadius}
-                invalid={missed.includes("svc-region") && !(form.svcState && form.svcCity && form.svcSuburb)}
-                onPick={({ state: svcState, city: svcCity, suburb: svcSuburb }) => update({ svcState, svcCity, svcSuburb })}
-                onRadius={(svcRadius) => update({ svcRadius })}
-              />
               <Field label="Email" value={form.contactEmail} onChange={(contactEmail) => update({ contactEmail })} />
               <Field id="svc-phone" invalid={missed.includes("svc-phone") && !form.contactPhone.trim()} label="Phone number" value={form.contactPhone} onChange={(contactPhone) => update({ contactPhone })} />
               <Field label="Website address" value={form.svcWebsite} onChange={(svcWebsite) => update({ svcWebsite })} />

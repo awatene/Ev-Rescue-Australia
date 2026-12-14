@@ -55,11 +55,11 @@ export function DialogFrame({
         </button>
       </div>
       <div role="dialog" aria-modal="true" aria-label={title} className="flex min-h-0 flex-1">
-        <div className={`min-h-0 overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${rail ? "min-w-0 flex-1 md:max-w-2xl" : "w-full"}`}>
+        <div className={`min-h-0 ${rail ? "h-full min-w-0 flex-1 overflow-hidden" : "w-full overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}`}>
           {rail ? (
-            <div className="w-full px-4 py-4 md:pl-8">
-              {media}
-              {children}
+            <div className="flex h-full min-h-0 w-full flex-col px-4 py-3 md:pl-6">
+              <div className="shrink-0">{media}</div>
+              <div className="min-h-0 flex-1 overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{children}</div>
             </div>
           ) : (
             <>
@@ -275,8 +275,8 @@ function AdPhotos({ photos, make, stage = false, bounded = false }: { photos: st
     <>
       <div className="relative bg-black touch-pan-y" {...gesture(() => setLarge(true))}>
         {bounded ? (
-          <div className="relative h-56 w-full overflow-hidden bg-black">
-            <img src={photo} alt="" className="absolute inset-0 h-full w-full object-contain" />
+          <div className="relative h-[24vh] max-h-48 min-h-32 w-full overflow-hidden bg-black">
+            <img src={photo} alt="" className="absolute inset-0 h-full w-full object-contain object-center" />
           </div>
         ) : (
           <FitPhoto src={photo} />
@@ -583,7 +583,7 @@ export function CarDialog({
             ) : null}
             <section className="mt-4">
               <h3 className="text-sm font-semibold">Description</h3>
-              <p className="mt-2 text-sm">{car.note || "No description added."}</p>
+              <p className="mt-1 line-clamp-2 text-sm">{car.note || "No description added."}</p>
             </section>
             {batteryBusy ? (
               <Charging className="mt-3" label="Looking up battery…" />
@@ -606,7 +606,7 @@ export function CarDialog({
               Parts for this car
             </button>
             {showParts ? <NearbyParts parts={parts} car={car} onOpen={onOpenPart} /> : null}
-            <RegionPreview state={car.state} city={car.city} pin large />
+            <RegionPreview state={car.state} city={car.city} pin large short />
           </>
         }
         sellerName={car.contactName || (car.seller === "Dealer" ? "Dealer" : "Private seller")}
