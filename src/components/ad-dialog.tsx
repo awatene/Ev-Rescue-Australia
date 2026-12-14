@@ -54,8 +54,8 @@ export function DialogFrame({
           ×
         </button>
       </div>
-      <div role="dialog" aria-modal="true" aria-label={title} className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div className={`relative min-h-0 bg-black ${rail ? "min-h-[46vh] flex-1 md:min-h-0" : "w-full overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}`}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="flex min-h-0 flex-1 flex-col overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-row md:overflow-hidden">
+        <div className={`relative bg-black ${rail ? "h-[46vh] shrink-0 md:h-auto md:min-h-0 md:flex-1" : "w-full"}`}>
           {rail ? media : (
             <>
               {media}
@@ -64,7 +64,7 @@ export function DialogFrame({
           )}
         </div>
         {rail ? (
-          <aside className="flex min-h-0 w-full shrink-0 flex-col overflow-y-auto border-t border-border bg-surface [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-[40%] md:border-t-0 md:border-l">
+          <aside className="w-full shrink-0 border-t border-border bg-surface md:flex md:min-h-0 md:w-[40%] md:flex-col md:overflow-y-auto md:border-t-0 md:border-l md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden">
             <div className="px-4 py-4">{children}</div>
             <div className="border-t border-border px-3 py-3">{rail}</div>
           </aside>
