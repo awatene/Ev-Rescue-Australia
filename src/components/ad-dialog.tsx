@@ -814,7 +814,7 @@ export function PartDialog({
         sellerEmail={part.ownerEmail || part.contactEmail}
         extras={
           <>
-            {part.contactPhone || part.website ? (
+            {part.contactPhone || part.contactEmail || part.website ? (
               <div className="mt-3 rounded-md bg-bg p-3 text-sm">
                 {part.contactPhone ? (
                   <p>
@@ -824,8 +824,16 @@ export function PartDialog({
                     </a>
                   </p>
                 ) : null}
-                {part.website ? (
+                {part.contactEmail ? (
                   <p className={part.contactPhone ? "mt-2" : ""}>
+                    Email{" "}
+                    <a className="break-all font-semibold text-accent underline" href={`mailto:${part.contactEmail}`}>
+                      {part.contactEmail}
+                    </a>
+                  </p>
+                ) : null}
+                {part.website ? (
+                  <p className={part.contactPhone || part.contactEmail ? "mt-2" : ""}>
                     Website{" "}
                     <a className="break-all font-semibold text-accent underline" href={part.website} target="_blank" rel="noreferrer">
                       {part.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
