@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { EXPLOREN_SITES } from "@/lib/market/exploren-sites";
 import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, isPublicAd, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
@@ -935,16 +934,7 @@ export function ServiceDialog({
             ? `Home charger installer · ${servicePlace(service)}`
             : `${servicePlace(service)} · ${service.mobile ? "Mobile service" : "Service centre"} · ${service.serviceType}`}
       </p>
-      <RegionPreview
-        state={service.state}
-        city={service.city}
-        suburb={service.suburb}
-        radius={service.radiusKm}
-        pin={service.id !== "exploren"}
-        sites={service.id === "exploren" ? EXPLOREN_SITES : undefined}
-        large
-        short
-      />
+      <RegionPreview state={service.state} city={service.city} suburb={service.suburb} radius={service.radiusKm} pin large short />
       <div className="mt-4 grid gap-2">
         {website ? (
           <a className="text-sm break-all text-accent underline" href={website} target="_blank" rel="noreferrer">

@@ -438,7 +438,6 @@ export function RegionPreview({
   pin = false,
   large = false,
   short = false,
-  sites,
 }: {
   state: string;
   city: string;
@@ -447,7 +446,6 @@ export function RegionPreview({
   pin?: boolean;
   large?: boolean;
   short?: boolean;
-  sites?: readonly { name: string; lat: number; lng: number }[];
 }) {
   const box = useRef<HTMLDivElement>(null);
   const km = nearestRadius(radius == null ? 50 : radius);
@@ -473,29 +471,6 @@ export function RegionPreview({
         attributionControl: false,
       }).setView(centre ? [centre.lat, centre.lng] : [-25.6, 134.3], centre ? 9 : 4);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
-      if (sites?.length) {
-        const bounds = L.latLngBounds(sites.map((site) => [site.lat, site.lng] as [number, number]));
-        for (const site of sites) {
-          L.circleMarker([site.lat, site.lng], {
-            radius: 4,
-            color: "#22c55e",
-            weight: 1,
-            fillColor: "#22c55e",
-            fillOpacity: 0.9,
-          })
-            .bindTooltip(site.name, { direction: "top" })
-            .addTo(map);
-        }
-        map.fitBounds(bounds, { padding: [10, 10] });
-        const placeSites = () => {
-          if (!map) return;
-          map.invalidateSize();
-          map.fitBounds(bounds, { padding: [10, 10], animate: false });
-        };
-        window.setTimeout(placeSites, 60);
-        window.setTimeout(placeSites, 250);
-        return;
-      }
       if (!centre) return;
       const zoom = km === 0 ? 13 : 8;
       let area: import("leaflet").Circle | null = null;
@@ -531,15 +506,15 @@ export function RegionPreview({
       dead = true;
       map?.remove();
     };
-  }, [state, city, suburb, km, pin, large, sites]);
+  }, [state, city, suburb, km, pin, large]);
 
   const place = suburb ? `${suburb}, ${city}` : city;
   return (
     <div className={large ? (short ? "mt-2" : "mt-4") : "pointer-events-none mt-3"}>
       <div
         ref={box}
-        className={`region-map overflow-hidden rounded-md border border-border ${sites?.length ? "mx-auto h-64 w-full" : large ? (short ? "mx-auto h-[11.25vh] min-h-[3.75rem] w-full" : "mx-auto h-[8.75rem] w-full") : "h-20 w-full"}`}
-        aria-label={sites?.length ? `Map showing ${sites.length} Exploren chargers` : pin || km === 0 ? `Map showing ${place}` : `Map showing ${km} kilometres around ${place}`}
+        className={`region-map overflow-hidden rounded-md border border-border ${large ? (short ? "mx-auto h-[11.25vh] min-h-[3.75rem] w-full" : "mx-auto h-[8.75rem] w-full") : "h-20 w-full"}`}
+        aria-label={pin || km === 0 ? `Map showing ${place}` : `Map showing ${km} kilometres around ${place}`}
       />
       <p className="mt-1 text-[10px] text-muted">© OpenStreetMap</p>
     </div>
