@@ -9,7 +9,6 @@ import { useMarket } from "@/components/market-provider";
 import type { Car, Part, Service } from "@/lib/market/types";
 import { Charging } from "@/components/charging";
 import { CarArt, TilePhoto } from "@/components/car-art";
-import { FitPhoto } from "@/components/fit-photo";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { RegionPreview } from "@/components/region-map";
 
@@ -219,7 +218,7 @@ function BatteryResult({ found, make, model, year }: { found: BatteryLookup; mak
   );
 }
 
-function AdPhotos({ photos, make, stage = false, bounded = false }: { photos: string[]; make: string; stage?: boolean; bounded?: boolean }) {
+function AdPhotos({ photos, make, stage = false }: { photos: string[]; make: string; stage?: boolean }) {
   const [index, setIndex] = useState(0);
   const [large, setLarge] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -273,14 +272,8 @@ function AdPhotos({ photos, make, stage = false, bounded = false }: { photos: st
 
   return (
     <>
-      <div className="relative bg-black touch-pan-y" {...gesture(() => setLarge(true))}>
-        {bounded ? (
-          <div className="relative h-[24vh] max-h-48 min-h-32 w-full overflow-hidden bg-black">
-            <img src={photo} alt="" className="absolute inset-0 h-full w-full object-contain object-center" />
-          </div>
-        ) : (
-          <FitPhoto src={photo} />
-        )}
+      <div className="relative flex w-full items-center justify-center bg-black touch-pan-y" {...gesture(() => setLarge(true))}>
+        <img src={photo} alt="" className="max-h-[46vh] w-full object-contain" />
         {counter}
       </div>
       {large && stage ? (
@@ -539,7 +532,7 @@ export function CarDialog({
     <DialogFrame
       title={`${car.year} ${car.make} ${car.model}`}
       onClose={onClose}
-      media={<AdPhotos key={car.id} photos={car.photos} make={car.make} stage bounded />}
+      media={<AdPhotos key={car.id} photos={car.photos} make={car.make} stage />}
       rail={<OtherCars currentId={car.id} onOpen={(id) => onOpenCar?.(id)} />}
     >
       {reviewActions}
