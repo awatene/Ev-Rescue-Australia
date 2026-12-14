@@ -219,6 +219,72 @@ function BatteryResult({ found, make, model, year }: { found: BatteryLookup; mak
   );
 }
 
+function ZoomPhoto({ src, onSwipe }: { src: string; onSwipe: (step: number) => void }) {
+  const [scale, setScale] = useState(1);
+  const [shift, setShift] = useState({ x: 0, y: 0 });
+  const zoom = useRef(1);
+  const points = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ gap: number; scale: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+
+  function gap() {
+    const [a, b] = [...points.current.values()];
+    if (!a || !b) return 0;
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  return (
+    <div
+      className="flex h-[100dvh] w-full items-center justify-center overflow-hidden touch-none"
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        points.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (points.current.size >= 2) {
+          pinch.current = { gap: gap(), scale };
+          drag.current = null;
+        } else if (scale > 1) {
+          drag.current = { x: event.clientX, y: event.clientY, ox: shift.x, oy: shift.y };
+        }
+      }}
+      onPointerMove={(event) => {
+        if (!points.current.has(event.pointerId)) return;
+        points.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (points.current.size >= 2 && pinch.current?.gap) {
+          const next = (gap() / pinch.current.gap) * pinch.current.scale;
+          const clamped = Math.min(4, Math.max(1, next));
+          zoom.current = clamped;
+          setScale(clamped);
+          return;
+        }
+        if (drag.current && scale > 1) {
+          setShift({ x: drag.current.ox + event.clientX - drag.current.x, y: drag.current.oy + event.clientY - drag.current.y });
+        }
+      }}
+      onPointerUp={(event) => {
+        const began = points.current.get(event.pointerId);
+        points.current.delete(event.pointerId);
+        pinch.current = null;
+        drag.current = null;
+        if (zoom.current <= 1.02 && began && points.current.size === 0) {
+          const dx = event.clientX - began.x;
+          const dy = event.clientY - began.y;
+          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) onSwipe(dx < 0 ? 1 : -1);
+          zoom.current = 1;
+          setScale(1);
+          setShift({ x: 0, y: 0 });
+        }
+      }}
+      onPointerCancel={() => {
+        points.current.clear();
+        pinch.current = null;
+        drag.current = null;
+      }}
+    >
+      <img src={src} alt="" draggable={false} style={{ transform: `translate(${shift.x}px, ${shift.y}px) scale(${scale})` }} className="max-h-[100dvh] w-full object-contain select-none" />
+    </div>
+  );
+}
+
 function AdPhotos({ photos, make, stage = false, fill = false }: { photos: string[]; make: string; stage?: boolean; fill?: boolean }) {
   const [index, setIndex] = useState(0);
   const [large, setLarge] = useState(false);
@@ -299,8 +365,8 @@ function AdPhotos({ photos, make, stage = false, fill = false }: { photos: strin
           <button type="button" className="absolute top-4 right-4 z-10 min-h-11 min-w-11 rounded-md bg-surface text-fg" onClick={() => setLarge(false)} aria-label="Close enlarged photo">
             <X className="mx-auto h-5 w-5" />
           </button>
-          <div className="flex h-[100dvh] w-full items-center justify-center touch-pan-y" {...gesture(() => show(index + 1))}>
-            <img src={photo} alt="" className="max-h-[100dvh] w-full object-contain" />
+          <div className="relative h-[100dvh] w-full">
+            <ZoomPhoto key={photo} src={photo} onSwipe={(step) => show(index + step)} />
             {counter}
           </div>
         </div>
