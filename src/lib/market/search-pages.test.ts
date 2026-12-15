@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { carTitle, parseVehiclePath, searchPaths, sitemapXml } from "./search-pages.ts";
+import { carTitle, parseVehiclePath, partTitle, searchPaths, sitemapXml } from "./search-pages.ts";
 import type { Car, Part, Service } from "./types.ts";
 
 function car(patch: Partial<Car>): Car {
@@ -89,6 +89,12 @@ test("a repaired write-off gets its own page", () => {
   assert.deepEqual(parseVehiclePath("repaired-write-off"), { writeoff: true });
   assert.deepEqual(parseVehiclePath("repaired-write-off/brisbane"), { writeoff: true, city: "brisbane" });
   assert.equal(carTitle({ writeoff: true }, []), "Repaired write-off electric and hybrid vehicles for sale in Australia");
+});
+
+test("a make page is named for the search", () => {
+  const part = { id: "p1", title: "Motor", make: "Tesla", model: "Model 3", year: "2020", state: "ACT", city: "Fyshwick", price: 0, description: "", photos: [], featured: false } satisfies Part;
+  assert.equal(partTitle({ make: "tesla" }, [part]), "Tesla parts");
+  assert.equal(partTitle({ make: "tesla", model: "model-3" }, [part]), "Tesla Model 3 parts");
 });
 
 test("sitemap xml lists each address once", () => {

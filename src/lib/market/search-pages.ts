@@ -208,14 +208,23 @@ export function carTitle(query: VehicleQuery, cars: Car[]) {
   return `Used electric and hybrid vehicles for sale in ${place}`;
 }
 
+export function partDescription(query: VehicleQuery, parts: Part[]) {
+  const make = (query.make && parts[0]?.make) || words(query.make);
+  if (query.make === "tesla") {
+    return "Used Tesla parts in Australia. Batteries, electric motors and panels from wreckers, for Model 3, Model Y, Model S and Model X.";
+  }
+  if (make) return `Used ${make} parts and batteries in Australia from wreckers.`;
+  return "Used electric and hybrid parts and batteries from Australian wreckers.";
+}
+
 export function partTitle(query: VehicleQuery, parts: Part[]) {
   const make = (query.make && parts[0]?.make) || words(query.make);
   const model = (query.model && parts[0]?.model) || words(query.model);
   const place = query.city ? cityName(query.city, parts[0]?.city) : stateLabel(query.state);
-  if (query.make && query.model && place) return `Used ${make} ${model} parts and batteries in ${place}`;
-  if (query.make && query.model) return `Used ${make} ${model} parts and batteries`;
-  if (query.make && place) return `Used ${make} EV parts and batteries in ${place}`;
-  if (query.make) return `Used ${make} EV parts and batteries`;
+  if (query.make && query.model && place) return `${make} ${model} parts in ${place}`;
+  if (query.make && query.model) return `${make} ${model} parts`;
+  if (query.make && place) return `${make} parts in ${place}`;
+  if (query.make) return `${make} parts`;
   return `Used EV parts and batteries in ${place}`;
 }
 

@@ -3,7 +3,7 @@ import { JsonLd } from "@/components/json-ld";
 import { SearchCard, SearchScreen } from "@/components/search-screen";
 import { partListSchema } from "@/lib/market/schema";
 import { listListings } from "@/lib/market/listings";
-import { citySlugSet, filterParts, parseVehiclePath, partTitle, type ListingRows } from "@/lib/market/search-pages";
+import { citySlugSet, filterParts, parseVehiclePath, partDescription, partTitle, type ListingRows } from "@/lib/market/search-pages";
 
 async function rows(): Promise<ListingRows> {
   try {
@@ -16,16 +16,17 @@ async function rows(): Promise<ListingRows> {
 export const Route = createFileRoute("/parts/$")({
   loader: async ({ params }) => {
     const splat = (params._splat ?? "").trim();
-    if (!splat) return { title: "Used EV parts and batteries", parts: [] };
+    if (!splat) return { title: "Used EV parts and batteries", description: "Used electric and hybrid parts and batteries from Australian wreckers.", parts: [] };
     const data = await rows();
     const query = parseVehiclePath(params._splat ?? "", citySlugSet(data));
     if (!query) throw notFound();
     const parts = filterParts(data.parts, query);
-    return { title: partTitle(query, parts), parts };
+    return { title: partTitle(query, parts), description: partDescription(query, parts), parts };
   },
   head: ({ loaderData, params }) => ({
     meta: [
       { title: `${loaderData?.title ?? "Parts"} | EV Rescue` },
+      { name: "description", content: loaderData?.description || "Used electric and hybrid parts and batteries from Australian wreckers." },
       ...(params._splat?.trim() && loaderData && loaderData.parts.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
     ],
   }),

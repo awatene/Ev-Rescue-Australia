@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { TilePhoto } from "@/components/car-art";
 import { Shell } from "@/components/shell";
@@ -194,6 +194,11 @@ function PartsPage() {
           </button>
         </div>
         <p className="mt-3 text-sm text-muted">{shown} parts</p>
+        <p className="mt-2 text-sm">
+          <Link to="/parts/$" params={{ _splat: "tesla" }} className="font-semibold text-accent underline">
+            Tesla parts
+          </Link>
+        </p>
         {groups.map((group) => (
           <div key={group.label || "closest"} className="mt-4">
             {group.label ? <h2 className="mb-3 text-lg font-semibold">{group.label}</h2> : null}

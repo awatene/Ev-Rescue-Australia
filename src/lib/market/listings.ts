@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { adReview } from "@/lib/market/data";
+import { withListedParts } from "@/lib/market/listed-parts";
 import type { Car, Part, Service, ServiceType, Specs } from "@/lib/market/types";
 
 type ListingRows = { cars: Car[]; parts: Part[]; services: Service[] };
@@ -151,7 +152,7 @@ export const listListings = createServerFn({ method: "GET" }).handler(async (): 
   const cars = await sql<Record<string, unknown>>`select * from cars order by created_at desc`;
   const parts = await sql<Record<string, unknown>>`select * from parts order by created_at desc`;
   const services = await sql<Record<string, unknown>>`select * from services order by created_at desc`;
-  return { cars: cars.map(carFrom), parts: parts.map(partFrom), services: services.map(serviceFrom) };
+  return { cars: cars.map(carFrom), parts: withListedParts(parts.map(partFrom)), services: services.map(serviceFrom) };
 });
 
 export const saveCar = createServerFn({ method: "POST" })
