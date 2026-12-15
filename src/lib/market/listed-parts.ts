@@ -3,6 +3,37 @@ import type { Part } from "@/lib/market/types";
 /** Second-hand EV and hybrid parts from wrecker websites. Phone, website and photos come from that listing. Preview only. */
 export const LISTED_PARTS: Part[] = [
   {
+    id: "listed-part-city-atto-motor",
+    title: "BYD Atto 3 electric drive motor",
+    make: "BYD",
+    model: "Atto 3",
+    year: "2023",
+    state: "VIC",
+    city: "West Footscray",
+    price: 5500,
+    description:
+      "Used 150 kW electric drive motor for a 2023 BYD Atto 3, second generation from March 2022. The listing shows 10,939 km. Photos are from the City Wreckers listing. 397 Somerville Road, West Footscray.",
+    photos: [
+      "/listed-parts/city-atto-motor-0.jpg",
+      "/listed-parts/city-atto-motor-1.jpg",
+      "/listed-parts/city-atto-motor-2.jpg",
+      "/listed-parts/city-atto-motor-3.jpg",
+      "/listed-parts/city-atto-motor-4.jpg",
+      "/listed-parts/city-atto-motor-5.jpg",
+      "/listed-parts/city-atto-motor-6.jpg",
+      "/listed-parts/city-atto-motor-7.jpg",
+      "/listed-parts/city-atto-motor-8.jpg",
+      "/listed-parts/city-atto-motor-9.jpg",
+      "/listed-parts/city-atto-motor-10.jpg",
+    ],
+    featured: false,
+    condition: "used",
+    contactName: "City Wreckers Melbourne",
+    contactEmail: "info@citywrecker.com.au",
+    contactPhone: "(03) 9315 4000",
+    website: "https://www.citywrecker.com.au/byd-atto-3-2023-electric-drive-motor",
+  },
+  {
     id: "listed-part-stwins-tesla-roof",
     title: "Tesla Model 3 roof glass",
     make: "Tesla",
