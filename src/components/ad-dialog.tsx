@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { EXPLOREN_SITES } from "@/lib/market/exploren-sites";
 import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, isPublicAd, partCondition, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
-import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
+import { searchBatteryAds, type WebBatteryAd } from "@/lib/market/battery-ads";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
 import { useMarket } from "@/components/market-provider";
@@ -176,44 +176,60 @@ function fitsCar(part: Part, car: Car) {
   return left === right || left.startsWith(right) || right.startsWith(left);
 }
 
-function batterySearchUrl(car: Car) {
-  const query = `used ${car.year} ${car.make} ${car.model} high voltage battery for sale Australia`;
-  return `https://www.google.com/search?q=${encodeURIComponent(query)}&hl=en-AU&gl=au`;
-}
-
-function NearbyParts({ parts, car, onOpen }: { parts: Part[]; car: Car; onOpen: (id: string) => void }) {
+function NearbyParts({
+  parts,
+  car,
+  web,
+  onOpen,
+}: {
+  parts: Part[];
+  car: Car;
+  web: WebBatteryAd[];
+  onOpen: (id: string) => void;
+}) {
   const batteries = parts.filter((part) => isUsedBattery(part) && fitsCar(part, car));
-  const here = batteries.filter((part) => part.city === car.city);
-  const close = batteries.filter((part) => part.city !== car.city && part.state === car.state);
-  const further = batteries.filter((part) => part.state !== car.state);
   return (
-    <div className="mt-3 rounded-md border border-border p-3 text-sm">
-      <p className="font-semibold">Web search across Australia</p>
-      <p className="mt-1 text-muted">Used {car.year} {car.make} {car.model} high voltage batteries for sale.</p>
-      <a className="mt-2 inline-flex min-h-11 items-center text-accent underline" href={batterySearchUrl(car)} target="_blank" rel="noreferrer">
-        Open the search
-      </a>
-      {!batteries.length ? <p className="mt-3 text-muted">None listed on EV Rescue for this model yet.</p> : null}
-      {here.length ? <PartLinks label={`On EV Rescue, in ${car.city}`} parts={here} onOpen={onOpen} /> : null}
-      {close.length ? <PartLinks label={`On EV Rescue, still in ${car.state}`} parts={close} onOpen={onOpen} spaced /> : null}
-      {further.length ? <PartLinks label="On EV Rescue, other states" parts={further} onOpen={onOpen} spaced /> : null}
-    </div>
-  );
-}
-
-function PartLinks({ label, parts, onOpen, spaced = false }: { label: string; parts: Part[]; onOpen: (id: string) => void; spaced?: boolean }) {
-  return (
-    <div className={spaced ? "mt-3" : ""}>
-      <p className="font-semibold">{label}</p>
-      <ul className="mt-1">
-        {parts.map((part) => (
-          <li key={part.id}>
-            <button type="button" className="min-h-11 text-left text-accent underline" onClick={() => onOpen(part.id)}>
-              {part.title} · {part.city} · {money(part.price)}
+    <div className="mt-3">
+      <p className="text-sm font-semibold">Used batteries across Australia</p>
+      {!batteries.length && !web.length ? (
+        <p className="mt-1 text-sm text-muted">No used battery ads found for this model.</p>
+      ) : (
+        <div className="mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {batteries.map((part) => (
+            <button
+              key={part.id}
+              type="button"
+              className="w-[calc(50%-0.25rem)] shrink-0 snap-start overflow-hidden rounded-md border border-border bg-surface text-left"
+              onClick={() => onOpen(part.id)}
+            >
+              <TilePhoto src={part.photos.find((photo) => photo.trim())} make={part.make} />
+              <div className="px-2 py-2">
+                <p className="line-clamp-2 text-sm font-semibold">{part.title}</p>
+                <p className="mt-1 text-xs">{part.city}</p>
+              </div>
             </button>
-          </li>
-        ))}
-      </ul>
+          ))}
+          {web.map((ad) => (
+            <a
+              key={ad.url}
+              href={ad.url}
+              target="_blank"
+              rel="noreferrer"
+              className="w-[calc(50%-0.25rem)] shrink-0 snap-start overflow-hidden rounded-md border border-border bg-surface text-left"
+            >
+              {ad.image ? (
+                <img src={ad.image} alt="" referrerPolicy="no-referrer" className="aspect-[112/71] w-full object-cover" />
+              ) : (
+                <div className="grid aspect-[112/71] w-full place-items-center bg-bg px-2 text-center text-xs text-muted">Photo on the listing</div>
+              )}
+              <div className="px-2 py-2">
+                <p className="line-clamp-2 text-sm font-semibold">{ad.title}</p>
+                <p className="mt-1 text-xs">{ad.place}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -630,6 +646,8 @@ export function CarDialog({
   const [text, setText] = useState("Hi, is this still available?");
   const [sent, setSent] = useState(false);
   const [showParts, setShowParts] = useState(false);
+  const [webAds, setWebAds] = useState<WebBatteryAd[]>([]);
+  const [webBusy, setWebBusy] = useState(false);
   const [searchNote, setSearchNote] = useState("");
   const batteriesRef = useRef<HTMLDivElement>(null);
   const [batteryBusy, setBatteryBusy] = useState(false);
@@ -654,16 +672,33 @@ export function CarDialog({
     setBatteryResult(null);
     setBatteryError("");
     setShowParts(false);
+    setWebAds([]);
     setSearchNote("");
   }, [car.id, startMessage]);
 
   useEffect(() => {
-    if (!showParts) return;
+    if (!showParts || webBusy) return;
     batteriesRef.current?.scrollIntoView({ block: "center" });
-  }, [showParts, car.id]);
+  }, [showParts, webBusy, car.id, webAds]);
 
   const startedLookup = useRef(false);
   const startedReport = useRef(false);
+
+  async function findBatteries() {
+    if (webBusy) return;
+    setShowParts(true);
+    setSearchNote("");
+    setWebBusy(true);
+    try {
+      const found = await searchBatteryAds({ data: { make: car.make, model: car.model, year: String(car.year) } });
+      setWebAds(found);
+    } catch {
+      setWebAds([]);
+      setSearchNote("The Australia search did not answer. Try again.");
+    } finally {
+      setWebBusy(false);
+    }
+  }
 
   function openReport() {
     if (!user) {
@@ -778,19 +813,15 @@ export function CarDialog({
               </>
             ) : null}
             <div ref={batteriesRef}>
-              <button
-                type="button"
-                className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm"
-                onClick={() => {
-                  setShowParts(true);
-                  const opened = window.open(batterySearchUrl(car), "_blank", "noopener,noreferrer");
-                  setSearchNote(opened ? "" : "The search was blocked. Use Open the search below.");
-                }}
-              >
-                Replacement Batteries
-              </button>
+              {webBusy ? (
+                <Charging className="mt-4" label="Searching Australia…" />
+              ) : (
+                <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={() => void findBatteries()}>
+                  Replacement Batteries
+                </button>
+              )}
               {searchNote ? <p className="mt-2 text-sm text-muted">{searchNote}</p> : null}
-              {showParts ? <NearbyParts parts={parts} car={car} onOpen={onOpenPart} /> : null}
+              {showParts && !webBusy ? <NearbyParts parts={parts} car={car} web={webAds} onOpen={onOpenPart} /> : null}
             </div>
             <RegionPreview state={car.state} city={car.city} pin large short />
           </>
