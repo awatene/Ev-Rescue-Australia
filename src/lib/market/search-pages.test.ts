@@ -70,6 +70,16 @@ test("a search address reads back as make, model and state", () => {
   assert.equal(parseVehiclePath("tesla/model-3/extra/nsw"), null);
 });
 
+test("a Tesla Model Y search uses one Australia page", () => {
+  const listed = car({ model: "Model Y Long Range", state: "QLD", city: "Gold Coast", year: 2022, km: 63000, price: 45900 });
+  const paths = searchPaths({ cars: [listed], parts: [], services: [] });
+  assert.ok(paths.includes("/cars/tesla/model-y"));
+  assert.ok(paths.includes("/cars/tesla/model-y/qld"));
+  assert.ok(paths.includes("/cars/tesla/model-y-long-range"));
+  assert.equal(carTitle({ make: "tesla", model: "model-y" }, [listed]), "Tesla Model Y for sale in Australia");
+  assert.equal(carTitle({ make: "tesla", model: "model-y-long-range", state: "qld" }, [listed]), "Tesla Model Y for sale in Queensland");
+});
+
 test("the page name uses the listing spelling", () => {
   assert.equal(carTitle({ make: "tesla", model: "model-3-rwd", state: "nsw" }, [car({})]), "Used Tesla Model 3 RWD for sale in New South Wales");
   assert.equal(carTitle({ make: "tesla", city: "sydney" }, [car({})]), "Used Tesla electric and hybrid vehicles for sale in Sydney");

@@ -3,7 +3,9 @@ import { demoSpecs, factsFor } from "@/lib/market/data";
 
 export type BatteryLookup = {
   chemistry: string;
+  makeup: string;
   capacity: string;
+  range: string;
   note: string;
   longevity: string;
   videoUrl: string;
@@ -35,14 +37,107 @@ async function realYoutube(url: string) {
   }
 }
 
+const LFP = { chemistry: "LFP", makeup: "Lithium iron phosphate (LiFePO4), called LFP" };
+const NMC = { chemistry: "NMC", makeup: "Lithium nickel manganese cobalt oxide (LiNiMnCoO2), called NMC" };
+const NCA = { chemistry: "NCA", makeup: "Lithium nickel cobalt aluminium oxide (LiNiCoAlO2), called NCA" };
+
+function namedChemistry(make: string, model: string, year: string) {
+  const key = `${make} ${model}`.toLowerCase();
+  const built = Number(year) || 0;
+  if (key.includes("model y") && /rwd|rear-wheel|standard/.test(key)) return LFP;
+  if (key.includes("model y")) return NMC;
+  if (key.includes("model 3") && /rwd|rear-wheel|standard/.test(key)) return built > 0 && built < 2021 ? NCA : LFP;
+  if (key.includes("model 3") || key.includes("model s") || key.includes("model x")) return key.includes("model 3") ? NMC : NCA;
+  if (/atto|dolphin|\bseal\b|blade|ev5|ora/.test(key)) return LFP;
+  if (/ioniq|ev6|ev9|kona electric|niro ev|leaf|zs ev|mg4|xc40|polestar|ix3/.test(key)) return NMC;
+  return null;
+}
+
+function expandChemistry(value: string) {
+  const text = value.toUpperCase();
+  if (text.includes("LIFEPO") || /\bLFP\b/.test(text) || text.includes("IRON PHOSPHATE")) return LFP;
+  if (/\bNCA\b/.test(text) || text.includes("COBALT ALUM")) return NCA;
+  if (/\bNMC\b/.test(text) || text.includes("MANGANESE COBALT")) return NMC;
+  return null;
+}
+
+const VIN_YEAR: Record<string, number> = {
+  A: 2010, B: 2011, C: 2012, D: 2013, E: 2014, F: 2015, G: 2016, H: 2017,
+  J: 2018, K: 2019, L: 2020, M: 2021, N: 2022, P: 2023, R: 2024, S: 2025,
+  T: 2026, V: 2027, W: 2028, X: 2029, Y: 2030,
+};
+
+function teslaDrive(model: string, motor: string) {
+  if (model === "Y") {
+    if ("DJRS".includes(motor)) return "Rear-wheel drive";
+    if ("EK".includes(motor)) return "Long Range";
+    if ("FL".includes(motor)) return "Performance";
+  }
+  if (model === "3") {
+    if ("AJRS".includes(motor)) return "Rear-wheel drive";
+    if ("BK".includes(motor)) return "Long Range";
+    if ("CT".includes(motor)) return "Performance";
+  }
+  return "";
+}
+
+function teslaFromVin(vin: string) {
+  const clean = vin.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(clean)) return null;
+  const plant = clean.slice(0, 3);
+  if (plant !== "LRW" && plant !== "5YJ" && plant !== "7SA" && plant !== "XP7" && plant !== "7G2") return null;
+  const model = clean[3] ?? "";
+  const battery = clean[6] ?? "";
+  const motor = clean[7] ?? "";
+  const year = VIN_YEAR[clean[9] ?? ""] ?? 0;
+  const shanghaiOrBerlin = plant === "LRW" || plant === "XP7";
+  const chem = battery === "F" ? LFP : battery === "E" && shanghaiOrBerlin ? NMC : null;
+  if (!chem || (model !== "Y" && model !== "3")) return null;
+  const drive = teslaDrive(model, motor);
+  if (!drive) return null;
+  const recent = year >= 2025;
+  const highland = year >= 2024;
+  let km = "";
+  let pack = "";
+  if (model === "Y" && drive === "Rear-wheel drive") {
+    km = recent ? "466" : "455";
+    pack = recent ? "about 63 kWh" : "about 60 kWh";
+  } else if (model === "Y" && drive === "Long Range") {
+    km = recent ? "600" : "533";
+    pack = recent ? "about 79 kWh" : "about 75 kWh";
+  } else if (model === "Y" && drive === "Performance") {
+    km = recent ? "580" : "514";
+    pack = "about 75 kWh";
+  } else if (model === "3" && drive === "Rear-wheel drive") {
+    km = highland ? "513" : "491";
+    pack = "about 60 kWh";
+  } else if (model === "3" && drive === "Long Range") {
+    km = highland ? "629" : "602";
+    pack = "about 75 kWh";
+  } else if (model === "3" && drive === "Performance") {
+    km = highland ? "528" : "547";
+    pack = "about 75 kWh";
+  }
+  if (!km) return null;
+  return {
+    ...chem,
+    capacity: pack,
+    range: `From this VIN: about ${km} km WLTP for the ${drive} pack${year ? ` (${year})` : ""}. Listed range for this battery, not a test of this car.`,
+    note: "Read from the VIN battery and motor characters.",
+  };
+}
+
 function localLookup(make: string, model: string, year: string): BatteryLookup {
   const specs = demoSpecs(make, model, year, "");
   const facts = factsFor(make, model);
   const pack = specs.battery.replace(/^Typical for this model:\s*/i, "");
-  const chemistry = /LFP/i.test(`${pack} ${facts.battery}`) ? "LFP" : /NMC/i.test(facts.battery) ? "NMC" : /NCA/i.test(facts.battery) ? "NCA" : "Varies by model";
+  const named = namedChemistry(make, model, year) ?? expandChemistry(`${pack} ${facts.battery}`);
+  const modelRange = specs.range.replace(/^Typical for this model:\s*/i, "");
   return {
-    chemistry,
+    chemistry: named?.chemistry || "Not listed",
+    makeup: named?.makeup || "Chemical makeup is not published for this exact model. Ask the seller which pack this car has.",
     capacity: pack,
+    range: `No VIN on this ad, so this is the model’s usual band, not one car: ${modelRange}.`,
     note: facts.battery,
     longevity:
       "Most of these batteries are built for about 15–20 years and often lose around 1–2% of capacity a year. Many still hold more than 80% after a long life of normal driving. That is typical for the model, not a test of this exact car.",
@@ -59,7 +154,15 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
     const year = clip(data.year, 4);
     const vin = clip(data.vin, 17);
     if (!make || !model || !year) throw new Error("Choose the make, model and year first.");
+    const fromVin = teslaFromVin(vin);
     const fallback = localLookup(make, model, year);
+    if (fromVin) {
+      fallback.chemistry = fromVin.chemistry;
+      fallback.makeup = fromVin.makeup;
+      fallback.capacity = fromVin.capacity;
+      fallback.range = fromVin.range;
+      fallback.note = fromVin.note;
+    }
     const apiKey = process.env.XAI_API_KEY;
     if (!apiKey) return fallback;
     try {
@@ -75,7 +178,7 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
             {
               role: "system",
               content:
-                "You answer with JSON only, no markdown. Keys: chemistry, capacity, note, longevity, videoUrl, videoTitle. chemistry is the usual battery chemistry for that model year, such as LFP, NMC or NCA, or Unknown. capacity is the usual pack size, or a short range if that model had more than one, or Unknown. note is one short sentence. longevity is two short sentences on how long this type of battery usually lasts in real use: years, about how much capacity it loses each year, and kilometres if that is published. Say the figures are typical for the model, not a test of one exact car. videoUrl is a real YouTube watch link of a real-world battery degradation or long-term road test of this model or this battery type. If you are not certain that exact video exists, use an empty string. videoTitle is that video's name, or empty. Use published information only. Never claim this is a reading of one exact car.",
+                "You answer with JSON only, no markdown. Keys: chemistry, makeup, capacity, note, longevity, videoUrl, videoTitle. chemistry is LFP, NMC, NCA, or Unknown. makeup is the chemical name and formula, such as Lithium iron phosphate (LiFePO4). capacity is the usual pack size, or a short range if that model had more than one, or Unknown. note is one short sentence. longevity is two short sentences on how long this type of battery usually lasts in real use: years, about how much capacity it loses each year, and kilometres if that is published. Say the figures are typical for the model, not a test of one exact car. videoUrl is a real YouTube watch link of a real-world battery degradation or long-term road test of this model or this battery type. If you are not certain that exact video exists, use an empty string. videoTitle is that video's name, or empty. Use published information only. Never claim this is a reading of one exact car.",
             },
             {
               role: "user",
@@ -89,14 +192,17 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
       const raw = body.choices?.[0]?.message?.content ?? "";
       const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
       const parsed = JSON.parse(json) as Partial<BatteryLookup>;
-      const chemistry = clip(parsed.chemistry, 40) || "Unknown";
-      const capacity = clip(parsed.capacity, 60) || "Unknown";
-      const note = clip(parsed.note, 220) || "This is typical for the model, not a reading of this exact car.";
+      const named = fromVin ?? namedChemistry(make, model, year) ?? expandChemistry(clip(parsed.chemistry, 80)) ?? expandChemistry(clip(parsed.makeup, 120));
+      const chemistry = named?.chemistry || (clip(parsed.chemistry, 40) && clip(parsed.chemistry, 40) !== "Unknown" ? clip(parsed.chemistry, 40) : fallback.chemistry);
+      const makeup = named?.makeup || clip(parsed.makeup, 160) || fallback.makeup;
+      const capacity = fromVin?.capacity || clip(parsed.capacity, 60) || fallback.capacity || "Unknown";
+      const range = fromVin?.range || fallback.range;
+      const note = fromVin?.note || clip(parsed.note, 220) || "This is typical for the model, not a reading of this exact car.";
       const longevity =
         clip(parsed.longevity, 420) ||
         "Most modern EV batteries are built to last about 15–20 years and often keep more than 80% of their capacity after many years of normal driving. That is typical for the model, not a test of this exact car.";
       const video = await realYoutube(clip(parsed.videoUrl, 180));
-      return { chemistry, capacity, note, longevity, ...video };
+      return { chemistry, makeup, capacity, range, note, longevity, ...video };
     } catch {
       return fallback;
     }

@@ -1,9 +1,9 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { JsonLd } from "@/components/json-ld";
 import { SearchCard, SearchScreen } from "@/components/search-screen";
-import { carListSchema } from "@/lib/market/schema";
+import { carListSchema, SITE_ORIGIN } from "@/lib/market/schema";
 import { listListings } from "@/lib/market/listings";
-import { carTitle, citySlugSet, filterCars, parseVehiclePath, type ListingRows } from "@/lib/market/search-pages";
+import { carDescription, carTitle, citySlugSet, filterCars, parseVehiclePath, type ListingRows } from "@/lib/market/search-pages";
 
 async function rows(): Promise<ListingRows> {
   try {
@@ -16,18 +16,26 @@ async function rows(): Promise<ListingRows> {
 export const Route = createFileRoute("/cars/$")({
   loader: async ({ params }) => {
     const splat = (params._splat ?? "").trim();
-    if (!splat) return { title: "Used electric and hybrid vehicles for sale in Australia", cars: [] };
+    if (!splat) return { title: "Used electric and hybrid vehicles for sale in Australia", description: "", canonical: "", cars: [] };
     const data = await rows();
     const query = parseVehiclePath(params._splat ?? "", citySlugSet(data));
     if (!query) throw notFound();
     const cars = filterCars(data.cars, query, false);
-    return { title: carTitle(query, cars), cars };
+    const modelY = query.make === "tesla" && (query.model === "model-y" || query.model?.startsWith("model-y-"));
+    return {
+      title: carTitle(query, cars),
+      description: carDescription(query, cars),
+      canonical: modelY ? `${SITE_ORIGIN}/cars/tesla/model-y` : "",
+      cars,
+    };
   },
   head: ({ loaderData, params }) => ({
     meta: [
       { title: `${loaderData?.title ?? "Vehicles"} | EV Rescue` },
+      ...(loaderData?.description ? [{ name: "description", content: loaderData.description }] : []),
       ...(params._splat?.trim() && loaderData && loaderData.cars.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
     ],
+    links: loaderData?.canonical ? [{ rel: "canonical", href: loaderData.canonical }] : [],
   }),
   component: CarsSearchPage,
 });

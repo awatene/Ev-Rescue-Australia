@@ -60,6 +60,18 @@ function stateLabel(value?: string) {
   return STATE_LABEL[value.toLowerCase()] || value.toUpperCase();
 }
 
+function modelFamily(model: string) {
+  const slug = slugify(model);
+  if (slug === "model-y" || slug.startsWith("model-y-")) return "model-y";
+  return "";
+}
+
+function modelMatches(carModel: string, queryModel: string) {
+  const model = slugify(carModel);
+  if (model === queryModel) return true;
+  return queryModel === "model-y" && modelFamily(model) === "model-y";
+}
+
 function isCitySlug(value: string, cities: Set<string>) {
   return cities.has(value) && !isStateSlug(value);
 }
@@ -121,9 +133,12 @@ function vehiclePaths(base: string, item: { make: string; model: string; state: 
   if (state) paths.push(`${base}/${make}/${state}`);
   if (city && city !== make && city !== model) paths.push(`${base}/${make}/${city}`);
   if (withModel && model && !isStateSlug(model)) {
-    paths.push(`${base}/${make}/${model}`);
-    if (state) paths.push(`${base}/${make}/${model}/${state}`);
-    if (city && city !== model) paths.push(`${base}/${make}/${model}/${city}`);
+    const models = modelFamily(model) && modelFamily(model) !== model ? [modelFamily(model), model] : [model];
+    for (const slug of models) {
+      paths.push(`${base}/${make}/${slug}`);
+      if (state) paths.push(`${base}/${make}/${slug}/${state}`);
+      if (city && city !== slug) paths.push(`${base}/${make}/${slug}/${city}`);
+    }
   }
   return paths;
 }
@@ -161,7 +176,7 @@ export function filterCars(cars: Car[], query: VehicleQuery, ebike: boolean) {
     if (!isPublicAd(car) || isEbikeCar(car) !== ebike) return false;
     if (query.writeoff && !car.writeoff) return false;
     if (query.make && slugify(car.make) !== query.make) return false;
-    if (query.model && slugify(car.model) !== query.model) return false;
+    if (query.model && !modelMatches(car.model, query.model)) return false;
     if (query.state && slugify(car.state) !== query.state && !isNationwide(car.state)) return false;
     if (query.city && slugify(car.city) !== query.city && car.city !== ALL_CITIES) return false;
     return true;
@@ -198,6 +213,9 @@ export function carTitle(query: VehicleQuery, cars: Car[]) {
   const make = (query.make && cars[0]?.make) || words(query.make);
   const model = (query.model && cars[0]?.model) || words(query.model);
   const place = query.city ? cityName(query.city, cars[0]?.city) : stateLabel(query.state);
+  if (query.make === "tesla" && modelFamily(query.model || "")) {
+    return `Tesla Model Y for sale in ${place || "Australia"}`;
+  }
   if (query.writeoff) {
     return `Repaired write-off electric and hybrid vehicles for sale in ${place || "Australia"}`;
   }
@@ -206,6 +224,14 @@ export function carTitle(query: VehicleQuery, cars: Car[]) {
   if (query.make && place) return `Used ${make} electric and hybrid vehicles for sale in ${place}`;
   if (query.make) return `Used ${make} electric and hybrid vehicles for sale in Australia`;
   return `Used electric and hybrid vehicles for sale in ${place}`;
+}
+
+export function carDescription(query: VehicleQuery, cars: Car[]) {
+  if (query.make === "tesla" && modelFamily(query.model || "") && cars[0]) {
+    const car = cars[0];
+    return `${car.year} Tesla Model Y for sale in ${car.city || "Australia"}. ${car.km.toLocaleString("en-AU")} km, $${car.price.toLocaleString("en-AU")}. Used Tesla Model Y in Australia.`;
+  }
+  return "";
 }
 
 export function partDescription(query: VehicleQuery, parts: Part[]) {

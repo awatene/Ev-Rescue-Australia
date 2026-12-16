@@ -198,7 +198,15 @@ function BatteryResult({ found, make, model, year }: { found: BatteryLookup; mak
   return (
     <div className="mt-2 rounded-md bg-bg p-3 text-sm">
       <p>
-        Typical for this model: {found.chemistry}, {found.capacity}. {found.note}
+        <span className="font-semibold">Chemical makeup: </span>
+        {found.makeup || found.chemistry}
+      </p>
+      <p className="mt-2">
+        <span className="font-semibold">Range: </span>
+        {found.range}
+      </p>
+      <p className="mt-2">
+        Typical pack: {found.capacity}. {found.note}
       </p>
       <p className="mt-2">{found.longevity}</p>
       <p className="mt-2 text-muted">Not a reading of this exact car.</p>
