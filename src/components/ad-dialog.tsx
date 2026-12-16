@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { EXPLOREN_SITES } from "@/lib/market/exploren-sites";
-import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, isPublicAd, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
+import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, isPublicAd, partCondition, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
@@ -157,22 +157,53 @@ function SellerCard({ name, detail, email }: { name: string; detail: string; ema
   );
 }
 
+function isUsedBattery(part: Part) {
+  return isPublicAd(part) && partCondition(part) === "used" && /\bbatter(?:y|ies)\b/i.test(part.title);
+}
+
+function modelFamily(model: string) {
+  return model
+    .toLowerCase()
+    .replace(/\b(long range|performance|rwd|awd|standard range|rear-wheel drive|hybrid|phev|e-power|recharge|electric)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function fitsCar(part: Part, car: Car) {
+  if (part.make.toLowerCase() !== car.make.toLowerCase()) return false;
+  const left = modelFamily(car.model);
+  const right = modelFamily(part.model);
+  return left === right || left.startsWith(right) || right.startsWith(left);
+}
+
+function batterySearchUrl(car: Car) {
+  const query = `used ${car.year} ${car.make} ${car.model} high voltage battery for sale Australia`;
+  return `https://www.google.com/search?q=${encodeURIComponent(query)}&hl=en-AU&gl=au`;
+}
+
 function NearbyParts({ parts, car, onOpen }: { parts: Part[]; car: Car; onOpen: (id: string) => void }) {
-  const fitting = parts.filter((part) => isPublicAd(part) && part.make === car.make && part.model === car.model && part.state === car.state);
-  const here = fitting.filter((part) => part.city === car.city);
-  const close = fitting.filter((part) => part.city !== car.city);
+  const batteries = parts.filter((part) => isUsedBattery(part) && fitsCar(part, car));
+  const here = batteries.filter((part) => part.city === car.city);
+  const close = batteries.filter((part) => part.city !== car.city && part.state === car.state);
+  const further = batteries.filter((part) => part.state !== car.state);
   return (
     <div className="mt-3 rounded-md border border-border p-3 text-sm">
-      {!here.length && !close.length ? <p className="text-muted">None listed in or near {car.city} for this model yet.</p> : null}
-      {here.length ? <PartLinks label={`In ${car.city}`} parts={here} onOpen={onOpen} /> : null}
-      {close.length ? <PartLinks label={`Close by, still in ${car.state}`} parts={close} onOpen={onOpen} /> : null}
+      <p className="font-semibold">Web search across Australia</p>
+      <p className="mt-1 text-muted">Used {car.year} {car.make} {car.model} high voltage batteries for sale.</p>
+      <a className="mt-2 inline-flex min-h-11 items-center text-accent underline" href={batterySearchUrl(car)} target="_blank" rel="noreferrer">
+        Open the search
+      </a>
+      {!batteries.length ? <p className="mt-3 text-muted">None listed on EV Rescue for this model yet.</p> : null}
+      {here.length ? <PartLinks label={`On EV Rescue, in ${car.city}`} parts={here} onOpen={onOpen} /> : null}
+      {close.length ? <PartLinks label={`On EV Rescue, still in ${car.state}`} parts={close} onOpen={onOpen} spaced /> : null}
+      {further.length ? <PartLinks label="On EV Rescue, other states" parts={further} onOpen={onOpen} spaced /> : null}
     </div>
   );
 }
 
-function PartLinks({ label, parts, onOpen }: { label: string; parts: Part[]; onOpen: (id: string) => void }) {
+function PartLinks({ label, parts, onOpen, spaced = false }: { label: string; parts: Part[]; onOpen: (id: string) => void; spaced?: boolean }) {
   return (
-    <div className={label.startsWith("Close") ? "mt-3" : ""}>
+    <div className={spaced ? "mt-3" : ""}>
       <p className="font-semibold">{label}</p>
       <ul className="mt-1">
         {parts.map((part) => (
@@ -599,6 +630,8 @@ export function CarDialog({
   const [text, setText] = useState("Hi, is this still available?");
   const [sent, setSent] = useState(false);
   const [showParts, setShowParts] = useState(false);
+  const [searchNote, setSearchNote] = useState("");
+  const batteriesRef = useRef<HTMLDivElement>(null);
   const [batteryBusy, setBatteryBusy] = useState(false);
   const [batteryError, setBatteryError] = useState("");
   const [batteryResult, setBatteryResult] = useState<BatteryLookup | null>(null);
@@ -620,7 +653,14 @@ export function CarDialog({
     setSent(false);
     setBatteryResult(null);
     setBatteryError("");
+    setShowParts(false);
+    setSearchNote("");
   }, [car.id, startMessage]);
+
+  useEffect(() => {
+    if (!showParts) return;
+    batteriesRef.current?.scrollIntoView({ block: "center" });
+  }, [showParts, car.id]);
 
   const startedLookup = useRef(false);
   const startedReport = useRef(false);
@@ -737,10 +777,21 @@ export function CarDialog({
                 {reportNote ? <p className="mt-2 text-sm text-muted">{reportNote}</p> : null}
               </>
             ) : null}
-            <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={() => setShowParts((open) => !open)}>
-              Parts for this car
-            </button>
-            {showParts ? <NearbyParts parts={parts} car={car} onOpen={onOpenPart} /> : null}
+            <div ref={batteriesRef}>
+              <button
+                type="button"
+                className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm"
+                onClick={() => {
+                  setShowParts(true);
+                  const opened = window.open(batterySearchUrl(car), "_blank", "noopener,noreferrer");
+                  setSearchNote(opened ? "" : "The search was blocked. Use Open the search below.");
+                }}
+              >
+                Replacement Batteries
+              </button>
+              {searchNote ? <p className="mt-2 text-sm text-muted">{searchNote}</p> : null}
+              {showParts ? <NearbyParts parts={parts} car={car} onOpen={onOpenPart} /> : null}
+            </div>
             <RegionPreview state={car.state} city={car.city} pin large short />
           </>
         }
