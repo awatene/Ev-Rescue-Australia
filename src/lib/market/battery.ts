@@ -21,6 +21,37 @@ function youtubeId(value: string) {
   return match?.[1] ?? "";
 }
 
+async function youtubeSearch(make: string, model: string, year: string) {
+  const key = process.env.YOUTUBE_API_KEY?.trim();
+  if (!key) return { videoUrl: "", videoTitle: "" };
+  const url = new URL("https://www.googleapis.com/youtube/v3/search");
+  url.searchParams.set("part", "snippet");
+  url.searchParams.set("type", "video");
+  url.searchParams.set("videoEmbeddable", "true");
+  url.searchParams.set("maxResults", "3");
+  url.searchParams.set("safeSearch", "moderate");
+  url.searchParams.set("relevanceLanguage", "en");
+  url.searchParams.set("regionCode", "AU");
+  url.searchParams.set("q", `${year} ${make} ${model} EV battery real world test`);
+  url.searchParams.set("key", key);
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return { videoUrl: "", videoTitle: "" };
+    const body = (await response.json()) as {
+      items?: Array<{ id?: { videoId?: string }; snippet?: { title?: string } }>;
+    };
+    const hit = body.items?.find((item) => /^[A-Za-z0-9_-]{11}$/.test(item.id?.videoId ?? ""));
+    const id = hit?.id?.videoId;
+    if (!id) return { videoUrl: "", videoTitle: "" };
+    return {
+      videoUrl: `https://www.youtube.com/watch?v=${id}`,
+      videoTitle: clip(hit?.snippet?.title, 140) || "Real-world battery test",
+    };
+  } catch {
+    return { videoUrl: "", videoTitle: "" };
+  }
+}
+
 async function realYoutube(url: string) {
   const id = youtubeId(url);
   if (!id) return { videoUrl: "", videoTitle: "" };
@@ -163,6 +194,11 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
       fallback.range = fromVin.range;
       fallback.note = fromVin.note;
     }
+    const searched = await youtubeSearch(make, model, year);
+    if (searched.videoUrl) {
+      fallback.videoUrl = searched.videoUrl;
+      fallback.videoTitle = searched.videoTitle;
+    }
     const apiKey = process.env.XAI_API_KEY;
     if (!apiKey) return fallback;
     try {
@@ -201,7 +237,7 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
       const longevity =
         clip(parsed.longevity, 420) ||
         "Most modern EV batteries are built to last about 15–20 years and often keep more than 80% of their capacity after many years of normal driving. That is typical for the model, not a test of this exact car.";
-      const video = await realYoutube(clip(parsed.videoUrl, 180));
+      const video = searched.videoUrl ? searched : await realYoutube(clip(parsed.videoUrl, 180));
       return { chemistry, makeup, capacity, range, note, longevity, ...video };
     } catch {
       return fallback;

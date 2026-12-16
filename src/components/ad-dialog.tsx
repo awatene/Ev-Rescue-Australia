@@ -211,13 +211,16 @@ function BatteryResult({ found, make, model, year }: { found: BatteryLookup; mak
       <p className="mt-2">{found.longevity}</p>
       <p className="mt-2 text-muted">Not a reading of this exact car.</p>
       {id ? (
-        <iframe
-          className="mt-3 aspect-video w-full rounded-md"
-          src={`https://www.youtube-nocookie.com/embed/${id}`}
-          title={found.videoTitle || "Real-world battery test"}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-        />
+        <>
+          {found.videoTitle ? <p className="mt-3 font-semibold">{found.videoTitle}</p> : null}
+          <iframe
+            className="mt-2 aspect-video w-full rounded-md"
+            src={`https://www.youtube-nocookie.com/embed/${id}`}
+            title={found.videoTitle || "Real-world battery test"}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
+        </>
       ) : (
         <a className="mt-3 inline-flex min-h-11 items-center text-accent underline" href={search} target="_blank" rel="noreferrer">
           Real-world battery tests on YouTube
