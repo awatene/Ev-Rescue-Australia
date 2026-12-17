@@ -202,7 +202,7 @@ function BatteryResult({ found, make, model, year }: { found: BatteryLookup; mak
   const tiles = (found.videos?.length ? found.videos : found.videoUrl ? [{ url: found.videoUrl, title: found.videoTitle }] : [])
     .map((video) => ({ ...video, id: youtubeId(video.url) }))
     .filter((video) => video.id)
-    .slice(0, 2);
+    .slice(0, 6);
   return (
     <div className="mt-2 rounded-md bg-bg p-3 text-sm">
       <p>
@@ -219,9 +219,9 @@ function BatteryResult({ found, make, model, year }: { found: BatteryLookup; mak
       <p className="mt-2">{found.longevity}</p>
       <p className="mt-2 text-muted">Not a reading of this exact car.</p>
       {tiles.length ? (
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {tiles.map((video) => (
-            <div key={video.id} className="overflow-hidden rounded-md border border-border bg-surface">
+            <div key={video.id} className="w-[46%] shrink-0 snap-start overflow-hidden rounded-md border border-border bg-surface">
               {playing === video.id ? (
                 <iframe
                   className="aspect-video w-full"

@@ -50,7 +50,7 @@ function pairVideos(raw: string, make: string, model: string) {
     if (/problem|don't buy|dont buy|no award|regret|dislike|fail|worst|avoid|fire|recall|replacement|warning/.test(text)) score -= 8;
     hits.push({ videoUrl: `https://www.youtube.com/watch?v=${id}`, videoTitle: title, score });
   }
-  return hits.sort((a, b) => b.score - a.score).slice(0, 2).map(({ videoUrl, videoTitle }) => ({ videoUrl, videoTitle }));
+  return hits.sort((a, b) => b.score - a.score).slice(0, 6).map(({ videoUrl, videoTitle }) => ({ videoUrl, videoTitle }));
 }
 
 async function youtubeSearch(make: string, model: string, year: string) {
@@ -80,7 +80,7 @@ async function youtubeSearch(make: string, model: string, year: string) {
             videoTitle: clip(item.snippet?.title, 140) || `${make} ${model} battery`,
           }))
           .filter((item) => sameCarTitle(item.videoTitle, make, model))
-          .slice(0, 2);
+          .slice(0, 6);
         if (hits.length) return hits;
       }
     } catch {
@@ -248,7 +248,7 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
       fallback.note = fromVin.note;
     }
     const searched = await youtubeSearch(make, model, year);
-    const videos = searched.slice(0, 2).map((hit) => ({ url: hit.videoUrl, title: hit.videoTitle }));
+    const videos = searched.slice(0, 6).map((hit) => ({ url: hit.videoUrl, title: hit.videoTitle }));
     if (videos[0]) {
       fallback.videoUrl = videos[0].url;
       fallback.videoTitle = videos[0].title;
