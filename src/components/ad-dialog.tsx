@@ -2,9 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { EXPLOREN_SITES } from "@/lib/market/exploren-sites";
-import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, isPublicAd, partCondition, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
+import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
-import { searchBatteryAds, type WebBatteryAd } from "@/lib/market/battery-ads";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
 import { useMarket } from "@/components/market-provider";
@@ -155,145 +154,6 @@ function SellerCard({ name, detail, email }: { name: string; detail: string; ema
         </div>
       </div>
     </section>
-  );
-}
-
-function isUsedBattery(part: Part) {
-  const text = `${part.title} ${part.description || ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (!/batter/.test(text)) return false;
-  if (/12v|16v|auxiliary|auxbattery|tray|terminal|cable|holder|clamp|alternator|engine|motor|inverter/.test(text)) return false;
-  return isPublicAd(part) && partCondition(part) === "used";
-}
-
-function modelFamily(model: string) {
-  return model
-    .toLowerCase()
-    .replace(/\b(long range|performance|rwd|awd|standard range|rear-wheel drive|hybrid|phev|e-power|recharge|electric)\b/g, " ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
-function fitsCar(part: Part, car: { make: string; model: string }) {
-  if (part.make.toLowerCase() !== car.make.toLowerCase()) return false;
-  const left = modelFamily(car.model);
-  const right = modelFamily(part.model);
-  return left === right || left.startsWith(right) || right.startsWith(left);
-}
-
-function mentionsListedCar(ad: WebBatteryAd, car: { make: string; model: string }) {
-  const text = `${ad.title} ${ad.url}`.toLowerCase();
-  const make = car.make.toLowerCase();
-  const skip = new Set(["recharge", "long", "range", "hybrid", "electric", "pure", "auto", "awd", "rwd", "phev"]);
-  const keys = car.model
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((token) => token && !skip.has(token) && (token.length >= 2 || /\d/.test(token)));
-  if (!keys.length || !keys.every((token) => text.includes(token))) return false;
-  if (make.length >= 2 && text.includes(make)) return true;
-  return keys.some((token) => token.length >= 3 && token !== "model");
-}
-
-function siteHost(url: string) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}
-
-function NearbyParts({
-  parts,
-  car,
-  web,
-  onOpen,
-}: {
-  parts: Part[];
-  car: { make: string; model: string };
-  web: WebBatteryAd[];
-  onOpen: (id: string) => void;
-}) {
-  const [picked, setPicked] = useState("");
-  const opened = useRef(false);
-  const batteries = parts.filter((part) => isUsedBattery(part) && fitsCar(part, car));
-  const listed = web.filter((ad) => mentionsListedCar(ad, car));
-  const first = listed[0]?.url ?? "";
-  const chosen = listed.find((ad) => ad.url === picked);
-
-  useEffect(() => {
-    if (opened.current || !first) return;
-    opened.current = true;
-    setPicked(first);
-  }, [first]);
-  return (
-    <div className="mt-3 rounded-md border border-border p-3">
-      <p className="text-sm font-semibold">Used HV batteries</p>
-      {!batteries.length && listed.length > 0 && listed.every((ad) => ad.overseas) ? (
-        <p className="mt-1 text-sm text-muted">None found in Australia. Showing overseas.</p>
-      ) : null}
-      {!batteries.length && !listed.length ? (
-        <p className="mt-1 text-sm text-muted">No used battery ads found for this model.</p>
-      ) : (
-        <div className="mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {batteries.map((part) => (
-            <button
-              key={part.id}
-              type="button"
-              className="w-[calc(50%-0.25rem)] shrink-0 snap-start overflow-hidden rounded-md border border-border bg-surface text-left"
-              onClick={() => onOpen(part.id)}
-            >
-              <TilePhoto src={part.photos.find((photo) => photo.trim())} make={part.make} />
-              <div className="px-2 py-2">
-                <p className="line-clamp-2 text-sm font-semibold">{part.title}</p>
-                <p className="mt-1 text-sm font-semibold">{money(part.price)}</p>
-                <p className="text-xs text-muted">{part.city}</p>
-              </div>
-            </button>
-          ))}
-          {listed.map((ad) => (
-            <button
-              key={ad.url}
-              type="button"
-              className="w-[calc(50%-0.25rem)] shrink-0 snap-start overflow-hidden rounded-md border border-border bg-surface text-left"
-              onClick={() => setPicked(ad.url)}
-            >
-              {ad.image ? (
-                <img src={ad.image} alt="" referrerPolicy="no-referrer" className="aspect-[112/71] w-full object-cover" />
-              ) : null}
-              <div className="px-2 py-2">
-                <p className="line-clamp-2 text-sm font-semibold">{ad.title}</p>
-                {ad.price ? <p className="mt-1 text-sm font-semibold">{ad.price}</p> : null}
-                <p className="text-xs text-muted">{siteHost(ad.url)}</p>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-      {chosen ? (
-        <div className="fixed inset-0 z-[1400] flex flex-col bg-surface">
-          <div className="flex items-center justify-between bg-black px-2 py-2">
-            <button type="button" className="min-h-11 rounded-md px-4 text-sm font-semibold text-white" onClick={() => setPicked("")}>
-              Back
-            </button>
-            <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-white" onClick={() => setPicked("")} aria-label="Close">
-              ×
-            </button>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {chosen.image ? (
-              <img src={chosen.image} alt="" referrerPolicy="no-referrer" className="max-h-[52vh] w-full bg-black object-contain" />
-            ) : (
-              <div className="grid h-40 place-items-center bg-black px-4 text-center text-sm text-white">{siteHost(chosen.url)}</div>
-            )}
-            <div className="mx-auto w-full max-w-3xl px-4 py-4">
-              {chosen.price ? <p className="text-3xl font-bold">{chosen.price}</p> : null}
-              <h2 className="mt-1 text-xl font-semibold">{chosen.title}</h2>
-              <p className="mt-3 break-all text-sm font-semibold">{siteHost(chosen.url)}</p>
-              <p className="mt-2 text-sm text-muted">This website has a used HV battery for this car.</p>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </div>
   );
 }
 
@@ -677,65 +537,6 @@ function OtherCars({ currentId, onOpen }: { currentId: string; onOpen: (id: stri
   );
 }
 
-function BatterySearch({
-  make,
-  model,
-  year,
-  parts,
-  onOpenPart,
-}: {
-  make: string;
-  model: string;
-  year: string;
-  parts: Part[];
-  onOpenPart: (id: string) => void;
-}) {
-  const [showParts, setShowParts] = useState(false);
-  const [webAds, setWebAds] = useState<WebBatteryAd[]>([]);
-  const [webBusy, setWebBusy] = useState(false);
-  const [searchNote, setSearchNote] = useState("");
-  const batteriesRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!showParts || webBusy) return;
-    const node = batteriesRef.current;
-    const scroller = node?.closest("aside") ?? node?.closest("[role='dialog']");
-    if (!(node instanceof HTMLElement) || !(scroller instanceof HTMLElement)) return;
-    const top = node.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 8;
-    scroller.scrollTop = Math.max(0, top);
-  }, [showParts, webBusy, webAds]);
-
-  async function findBatteries() {
-    if (webBusy) return;
-    setShowParts(true);
-    setSearchNote("");
-    setWebBusy(true);
-    try {
-      const found = await searchBatteryAds({ data: { make, model, year } });
-      setWebAds(found);
-    } catch {
-      setWebAds([]);
-      setSearchNote("The battery search did not answer. Try again.");
-    } finally {
-      setWebBusy(false);
-    }
-  }
-
-  return (
-    <div>
-      <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" disabled={webBusy} onClick={() => void findBatteries()}>
-        Replacement Batteries
-      </button>
-      {searchNote ? <p className="mt-2 text-sm text-danger">{searchNote}</p> : null}
-      {showParts && !webBusy ? (
-        <div ref={batteriesRef}>
-          <NearbyParts parts={parts} car={{ make, model }} web={webAds} onOpen={onOpenPart} />
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 export function CarDialog({
   car,
   startMessage,
@@ -746,7 +547,6 @@ export function CarDialog({
   onMessage,
   onLookupStarted,
   onReportStarted,
-  onOpenPart,
   onOpenCar,
   reviewActions,
 }: {
@@ -763,7 +563,7 @@ export function CarDialog({
   onOpenCar?: (id: string) => void;
   reviewActions?: ReactNode;
 }) {
-  const { user, messages, parts, addMessage, setIntent } = useMarket();
+  const { user, messages, addMessage, setIntent } = useMarket();
   const navigate = useNavigate();
   const [text, setText] = useState("Hi, is this still available?");
   const [sent, setSent] = useState(false);
@@ -898,14 +698,6 @@ export function CarDialog({
             )}
             {batteryError ? <p className="mt-2 text-sm text-danger">{batteryError}</p> : null}
             {batteryResult ? <BatteryResult found={batteryResult} make={car.make} model={car.model} year={String(car.year)} /> : null}
-            <BatterySearch
-              key={car.id}
-              make={car.make}
-              model={car.model}
-              year={String(car.year)}
-              parts={parts}
-              onOpenPart={onOpenPart}
-            />
             {car.writeoff ? (
               <>
                 <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={openReport}>
@@ -993,7 +785,7 @@ export function PartDialog({
   onOpenPart?: (id: string) => void;
   reviewActions?: ReactNode;
 }) {
-  const { user, messages, parts, addMessage, setIntent } = useMarket();
+  const { user, messages, addMessage, setIntent } = useMarket();
   const navigate = useNavigate();
   const [text, setText] = useState("Hi, is this still available?");
   const [sent, setSent] = useState(false);
@@ -1142,14 +934,6 @@ export function PartDialog({
         )}
         {batteryError ? <p className="mt-2 text-sm text-danger">{batteryError}</p> : null}
         {batteryResult ? <BatteryResult found={batteryResult} make={part.make} model={part.model} year={String(part.year)} /> : null}
-        <BatterySearch
-          key={part.id}
-          make={part.make}
-          model={part.model}
-          year={String(part.year)}
-          parts={parts}
-          onOpenPart={onOpenPart || (() => undefined)}
-        />
         <ReportAd kind="part" id={part.id} title={part.title} startOpen={startFlag} />
       </BuyerPanel>
     </DialogFrame>
