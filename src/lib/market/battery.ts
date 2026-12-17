@@ -27,6 +27,24 @@ function hasWord(text: string, token: string) {
   return new RegExp(`(^|[^a-z0-9])${safe}([^a-z0-9]|$)`).test(text);
 }
 
+function yearsInTitle(title: string) {
+  const found = new Set<number>();
+  const text = title.toLowerCase();
+  for (const match of text.matchAll(/\b(?:19|20)\d{2}\b/g)) found.add(Number(match[0]));
+  for (const match of text.matchAll(/\bmy\s?(\d{2})\b/g)) {
+    const short = Number(match[1]);
+    found.add(short >= 80 ? 1900 + short : 2000 + short);
+  }
+  return [...found];
+}
+
+function sameYearTitle(title: string, year: string) {
+  const wanted = Number(year);
+  if (!wanted) return true;
+  const years = yearsInTitle(title);
+  return years.length === 0 || years.every((value) => value === wanted);
+}
+
 function sameCarTitle(title: string, make: string, model: string) {
   const text = title.toLowerCase();
   const makeKey = make.toLowerCase().trim();
@@ -35,16 +53,17 @@ function sameCarTitle(title: string, make: string, model: string) {
   return hasWord(text, makeKey) && modelTokens.every((token) => hasWord(text, token));
 }
 
-function pairVideos(raw: string, make: string, model: string) {
+function pairVideos(raw: string, make: string, model: string, year: string) {
   const hits: { videoUrl: string; videoTitle: string; score: number }[] = [];
   const seen = new Set<string>();
   for (const part of raw.split('"videoRenderer"').slice(1)) {
     const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1];
     const title = clip(part.match(/"title":\{"runs":\[\{"text":"(.*?)"\}/)?.[1], 140);
-    if (!id || !title || seen.has(id) || !sameCarTitle(title, make, model)) continue;
+    if (!id || !title || seen.has(id) || !sameCarTitle(title, make, model) || !sameYearTitle(title, year)) continue;
     seen.add(id);
     const text = title.toLowerCase();
     let score = 0;
+    if (year && hasWord(text, year)) score += 5;
     if (/battery|range|charging/.test(text)) score += 6;
     if (/great|excellent|reliable|impress|love|amazing|solid|happy|efficient|owner/.test(text)) score += 3;
     if (/problem|don't buy|dont buy|no award|regret|dislike|fail|worst|avoid|fire|recall|replacement|warning/.test(text)) score -= 8;
@@ -55,7 +74,7 @@ function pairVideos(raw: string, make: string, model: string) {
 
 async function youtubeSearch(make: string, model: string, year: string) {
   const key = process.env.YOUTUBE_API_KEY?.trim();
-  const query = `"${make} ${model}" battery`;
+  const query = `"${year} ${make} ${model}" battery`;
   if (key) {
     const url = new URL("https://www.googleapis.com/youtube/v3/search");
     url.searchParams.set("part", "snippet");
@@ -79,7 +98,7 @@ async function youtubeSearch(make: string, model: string, year: string) {
             videoUrl: `https://www.youtube.com/watch?v=${item.id?.videoId}`,
             videoTitle: clip(item.snippet?.title, 140) || `${make} ${model} battery`,
           }))
-          .filter((item) => sameCarTitle(item.videoTitle, make, model))
+          .filter((item) => sameCarTitle(item.videoTitle, make, model) && sameYearTitle(item.videoTitle, year))
           .slice(0, 6);
         if (hits.length) return hits;
       }
@@ -98,7 +117,7 @@ async function youtubeSearch(make: string, model: string, year: string) {
       }),
     });
     if (!response.ok) return [];
-    return pairVideos(await response.text(), make, model);
+    return pairVideos(await response.text(), make, model, year);
   } catch {
     return [];
   }
@@ -295,7 +314,7 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
       const foundVideo = await realYoutube(clip(parsed.videoUrl, 180));
       const video = videos[0]
         ? { videoUrl: videos[0].url, videoTitle: videos[0].title }
-        : sameCarTitle(foundVideo.videoTitle, make, model)
+        : sameCarTitle(foundVideo.videoTitle, make, model) && sameYearTitle(foundVideo.videoTitle, year)
           ? foundVideo
           : { videoUrl: "", videoTitle: "" };
       const chosen = videos.length ? videos : video.videoUrl ? [{ url: video.videoUrl, title: video.videoTitle }] : [];
