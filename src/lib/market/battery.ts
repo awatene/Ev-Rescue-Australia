@@ -22,26 +22,34 @@ function youtubeId(value: string) {
   return match?.[1] ?? "";
 }
 
-function pairVideos(raw: string) {
-  const hits: { videoUrl: string; videoTitle: string }[] = [];
+function pairVideos(raw: string, make: string, model: string) {
+  const hits: { videoUrl: string; videoTitle: string; score: number }[] = [];
   const seen = new Set<string>();
+  const makeKey = make.toLowerCase();
+  const modelKeys = model.toLowerCase().split(/[^a-z0-9]+/).filter((token) => token.length > 1);
   for (const part of raw.split('"videoRenderer"').slice(1)) {
     const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1];
-    const title = part.match(/"title":\{"runs":\[\{"text":"(.*?)"\}/)?.[1];
-    if (!id || seen.has(id)) continue;
+    const title = clip(part.match(/"title":\{"runs":\[\{"text":"(.*?)"\}/)?.[1], 140);
+    if (!id || !title || seen.has(id)) continue;
     seen.add(id);
-    hits.push({
-      videoUrl: `https://www.youtube.com/watch?v=${id}`,
-      videoTitle: clip(title, 140) || "Real-world battery test",
-    });
-    if (hits.length >= 2) break;
+    const text = title.toLowerCase();
+    let score = 0;
+    if (text.includes(makeKey)) score += 3;
+    if (modelKeys.length && modelKeys.every((token) => text.includes(token))) score += 3;
+    if (/degrad|longevity|state of health|\bsoh\b|capacity loss|battery health/.test(text)) score += 6;
+    if (/5 year|five year|after 5|5 years/.test(text)) score += 5;
+    if (/\d+\s*year/.test(text)) score += 2;
+    if (/battery/.test(text)) score += 2;
+    if (/likes|dislikes|problems buying|should you buy/.test(text)) score -= 4;
+    hits.push({ videoUrl: `https://www.youtube.com/watch?v=${id}`, videoTitle: title, score });
+    if (hits.length >= 8) break;
   }
-  return hits;
+  return hits.sort((a, b) => b.score - a.score).slice(0, 2).map(({ videoUrl, videoTitle }) => ({ videoUrl, videoTitle }));
 }
 
 async function youtubeSearch(make: string, model: string, year: string) {
   const key = process.env.YOUTUBE_API_KEY?.trim();
-  const query = `${year} ${make} ${model} EV battery real world test`;
+  const query = `${make} ${model} battery degradation after 5 years review`;
   if (key) {
     const url = new URL("https://www.googleapis.com/youtube/v3/search");
     url.searchParams.set("part", "snippet");
@@ -64,7 +72,7 @@ async function youtubeSearch(make: string, model: string, year: string) {
           .slice(0, 2)
           .map((item) => ({
             videoUrl: `https://www.youtube.com/watch?v=${item.id?.videoId}`,
-            videoTitle: clip(item.snippet?.title, 140) || "Real-world battery test",
+            videoTitle: clip(item.snippet?.title, 140) || "5 year battery longevity review",
           }));
         if (hits.length) return hits;
       }
@@ -83,7 +91,7 @@ async function youtubeSearch(make: string, model: string, year: string) {
       }),
     });
     if (!response.ok) return [];
-    return pairVideos(await response.text());
+    return pairVideos(await response.text(), make, model);
   } catch {
     return [];
   }
