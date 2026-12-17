@@ -197,8 +197,12 @@ function youtubeId(value: string) {
 }
 
 function BatteryResult({ found, make, model, year }: { found: BatteryLookup; make: string; model: string; year: string }) {
-  const id = youtubeId(found.videoUrl);
+  const [playing, setPlaying] = useState("");
   const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${year} ${make} ${model} EV battery real world test`)}`;
+  const tiles = (found.videos?.length ? found.videos : found.videoUrl ? [{ url: found.videoUrl, title: found.videoTitle }] : [])
+    .map((video) => ({ ...video, id: youtubeId(video.url) }))
+    .filter((video) => video.id)
+    .slice(0, 2);
   return (
     <div className="mt-2 rounded-md bg-bg p-3 text-sm">
       <p>
@@ -214,17 +218,27 @@ function BatteryResult({ found, make, model, year }: { found: BatteryLookup; mak
       </p>
       <p className="mt-2">{found.longevity}</p>
       <p className="mt-2 text-muted">Not a reading of this exact car.</p>
-      {id ? (
-        <>
-          {found.videoTitle ? <p className="mt-3 font-semibold">{found.videoTitle}</p> : null}
-          <iframe
-            className="mt-2 aspect-video w-full rounded-md"
-            src={`https://www.youtube-nocookie.com/embed/${id}`}
-            title={found.videoTitle || "Real-world battery test"}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-          />
-        </>
+      {tiles.length ? (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {tiles.map((video) => (
+            <div key={video.id} className="overflow-hidden rounded-md border border-border bg-surface">
+              {playing === video.id ? (
+                <iframe
+                  className="aspect-video w-full"
+                  src={`https://www.youtube-nocookie.com/embed/${video.id}`}
+                  title={video.title || "Real-world battery test"}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              ) : (
+                <button type="button" className="block w-full text-left" onClick={() => setPlaying(video.id)}>
+                  <img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" className="aspect-video w-full object-cover" />
+                </button>
+              )}
+              <p className="line-clamp-2 px-2 py-1 text-xs font-semibold">{video.title || "Real-world battery test"}</p>
+            </div>
+          ))}
+        </div>
       ) : (
         <a className="mt-3 inline-flex min-h-11 items-center text-accent underline" href={search} target="_blank" rel="noreferrer">
           Real-world battery tests on YouTube

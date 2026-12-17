@@ -10,6 +10,7 @@ export type BatteryLookup = {
   longevity: string;
   videoUrl: string;
   videoTitle: string;
+  videos: { url: string; title: string }[];
 };
 
 function clip(value: unknown, max = 180) {
@@ -21,34 +22,70 @@ function youtubeId(value: string) {
   return match?.[1] ?? "";
 }
 
+function pairVideos(raw: string) {
+  const hits: { videoUrl: string; videoTitle: string }[] = [];
+  const seen = new Set<string>();
+  for (const part of raw.split('"videoRenderer"').slice(1)) {
+    const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1];
+    const title = part.match(/"title":\{"runs":\[\{"text":"(.*?)"\}/)?.[1];
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    hits.push({
+      videoUrl: `https://www.youtube.com/watch?v=${id}`,
+      videoTitle: clip(title, 140) || "Real-world battery test",
+    });
+    if (hits.length >= 2) break;
+  }
+  return hits;
+}
+
 async function youtubeSearch(make: string, model: string, year: string) {
   const key = process.env.YOUTUBE_API_KEY?.trim();
-  if (!key) return { videoUrl: "", videoTitle: "" };
-  const url = new URL("https://www.googleapis.com/youtube/v3/search");
-  url.searchParams.set("part", "snippet");
-  url.searchParams.set("type", "video");
-  url.searchParams.set("videoEmbeddable", "true");
-  url.searchParams.set("maxResults", "3");
-  url.searchParams.set("safeSearch", "moderate");
-  url.searchParams.set("relevanceLanguage", "en");
-  url.searchParams.set("regionCode", "AU");
-  url.searchParams.set("q", `${year} ${make} ${model} EV battery real world test`);
-  url.searchParams.set("key", key);
+  const query = `${year} ${make} ${model} EV battery real world test`;
+  if (key) {
+    const url = new URL("https://www.googleapis.com/youtube/v3/search");
+    url.searchParams.set("part", "snippet");
+    url.searchParams.set("type", "video");
+    url.searchParams.set("videoEmbeddable", "true");
+    url.searchParams.set("maxResults", "5");
+    url.searchParams.set("safeSearch", "moderate");
+    url.searchParams.set("relevanceLanguage", "en");
+    url.searchParams.set("regionCode", "AU");
+    url.searchParams.set("q", query);
+    url.searchParams.set("key", key);
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (response.ok) {
+        const body = (await response.json()) as {
+          items?: Array<{ id?: { videoId?: string }; snippet?: { title?: string } }>;
+        };
+        const hits = (body.items ?? [])
+          .filter((item) => /^[A-Za-z0-9_-]{11}$/.test(item.id?.videoId ?? ""))
+          .slice(0, 2)
+          .map((item) => ({
+            videoUrl: `https://www.youtube.com/watch?v=${item.id?.videoId}`,
+            videoTitle: clip(item.snippet?.title, 140) || "Real-world battery test",
+          }));
+        if (hits.length) return hits;
+      }
+    } catch {
+      // Fall through to the public search.
+    }
+  }
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    if (!response.ok) return { videoUrl: "", videoTitle: "" };
-    const body = (await response.json()) as {
-      items?: Array<{ id?: { videoId?: string }; snippet?: { title?: string } }>;
-    };
-    const hit = body.items?.find((item) => /^[A-Za-z0-9_-]{11}$/.test(item.id?.videoId ?? ""));
-    const id = hit?.id?.videoId;
-    if (!id) return { videoUrl: "", videoTitle: "" };
-    return {
-      videoUrl: `https://www.youtube.com/watch?v=${id}`,
-      videoTitle: clip(hit?.snippet?.title, 140) || "Real-world battery test",
-    };
+    const response = await fetch("https://www.youtube.com/youtubei/v1/search?prettyPrint=false", {
+      method: "POST",
+      signal: AbortSignal.timeout(8000),
+      headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
+      body: JSON.stringify({
+        context: { client: { clientName: "WEB", clientVersion: "2.20240101.00.00", hl: "en", gl: "AU" } },
+        query,
+      }),
+    });
+    if (!response.ok) return [];
+    return pairVideos(await response.text());
   } catch {
-    return { videoUrl: "", videoTitle: "" };
+    return [];
   }
 }
 
@@ -174,6 +211,7 @@ function localLookup(make: string, model: string, year: string): BatteryLookup {
       "Most of these batteries are built for about 15–20 years and often lose around 1–2% of capacity a year. Many still hold more than 80% after a long life of normal driving. That is typical for the model, not a test of this exact car.",
     videoUrl: "",
     videoTitle: "",
+    videos: [],
   };
 }
 
@@ -195,10 +233,12 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
       fallback.note = fromVin.note;
     }
     const searched = await youtubeSearch(make, model, year);
-    if (searched.videoUrl) {
-      fallback.videoUrl = searched.videoUrl;
-      fallback.videoTitle = searched.videoTitle;
+    const videos = searched.slice(0, 2).map((hit) => ({ url: hit.videoUrl, title: hit.videoTitle }));
+    if (videos[0]) {
+      fallback.videoUrl = videos[0].url;
+      fallback.videoTitle = videos[0].title;
     }
+    fallback.videos = videos;
     const apiKey = process.env.XAI_API_KEY;
     if (!apiKey) return fallback;
     try {
@@ -237,8 +277,19 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
       const longevity =
         clip(parsed.longevity, 420) ||
         "Most modern EV batteries are built to last about 15–20 years and often keep more than 80% of their capacity after many years of normal driving. That is typical for the model, not a test of this exact car.";
-      const video = searched.videoUrl ? searched : await realYoutube(clip(parsed.videoUrl, 180));
-      return { chemistry, makeup, capacity, range, note, longevity, ...video };
+      const video = videos[0] ? { videoUrl: videos[0].url, videoTitle: videos[0].title } : await realYoutube(clip(parsed.videoUrl, 180));
+      const chosen = videos.length ? videos : video.videoUrl ? [{ url: video.videoUrl, title: video.videoTitle }] : [];
+      return {
+        chemistry,
+        makeup,
+        capacity,
+        range,
+        note,
+        longevity,
+        videoUrl: chosen[0]?.url || "",
+        videoTitle: chosen[0]?.title || "",
+        videos: chosen,
+      };
     } catch {
       return fallback;
     }
