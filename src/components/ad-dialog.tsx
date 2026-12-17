@@ -191,7 +191,10 @@ function NearbyParts({
   const batteries = parts.filter((part) => isUsedBattery(part) && fitsCar(part, car));
   return (
     <div className="mt-3 rounded-md border border-border p-3">
-      <p className="text-sm font-semibold">Used batteries across Australia</p>
+      <p className="text-sm font-semibold">Marketplace and wrecker batteries</p>
+      {!batteries.length && web.length > 0 && web.every((ad) => ad.overseas) ? (
+        <p className="mt-1 text-sm text-muted">None found in Australia. Showing overseas.</p>
+      ) : null}
       {!batteries.length && !web.length ? (
         <p className="mt-1 text-sm text-muted">No used battery ads found for this model.</p>
       ) : (
@@ -221,7 +224,7 @@ function NearbyParts({
               {ad.image ? (
                 <img src={ad.image} alt="" referrerPolicy="no-referrer" className="aspect-[112/71] w-full object-cover" />
               ) : (
-                <div className="grid aspect-[112/71] w-full place-items-center bg-bg px-2 text-center text-xs text-muted">Photo on the listing</div>
+                <div className="grid aspect-[112/71] w-full place-items-center bg-bg px-2 text-center text-xs text-muted">{ad.place}</div>
               )}
               <div className="px-2 py-2">
                 <p className="line-clamp-2 text-sm font-semibold">{ad.title}</p>
@@ -815,7 +818,7 @@ export function CarDialog({
             ) : null}
             <div>
               {webBusy ? (
-                <Charging className="mt-4" label="Searching Australia…" />
+                <Charging className="mt-4" label="Searching marketplaces and wreckers…" />
               ) : (
                 <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={() => void findBatteries()}>
                   Replacement Batteries
