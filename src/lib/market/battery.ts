@@ -22,32 +22,40 @@ function youtubeId(value: string) {
   return match?.[1] ?? "";
 }
 
+function hasWord(text: string, token: string) {
+  const safe = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9])${safe}([^a-z0-9]|$)`).test(text);
+}
+
+function sameCarTitle(title: string, make: string, model: string) {
+  const text = title.toLowerCase();
+  const makeKey = make.toLowerCase().trim();
+  const modelTokens = model.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (!makeKey || !modelTokens.length) return false;
+  return hasWord(text, makeKey) && modelTokens.every((token) => hasWord(text, token));
+}
+
 function pairVideos(raw: string, make: string, model: string) {
   const hits: { videoUrl: string; videoTitle: string; score: number }[] = [];
   const seen = new Set<string>();
-  const makeKey = make.toLowerCase();
-  const modelKeys = model.toLowerCase().split(/[^a-z0-9]+/).filter((token) => token.length > 1);
   for (const part of raw.split('"videoRenderer"').slice(1)) {
     const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1];
     const title = clip(part.match(/"title":\{"runs":\[\{"text":"(.*?)"\}/)?.[1], 140);
-    if (!id || !title || seen.has(id)) continue;
+    if (!id || !title || seen.has(id) || !sameCarTitle(title, make, model)) continue;
     seen.add(id);
     const text = title.toLowerCase();
     let score = 0;
-    if (text.includes(makeKey)) score += 3;
-    if (modelKeys.length && modelKeys.every((token) => text.includes(token))) score += 3;
     if (/battery|range|charging/.test(text)) score += 6;
     if (/great|excellent|reliable|impress|love|amazing|solid|happy|efficient|owner/.test(text)) score += 3;
     if (/problem|don't buy|dont buy|no award|regret|dislike|fail|worst|avoid|fire|recall|replacement|warning/.test(text)) score -= 8;
     hits.push({ videoUrl: `https://www.youtube.com/watch?v=${id}`, videoTitle: title, score });
-    if (hits.length >= 12) break;
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, 2).map(({ videoUrl, videoTitle }) => ({ videoUrl, videoTitle }));
 }
 
 async function youtubeSearch(make: string, model: string, year: string) {
   const key = process.env.YOUTUBE_API_KEY?.trim();
-  const query = `${make} ${model} battery range review`;
+  const query = `"${make} ${model}" battery`;
   if (key) {
     const url = new URL("https://www.googleapis.com/youtube/v3/search");
     url.searchParams.set("part", "snippet");
@@ -67,11 +75,12 @@ async function youtubeSearch(make: string, model: string, year: string) {
         };
         const hits = (body.items ?? [])
           .filter((item) => /^[A-Za-z0-9_-]{11}$/.test(item.id?.videoId ?? ""))
-          .slice(0, 2)
           .map((item) => ({
             videoUrl: `https://www.youtube.com/watch?v=${item.id?.videoId}`,
-            videoTitle: clip(item.snippet?.title, 140) || "Battery review",
-          }));
+            videoTitle: clip(item.snippet?.title, 140) || `${make} ${model} battery`,
+          }))
+          .filter((item) => sameCarTitle(item.videoTitle, make, model))
+          .slice(0, 2);
         if (hits.length) return hits;
       }
     } catch {
@@ -283,7 +292,12 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
       const longevity =
         clip(parsed.longevity, 420) ||
         "Most modern EV batteries are built to last about 15–20 years and often keep more than 80% of their capacity after many years of normal driving. That is typical for the model, not a test of this exact car.";
-      const video = videos[0] ? { videoUrl: videos[0].url, videoTitle: videos[0].title } : await realYoutube(clip(parsed.videoUrl, 180));
+      const foundVideo = await realYoutube(clip(parsed.videoUrl, 180));
+      const video = videos[0]
+        ? { videoUrl: videos[0].url, videoTitle: videos[0].title }
+        : sameCarTitle(foundVideo.videoTitle, make, model)
+          ? foundVideo
+          : { videoUrl: "", videoTitle: "" };
       const chosen = videos.length ? videos : video.videoUrl ? [{ url: video.videoUrl, title: video.videoTitle }] : [];
       return {
         chemistry,
