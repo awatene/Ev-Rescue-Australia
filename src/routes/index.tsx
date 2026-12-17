@@ -9,6 +9,7 @@ import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
 import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, placeLine, serviceHome, servicePlace, vehicleDrive } from "@/lib/market/data";
+import { batteryRepairShorts } from "@/lib/market/battery";
 import type { HomeSearch } from "@/lib/market/types";
 
 export const Route = createFileRoute("/")({
@@ -41,6 +42,22 @@ function HomePage() {
   const { cars, parts, services, user } = useMarket();
   const [active, setActive] = useState<Active>(null);
   const [notice, setNotice] = useState(search.notice ?? "");
+  const [shorts, setShorts] = useState<{ id: string; title: string }[]>([]);
+  const [playingShort, setPlayingShort] = useState("");
+
+  useEffect(() => {
+    let cancel = false;
+    void batteryRepairShorts()
+      .then((rows) => {
+        if (!cancel) setShorts(rows);
+      })
+      .catch(() => {
+        if (!cancel) setShorts([]);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, []);
 
   useEffect(() => {
     setNotice(search.notice ?? "");
@@ -242,6 +259,34 @@ function HomePage() {
           )}
         </div>
       </section>
+
+      {shorts.length ? (
+        <section className="border-t border-border" aria-label="Battery repair shorts">
+          <div className="mx-auto max-w-6xl px-4 py-6">
+            <h2 className="text-lg font-bold">Battery repair shorts</h2>
+            <div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {shorts.map((short) => (
+                <div key={short.id} className="w-28 shrink-0 snap-start overflow-hidden rounded-md border border-border bg-bg">
+                  {playingShort === short.id ? (
+                    <iframe
+                      className="aspect-[9/16] w-full"
+                      src={`https://www.youtube-nocookie.com/embed/${short.id}`}
+                      title={short.title}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <button type="button" className="block w-full text-left" onClick={() => setPlayingShort(short.id)}>
+                      <img src={`https://i.ytimg.com/vi/${short.id}/frame0.jpg`} alt="" className="aspect-[9/16] w-full object-cover" />
+                    </button>
+                  )}
+                  <p className="line-clamp-2 px-2 py-1 text-xs font-semibold">{short.title}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <section id="longevity" className="border-t border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10">

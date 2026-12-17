@@ -333,3 +333,35 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
       return fallback;
     }
   });
+
+export const batteryRepairShorts = createServerFn({ method: "GET" }).handler(async (): Promise<{ id: string; title: string }[]> => {
+  try {
+    const response = await fetch("https://www.youtube.com/youtubei/v1/search?prettyPrint=false", {
+      method: "POST",
+      signal: AbortSignal.timeout(8000),
+      headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
+      body: JSON.stringify({
+        context: { client: { clientName: "WEB", clientVersion: "2.20240101.00.00", hl: "en", gl: "AU" } },
+        query: "EV battery repair",
+      }),
+    });
+    if (!response.ok) return [];
+    const raw = await response.text();
+    const shorts: { id: string; title: string }[] = [];
+    const seen = new Set<string>();
+    for (const part of raw.split("shortsLockupViewModel").slice(1)) {
+      const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1] ?? "";
+      const label = part.match(/"accessibilityText":"([^"]+)"/)?.[1] ?? "";
+      const title = clip(label.split(",")[0]?.replace(/#\S+/g, ""), 90);
+      if (!id || seen.has(id)) continue;
+      if (!/battery/i.test(title) || !/repair|fix|rebalance/i.test(title)) continue;
+      if (/\d{8,}/.test(title)) continue;
+      seen.add(id);
+      shorts.push({ id, title });
+      if (shorts.length >= 8) break;
+    }
+    return shorts;
+  } catch {
+    return [];
+  }
+});
