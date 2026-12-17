@@ -4,6 +4,7 @@ export type WebBatteryAd = {
   title: string;
   url: string;
   image: string;
+  price: string;
   place: string;
   overseas: boolean;
 };
@@ -92,11 +93,105 @@ function adTitle(url: string, kind: string, make: string, model: string) {
   return titleFromUrl(url) || `${make} ${model} battery · ${hostOf(url)}`;
 }
 
-function adPlace(url: string, kind: string) {
-  if (kind === "ebay") return "eBay Australia";
-  if (kind === "gumtree") return "Gumtree";
-  if (kind === "overseas") return `Overseas · ${hostOf(url)}`;
-  return hostOf(url);
+function formatAud(raw: string | undefined) {
+  if (!raw) return "";
+  const cleaned = raw.replace(/,/g, "");
+  let amount = Number(cleaned);
+  if (!Number.isFinite(amount) || amount <= 0) return "";
+  if (!cleaned.includes(".") && amount >= 10000) amount = amount / 100;
+  return new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD", maximumFractionDigits: 0 }).format(amount);
+}
+
+function mentionsCar(text: string, make: string, model: string) {
+  const flat = text.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const makeKey = make.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (makeKey.length >= 3 && flat.includes(makeKey)) return true;
+  return modelTokens(model).some((token) => flat.includes(token));
+}
+
+function isPack(text: string) {
+  const flat = text.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!/batter/.test(flat)) return false;
+  if (/tray|terminal|cable|holder|clamp|alternator/.test(flat) && !/highvoltage|hybrid|mhev|hev/.test(flat)) return false;
+  return true;
+}
+
+const AU_SHOPS = [
+  { base: "https://allgoodparts.com.au", place: "Allgood Parts" },
+  { base: "https://shop.thwreckers.com.au", place: "T&H Wreckers" },
+];
+
+async function shopAds(make: string, model: string) {
+  const ads: WebBatteryAd[] = [];
+  const batches = await Promise.all(
+    AU_SHOPS.map(async (shop) => {
+      try {
+        const modelName = modelTokens(model).join(" ") || model;
+        const url = `${shop.base}/search/suggest.json?q=${encodeURIComponent(`${make} ${modelName} high voltage battery`)}&resources[type]=product&resources[limit]=10`;
+        const response = await fetch(url, { signal: AbortSignal.timeout(4000), headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" } });
+        if (!response.ok) return [] as WebBatteryAd[];
+        const body = (await response.json()) as { resources?: { results?: { products?: Array<{ title?: string; price?: string; image?: string; url?: string }> } } };
+        return (body.resources?.results?.products || []).flatMap((product) => {
+          const title = clip(product.title, 90);
+          const price = formatAud(product.price);
+          const image = product.image?.startsWith("//") ? `https:${product.image}` : product.image || "";
+          const path = product.url?.split("?")[0] || "";
+          if (!title || !price || !image.startsWith("https://") || !path) return [];
+          if (!isPack(`${title} ${path}`) || !mentionsCar(`${title} ${path}`, make, model)) return [];
+          return [{ title, url: new URL(path, shop.base).href, image, price, place: shop.place, overseas: false }];
+        });
+      } catch {
+        return [] as WebBatteryAd[];
+      }
+    }),
+  );
+  for (const ad of batches.flat()) {
+    if (!ads.some((item) => item.url === ad.url)) ads.push(ad);
+  }
+  return ads;
+}
+
+async function readPricedPage(url: string, make: string, model: string, overseas: boolean) {
+  if (/ebay\.|gumtree\./i.test(url)) return null;
+  try {
+    const response = await fetch(url, {
+      redirect: "follow",
+      signal: AbortSignal.timeout(4000),
+      headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0" },
+    });
+    if (!response.ok) return null;
+    const html = (await response.text()).slice(0, 180000);
+    const title = clip(meta(html, "og:title").replace(/&/g, "&") || titleFromUrl(response.url), 90);
+    if (!title || !isPack(`${title} ${response.url}`) || !mentionsCar(`${title} ${response.url}`, make, model)) return null;
+    const price = formatAud(html.match(/itemprop="price"[^>]*content="([0-9.]+)"/i)?.[1] || html.match(/"price"\s*:\s*"([0-9.]+)"/)?.[1]);
+    let image = meta(html, "og:image");
+    if (!image.startsWith("http") || /logo|icon|sprite/i.test(image)) {
+      const file = html.match(/\/assets\/full\/[^"']+\.(?:jpg|jpeg|png|webp)/i)?.[0] || "";
+      image = file ? new URL(file, response.url).href : "";
+    }
+    if (image.startsWith("//")) image = `https:${image}`;
+    if (!price || !image.startsWith("https://")) return null;
+    return { title, url: response.url, image, price, place: hostOf(response.url), overseas } satisfies WebBatteryAd;
+  } catch {
+    return null;
+  }
+}
+
+async function wreckerLinks(make: string, model: string) {
+  const modelName = modelTokens(model).join(" ") || model;
+  const query = encodeURIComponent(`${make} ${modelName} battery`);
+  try {
+    const response = await fetch(`https://www.wholesalecarparts.com.au/?kw=${query}`, {
+      signal: AbortSignal.timeout(4000),
+      headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0" },
+    });
+    if (!response.ok) return [] as string[];
+    const html = await response.text();
+    const links = [...html.matchAll(/href="(https:\/\/www\.wholesalecarparts\.com\.au\/[^"]+)"/g)].map((match) => match[1].split("?")[0]);
+    return [...new Set(links)].filter((link) => isPack(link) && mentionsCar(link, make, model)).slice(0, 3);
+  } catch {
+    return [] as string[];
+  }
 }
 
 function meta(html: string, name: string) {
@@ -201,30 +296,21 @@ export const searchBatteryAds = createServerFn({ method: "POST" })
     const model = clip(data.model, 40);
     const year = clip(data.year, 4);
     if (!make || !model || !year) return [];
-    let chosen = chooseAds([...new Set(await searchSources(make, model, year, false))], make, model).filter((item) => item.kind !== "overseas");
-    if (!chosen.length) chosen = chooseAds([...new Set(await searchSources(make, model, year, true))], make, model);
-    if (!chosen.length) {
-      const query = encodeURIComponent(`${make} ${model} high voltage battery`);
-      chosen = [{ url: `https://www.ebay.com.au/sch/i.html?_nkw=${query}&LH_PrefLoc=1`, kind: "ebay" }];
+    const [shop, links] = await Promise.all([shopAds(make, model), wreckerLinks(make, model)]);
+    const wreckerAds = (await Promise.all(links.map((url) => readPricedPage(url, make, model, false)))).filter((ad): ad is WebBatteryAd => Boolean(ad));
+    const seen = new Set<string>();
+    let ads = [...shop, ...wreckerAds].filter((ad) => {
+      if (!ad.image || !ad.price || seen.has(ad.url)) return false;
+      seen.add(ad.url);
+      return true;
+    });
+    if (!ads.length) {
+      const urls = await searchSources(make, model, year, false);
+      ads = (await Promise.all([...new Set(urls)].slice(0, 4).map((url) => readPricedPage(url, make, model, false)))).filter((ad): ad is WebBatteryAd => Boolean(ad?.image && ad?.price));
     }
-    const plain = () =>
-      chosen.map((item) => ({
-        title: adTitle(item.url, item.kind, make, model),
-        url: item.url,
-        image: "",
-        place: adPlace(item.url, item.kind),
-        overseas: item.kind === "overseas",
-      }));
-    return await Promise.race([
-      Promise.all(
-        chosen.map(async (item) => ({
-          title: adTitle(item.url, item.kind, make, model),
-          url: item.url,
-          image: item.kind === "ebay" || item.kind === "gumtree" || item.kind === "overseas" ? "" : await pageImage(item.url),
-          place: adPlace(item.url, item.kind),
-          overseas: item.kind === "overseas",
-        })),
-      ),
-      new Promise<WebBatteryAd[]>((resolve) => setTimeout(() => resolve(plain()), 2500)),
-    ]);
+    if (!ads.length) {
+      const urls = await searchSources(make, model, year, true);
+      ads = (await Promise.all([...new Set(urls)].slice(0, 4).map((url) => readPricedPage(url, make, model, true)))).filter((ad): ad is WebBatteryAd => Boolean(ad?.image && ad?.price));
+    }
+    return ads.slice(0, 4);
   });

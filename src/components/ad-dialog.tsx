@@ -209,11 +209,14 @@ function NearbyParts({
               <TilePhoto src={part.photos.find((photo) => photo.trim())} make={part.make} />
               <div className="px-2 py-2">
                 <p className="line-clamp-2 text-sm font-semibold">{part.title}</p>
-                <p className="mt-1 text-xs">{part.city}</p>
+                <p className="mt-1 text-sm font-semibold">{money(part.price)}</p>
+                <p className="text-xs text-muted">{part.city}</p>
               </div>
             </button>
           ))}
-          {web.map((ad) => (
+          {web
+            .filter((ad) => ad.image && ad.price)
+            .map((ad) => (
             <a
               key={ad.url}
               href={ad.url}
@@ -221,14 +224,11 @@ function NearbyParts({
               rel="noreferrer"
               className="w-[calc(50%-0.25rem)] shrink-0 snap-start overflow-hidden rounded-md border border-border bg-surface text-left"
             >
-              {ad.image ? (
-                <img src={ad.image} alt="" referrerPolicy="no-referrer" className="aspect-[112/71] w-full object-cover" />
-              ) : (
-                <div className="grid aspect-[112/71] w-full place-items-center bg-bg px-2 text-center text-xs text-muted">{ad.place}</div>
-              )}
+              <img src={ad.image} alt="" referrerPolicy="no-referrer" className="aspect-[112/71] w-full object-cover" />
               <div className="px-2 py-2">
                 <p className="line-clamp-2 text-sm font-semibold">{ad.title}</p>
-                <p className="mt-1 text-xs">{ad.place}</p>
+                <p className="mt-1 text-sm font-semibold">{ad.price}</p>
+                <p className="text-xs text-muted">{ad.place}</p>
               </div>
             </a>
           ))}
