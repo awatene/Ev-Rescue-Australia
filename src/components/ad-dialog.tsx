@@ -177,6 +177,15 @@ function fitsCar(part: Part, car: { make: string; model: string }) {
   return left === right || left.startsWith(right) || right.startsWith(left);
 }
 
+function mentionsListedCar(ad: WebBatteryAd, car: { make: string; model: string }) {
+  const text = `${ad.title} ${ad.url}`.toLowerCase();
+  if (car.make.length >= 3 && text.includes(car.make.toLowerCase())) return true;
+  return car.model
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .some((token) => token.length >= 3 && !["recharge", "long", "range", "hybrid", "electric"].includes(token) && text.includes(token));
+}
+
 function NearbyParts({
   parts,
   car,
@@ -194,6 +203,9 @@ function NearbyParts({
       <p className="text-sm font-semibold">Marketplace and wrecker batteries</p>
       {!batteries.length && web.length > 0 && web.every((ad) => ad.overseas) ? (
         <p className="mt-1 text-sm text-muted">None found in Australia. Showing overseas.</p>
+      ) : null}
+      {!batteries.length && web.length > 0 && web.every((ad) => !ad.overseas) && !web.some((ad) => mentionsListedCar(ad, car)) ? (
+        <p className="mt-1 text-sm text-muted">No pack listed for this model. Other high-voltage batteries in Australia.</p>
       ) : null}
       {!batteries.length && !web.length ? (
         <p className="mt-1 text-sm text-muted">No used battery ads found for this model.</p>

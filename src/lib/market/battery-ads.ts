@@ -174,21 +174,54 @@ async function readPricedPage(url: string, make: string, model: string, overseas
   }
 }
 
-async function wreckerLinks(make: string, model: string) {
-  const modelName = modelTokens(model).join(" ") || model;
-  const query = encodeURIComponent(`${make} ${modelName} battery`);
+async function wreckerQuery(query: string) {
   try {
-    const response = await fetch(`https://www.wholesalecarparts.com.au/?kw=${query}`, {
-      signal: AbortSignal.timeout(4000),
+    const response = await fetch(`https://www.wholesalecarparts.com.au/?kw=${encodeURIComponent(query)}`, {
+      signal: AbortSignal.timeout(6000),
       headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0" },
     });
-    if (!response.ok) return [] as string[];
+    if (!response.ok) return [] as WebBatteryAd[];
     const html = await response.text();
-    const links = [...html.matchAll(/href="(https:\/\/www\.wholesalecarparts\.com\.au\/[^"]+)"/g)].map((match) => match[1].split("?")[0]);
-    return [...new Set(links)].filter((link) => isPack(link) && mentionsCar(link, make, model)).slice(0, 3);
+    const ads: WebBatteryAd[] = [];
+    for (const block of html.split('itemtype="http://schema.org/Product"').slice(1)) {
+      const title = clip(block.match(/itemprop="name"\s+content="([^"]+)"/)?.[1], 90);
+      const href = block.match(/href="(https:\/\/www\.wholesalecarparts\.com\.au\/[^"]+)"/)?.[1]?.split("?")[0] || "";
+      const imagePath = block.match(/src="(\/assets\/(?:thumb|full)\/[^"]+)"/)?.[1] || "";
+      const price = formatAud(block.match(/itemprop="price"[^>]*content="([0-9.]+)"/)?.[1]);
+      if (!title || !href || !isPack(`${title} ${href}`)) continue;
+      ads.push({
+        title,
+        url: href,
+        image: imagePath ? new URL(imagePath, "https://www.wholesalecarparts.com.au").href : "",
+        price,
+        place: "Wholesale Car Parts",
+        overseas: false,
+      });
+    }
+    const seen = new Set<string>();
+    return ads.filter((ad) => {
+      if (seen.has(ad.url)) return false;
+      seen.add(ad.url);
+      return true;
+    });
   } catch {
-    return [] as string[];
+    return [] as WebBatteryAd[];
   }
+}
+
+async function wreckerAds(make: string, model: string) {
+  const modelName = modelTokens(model).join(" ") || model;
+  const [exact, sameMake, anyPack] = await Promise.all([
+    wreckerQuery(`${make} ${modelName} battery`),
+    wreckerQuery(`${make} battery`),
+    wreckerQuery("high voltage battery"),
+  ]);
+  const forCar = (ads: WebBatteryAd[]) => ads.filter((ad) => mentionsCar(`${ad.title} ${ad.url}`, make, model));
+  const exactHit = forCar(exact);
+  if (exactHit.length) return exactHit.slice(0, 4);
+  const makeHit = forCar(sameMake);
+  if (makeHit.length) return makeHit.slice(0, 4);
+  return (anyPack.length ? anyPack : exact.length ? exact : sameMake).slice(0, 4);
 }
 
 function meta(html: string, name: string) {
@@ -321,25 +354,16 @@ export const searchBatteryAds = createServerFn({ method: "POST" })
     const model = clip(data.model, 40);
     const year = clip(data.year, 4);
     if (!make || !model) return [];
-    const [shop, urls] = await Promise.all([shopAds(make, model), searchSources(make, model, year)]);
+    const [shop, wrecker, urls] = await Promise.all([shopAds(make, model), wreckerAds(make, model), searchSources(make, model, year)]);
     const tiles = new Map<string, WebBatteryAd>();
-    for (const ad of shop) tiles.set(ad.url, ad);
+    for (const ad of [...shop, ...wrecker]) tiles.set(ad.url, ad);
     for (const url of urls) {
       const tile = asTile(url, make, model);
       if (tile && !tiles.has(tile.url)) tiles.set(tile.url, tile);
     }
-    const fill = [...tiles.values()].filter((ad) => !ad.price && !/ebay\.|gumtree\./i.test(ad.url)).slice(0, 2);
-    if (fill.length) {
-      const priced = await Promise.race([
-        Promise.all(fill.map((ad) => readPricedPage(ad.url, make, model, ad.overseas))),
-        new Promise<(WebBatteryAd | null)[]>((resolve) => setTimeout(() => resolve(fill.map(() => null)), 2000)),
-      ]);
-      priced.forEach((ad, index) => {
-        if (ad?.url) tiles.set(fill[index].url, { ...ad, url: fill[index].url });
-      });
-    }
     const ranked = [...tiles.values()].sort((a, b) => rankAd(b, make, model) - rankAd(a, make, model));
-    const picked = preferAustralia(ranked);
+    const matching = ranked.filter((ad) => mentionsCar(`${ad.title} ${ad.url}`, make, model));
+    const picked = preferAustralia(matching.length ? matching : ranked);
     if (picked.length) return picked;
     const loose: WebBatteryAd[] = [];
     for (const url of urls) {
