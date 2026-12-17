@@ -46,11 +46,6 @@ function titleFromUrl(url: string) {
 function cleanUrl(raw: string) {
   try {
     const url = new URL(raw.replace(/\\u0026/g, "&"));
-    const item = url.pathname.match(/\/itm\/(\d+)/);
-    if (url.hostname.includes("ebay.") && item) {
-      const host = url.hostname.replace(/^www\./, "");
-      return `https://www.${host}/itm/${item[1]}`;
-    }
     url.hash = "";
     url.search = "";
     return url.href.replace(/\/$/, "");
@@ -67,7 +62,7 @@ function listingKind(url: string, make: string, model: string) {
   } catch {
     text = url.toLowerCase();
   }
-  if (host.includes("ebay.") && /\/itm\/\d+$/.test(url)) return host === "ebay.com.au" ? "ebay" : "overseas";
+  if (host.includes("ebay.") && /\/itm\//.test(url)) return host === "ebay.com.au" ? "ebay" : "overseas";
   if (host.endsWith("gumtree.com.au") && /\/listing\//.test(text)) return "gumtree";
   if (/carsales|drive\.com|redbook|facebook|youtube|wikipedia|community\.ebay/.test(host)) return "";
   if (/\/sch\/|\/s-|cars-for-sale|\/stock\/details|\/vehicles\//.test(text)) return "";
@@ -84,10 +79,11 @@ function listingKind(url: string, make: string, model: string) {
 }
 
 function adTitle(url: string, kind: string, make: string, model: string) {
+  const fromUrl = titleFromUrl(url);
+  if (fromUrl) return fromUrl;
   if (kind === "ebay") return `${make} ${model} battery · eBay`;
   if (kind === "gumtree") return `${make} ${model} battery · Gumtree`;
-  if (kind === "overseas") return titleFromUrl(url) || `${make} ${model} battery · ${hostOf(url)}`;
-  return titleFromUrl(url) || `${make} ${model} battery · ${hostOf(url)}`;
+  return `${make} ${model} battery · ${hostOf(url)}`;
 }
 
 function formatAud(raw: string | undefined) {
@@ -99,11 +95,27 @@ function formatAud(raw: string | undefined) {
   return new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD", maximumFractionDigits: 0 }).format(amount);
 }
 
-function mentionsCar(text: string, make: string, model: string) {
-  const flat = text.toLowerCase().replace(/[^a-z0-9]/g, "");
+function sameCar(text: string, make: string, model: string) {
+  let decoded = text.toLowerCase();
+  try {
+    decoded = decodeURIComponent(text).toLowerCase();
+  } catch {
+    decoded = text.toLowerCase();
+  }
+  const flat = decoded.replace(/[^a-z0-9]/g, "");
+  const skip = new Set(["recharge", "long", "range", "hybrid", "electric", "pure", "auto", "awd", "rwd", "phev", "series", "plus"]);
+  const keys = model
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token && !skip.has(token) && (token.length >= 2 || /\d/.test(token)));
+  if (!keys.length || !keys.every((token) => flat.includes(token))) return false;
+  const otherMake = ["toyota", "nissan", "hyundai", "kia", "tesla", "byd", "bmw", "audi", "mercedes", "mazda", "ford", "honda", "volvo", "gwm", "subaru"].some(
+    (name) => decoded.includes(name) && !make.toLowerCase().includes(name) && !model.toLowerCase().includes(name),
+  );
+  if (otherMake) return false;
   const makeKey = make.toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (makeKey.length >= 3 && flat.includes(makeKey)) return true;
-  return modelTokens(model).some((token) => flat.includes(token));
+  if (makeKey.length >= 2 && flat.includes(makeKey)) return true;
+  return keys.some((token) => token.length >= 3 && token !== "model");
 }
 
 function isPack(text: string) {
@@ -134,7 +146,7 @@ async function shopAds(make: string, model: string) {
           const image = product.image?.startsWith("//") ? `https:${product.image}` : product.image || "";
           const path = product.url?.split("?")[0] || "";
           if (!title || !price || !image.startsWith("https://") || !path) return [];
-          if (!isPack(`${title} ${path}`) || !mentionsCar(`${title} ${path}`, make, model)) return [];
+          if (!isPack(`${title} ${path}`) || !sameCar(`${title} ${path}`, make, model)) return [];
           return [{ title, url: new URL(path, shop.base).href, image, price, place: shop.place, overseas: false }];
         });
       } catch {
@@ -159,7 +171,7 @@ async function readPricedPage(url: string, make: string, model: string, overseas
     if (!response.ok) return null;
     const html = (await response.text()).slice(0, 180000);
     const title = clip(meta(html, "og:title").replace(/&/g, "&") || titleFromUrl(response.url), 90);
-    if (!title || !isPack(`${title} ${response.url}`) || !mentionsCar(`${title} ${response.url}`, make, model)) return null;
+    if (!title || !isPack(`${title} ${response.url}`) || !sameCar(`${title} ${response.url}`, make, model)) return null;
     const price = formatAud(html.match(/itemprop="price"[^>]*content="([0-9.]+)"/i)?.[1] || html.match(/"price"\s*:\s*"([0-9.]+)"/)?.[1]);
     let image = meta(html, "og:image");
     if (!image.startsWith("http") || /logo|icon|sprite/i.test(image)) {
@@ -211,17 +223,8 @@ async function wreckerQuery(query: string) {
 
 async function wreckerAds(make: string, model: string) {
   const modelName = modelTokens(model).join(" ") || model;
-  const [exact, sameMake, anyPack] = await Promise.all([
-    wreckerQuery(`${make} ${modelName} battery`),
-    wreckerQuery(`${make} battery`),
-    wreckerQuery("high voltage battery"),
-  ]);
-  const forCar = (ads: WebBatteryAd[]) => ads.filter((ad) => mentionsCar(`${ad.title} ${ad.url}`, make, model));
-  const exactHit = forCar(exact);
-  if (exactHit.length) return exactHit.slice(0, 4);
-  const makeHit = forCar(sameMake);
-  if (makeHit.length) return makeHit.slice(0, 4);
-  return (anyPack.length ? anyPack : exact.length ? exact : sameMake).slice(0, 4);
+  const found = await wreckerQuery(`${make} ${modelName} battery`);
+  return found.filter((ad) => sameCar(`${ad.title} ${ad.url}`, make, model)).slice(0, 4);
 }
 
 function meta(html: string, name: string) {
@@ -309,6 +312,7 @@ async function searchSources(make: string, model: string, year: string) {
 }
 
 function asTile(url: string, make: string, model: string): WebBatteryAd | null {
+  if (!sameCar(url, make, model)) return null;
   const kind = listingKind(url, make, model);
   if (!kind) return null;
   return {
@@ -323,23 +327,7 @@ function asTile(url: string, make: string, model: string): WebBatteryAd | null {
 
 function rankAd(ad: WebBatteryAd, make: string, model: string) {
   const text = `${ad.title} ${ad.url}`;
-  return (ad.overseas ? 0 : 4) + (mentionsCar(text, make, model) ? 3 : 0) + (ad.price ? 2 : 0) + (ad.image ? 1 : 0);
-}
-
-function looseTile(url: string, make: string, model: string): WebBatteryAd | null {
-  const host = hostOf(url);
-  if (!host || /carsales|drive\.com|redbook|facebook|youtube|wikipedia|google\.|x\.ai/.test(host)) return null;
-  if (/\/sch\/|cars-for-sale|\/stock\/details|\/vehicles\//.test(url)) return null;
-  const inAustralia = host.endsWith(".au");
-  if (!inAustralia && !host.includes("ebay.")) return null;
-  return {
-    title: `${make} ${model} battery · ${host.includes("ebay.") ? "eBay" : host}`,
-    url,
-    image: "",
-    price: "",
-    place: host,
-    overseas: !inAustralia,
-  };
+  return (ad.overseas ? 0 : 4) + (sameCar(text, make, model) ? 3 : 0) + (ad.price ? 2 : 0) + (ad.image ? 1 : 0);
 }
 
 function preferAustralia(ads: WebBatteryAd[]) {
@@ -362,13 +350,5 @@ export const searchBatteryAds = createServerFn({ method: "POST" })
       if (tile && !tiles.has(tile.url)) tiles.set(tile.url, tile);
     }
     const ranked = [...tiles.values()].sort((a, b) => rankAd(b, make, model) - rankAd(a, make, model));
-    const matching = ranked.filter((ad) => mentionsCar(`${ad.title} ${ad.url}`, make, model));
-    const picked = preferAustralia(matching.length ? matching : ranked);
-    if (picked.length) return picked;
-    const loose: WebBatteryAd[] = [];
-    for (const url of urls) {
-      const tile = looseTile(url, make, model);
-      if (tile && !loose.some((item) => item.url === tile.url)) loose.push(tile);
-    }
-    return preferAustralia(loose.sort((a, b) => rankAd(b, make, model) - rankAd(a, make, model)));
+    return preferAustralia(ranked.filter((ad) => sameCar(`${ad.title} ${ad.url}`, make, model)));
   });

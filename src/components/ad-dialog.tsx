@@ -179,11 +179,15 @@ function fitsCar(part: Part, car: { make: string; model: string }) {
 
 function mentionsListedCar(ad: WebBatteryAd, car: { make: string; model: string }) {
   const text = `${ad.title} ${ad.url}`.toLowerCase();
-  if (car.make.length >= 3 && text.includes(car.make.toLowerCase())) return true;
-  return car.model
+  const make = car.make.toLowerCase();
+  const skip = new Set(["recharge", "long", "range", "hybrid", "electric", "pure", "auto", "awd", "rwd", "phev"]);
+  const keys = car.model
     .toLowerCase()
     .split(/[^a-z0-9]+/)
-    .some((token) => token.length >= 3 && !["recharge", "long", "range", "hybrid", "electric"].includes(token) && text.includes(token));
+    .filter((token) => token && !skip.has(token) && (token.length >= 2 || /\d/.test(token)));
+  if (!keys.length || !keys.every((token) => text.includes(token))) return false;
+  if (make.length >= 2 && text.includes(make)) return true;
+  return keys.some((token) => token.length >= 3 && token !== "model");
 }
 
 function NearbyParts({
@@ -198,16 +202,14 @@ function NearbyParts({
   onOpen: (id: string) => void;
 }) {
   const batteries = parts.filter((part) => isUsedBattery(part) && fitsCar(part, car));
+  const listed = web.filter((ad) => mentionsListedCar(ad, car));
   return (
     <div className="mt-3 rounded-md border border-border p-3">
       <p className="text-sm font-semibold">Marketplace and wrecker batteries</p>
-      {!batteries.length && web.length > 0 && web.every((ad) => ad.overseas) ? (
+      {!batteries.length && listed.length > 0 && listed.every((ad) => ad.overseas) ? (
         <p className="mt-1 text-sm text-muted">None found in Australia. Showing overseas.</p>
       ) : null}
-      {!batteries.length && web.length > 0 && web.every((ad) => !ad.overseas) && !web.some((ad) => mentionsListedCar(ad, car)) ? (
-        <p className="mt-1 text-sm text-muted">No pack listed for this model. Other high-voltage batteries in Australia.</p>
-      ) : null}
-      {!batteries.length && !web.length ? (
+      {!batteries.length && !listed.length ? (
         <p className="mt-1 text-sm text-muted">No used battery ads found for this model.</p>
       ) : (
         <div className="mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -226,7 +228,7 @@ function NearbyParts({
               </div>
             </button>
           ))}
-          {web.map((ad) => (
+          {listed.map((ad) => (
             <a
               key={ad.url}
               href={ad.url}
