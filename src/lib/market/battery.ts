@@ -334,33 +334,57 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
     }
   });
 
+async function repairShorts(query: string) {
+  const response = await fetch("https://www.youtube.com/youtubei/v1/search?prettyPrint=false", {
+    method: "POST",
+    signal: AbortSignal.timeout(8000),
+    headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
+    body: JSON.stringify({
+      context: { client: { clientName: "WEB", clientVersion: "2.20240101.00.00", hl: "en", gl: "AU" } },
+      query,
+    }),
+  });
+  if (!response.ok) return [];
+  const raw = await response.text();
+  const shorts: { id: string; title: string }[] = [];
+  const seen = new Set<string>();
+  for (const part of raw.split("shortsLockupViewModel").slice(1)) {
+    const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1] ?? "";
+    const label = part.match(/"accessibilityText":"([^"]+)"/)?.[1] ?? "";
+    const title = clip(label.split(",")[0]?.replace(/#\S+/g, ""), 90);
+    if (!id || seen.has(id)) continue;
+    if (!/battery/i.test(title) || !/repair|fix|rebalance/i.test(title)) continue;
+    if (/\d{8,}/.test(title)) continue;
+    seen.add(id);
+    shorts.push({ id, title });
+  }
+  return shorts;
+}
+
+function sydneyDayNumber() {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const [year, month, date] = day.split("-").map(Number);
+  return Math.floor(Date.UTC(year, month - 1, date) / 86_400_000);
+}
+
 export const batteryRepairShorts = createServerFn({ method: "GET" }).handler(async (): Promise<{ id: string; title: string }[]> => {
   try {
-    const response = await fetch("https://www.youtube.com/youtubei/v1/search?prettyPrint=false", {
-      method: "POST",
-      signal: AbortSignal.timeout(8000),
-      headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
-      body: JSON.stringify({
-        context: { client: { clientName: "WEB", clientVersion: "2.20240101.00.00", hl: "en", gl: "AU" } },
-        query: "EV battery repair",
-      }),
-    });
-    if (!response.ok) return [];
-    const raw = await response.text();
-    const shorts: { id: string; title: string }[] = [];
+    const batches = await Promise.all([
+      repairShorts("EV battery repair"),
+      repairShorts("high voltage EV battery pack repair"),
+    ]);
+    const pool: { id: string; title: string }[] = [];
     const seen = new Set<string>();
-    for (const part of raw.split("shortsLockupViewModel").slice(1)) {
-      const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1] ?? "";
-      const label = part.match(/"accessibilityText":"([^"]+)"/)?.[1] ?? "";
-      const title = clip(label.split(",")[0]?.replace(/#\S+/g, ""), 90);
-      if (!id || seen.has(id)) continue;
-      if (!/battery/i.test(title) || !/repair|fix|rebalance/i.test(title)) continue;
-      if (/\d{8,}/.test(title)) continue;
-      seen.add(id);
-      shorts.push({ id, title });
-      if (shorts.length >= 8) break;
+    for (const short of batches.flat()) {
+      if (seen.has(short.id)) continue;
+      seen.add(short.id);
+      pool.push(short);
     }
-    return shorts;
+    const size = 8;
+    if (pool.length <= size) return pool;
+    const windows = Math.floor(pool.length / size);
+    const start = (sydneyDayNumber() % windows) * size;
+    return pool.slice(start, start + size);
   } catch {
     return [];
   }
