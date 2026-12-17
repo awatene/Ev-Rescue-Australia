@@ -36,25 +36,24 @@ function pairVideos(raw: string, make: string, model: string) {
     let score = 0;
     if (text.includes(makeKey)) score += 3;
     if (modelKeys.length && modelKeys.every((token) => text.includes(token))) score += 3;
-    if (/long[- ]term|battery health|state of health|\bsoh\b|degrad|capacity loss|longevity/.test(text)) score += 6;
-    if (/after \d+|years later|\d+\s*year|\d+\s*years|\d{2,3},?\d{3}\s*km/.test(text)) score += 3;
-    if (/battery/.test(text)) score += 2;
-    if (/likes|dislikes|problems buying|should you buy/.test(text)) score -= 4;
+    if (/battery|range|charging/.test(text)) score += 6;
+    if (/great|excellent|reliable|impress|love|amazing|solid|happy|efficient|owner/.test(text)) score += 3;
+    if (/problem|don't buy|dont buy|no award|regret|dislike|fail|worst|avoid|fire|recall|replacement|warning/.test(text)) score -= 8;
     hits.push({ videoUrl: `https://www.youtube.com/watch?v=${id}`, videoTitle: title, score });
-    if (hits.length >= 8) break;
+    if (hits.length >= 12) break;
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, 2).map(({ videoUrl, videoTitle }) => ({ videoUrl, videoTitle }));
 }
 
 async function youtubeSearch(make: string, model: string, year: string) {
   const key = process.env.YOUTUBE_API_KEY?.trim();
-  const query = `${make} ${model} long term battery health degradation`;
+  const query = `${make} ${model} battery range review`;
   if (key) {
     const url = new URL("https://www.googleapis.com/youtube/v3/search");
     url.searchParams.set("part", "snippet");
     url.searchParams.set("type", "video");
     url.searchParams.set("videoEmbeddable", "true");
-    url.searchParams.set("maxResults", "5");
+    url.searchParams.set("maxResults", "8");
     url.searchParams.set("safeSearch", "moderate");
     url.searchParams.set("relevanceLanguage", "en");
     url.searchParams.set("regionCode", "AU");
@@ -71,7 +70,7 @@ async function youtubeSearch(make: string, model: string, year: string) {
           .slice(0, 2)
           .map((item) => ({
             videoUrl: `https://www.youtube.com/watch?v=${item.id?.videoId}`,
-            videoTitle: clip(item.snippet?.title, 140) || "Long-term battery health",
+            videoTitle: clip(item.snippet?.title, 140) || "Battery review",
           }));
         if (hits.length) return hits;
       }

@@ -198,7 +198,7 @@ function youtubeId(value: string) {
 
 function BatteryResult({ found, make, model, year }: { found: BatteryLookup; make: string; model: string; year: string }) {
   const [playing, setPlaying] = useState("");
-  const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${make} ${model} long term battery health`)}`;
+  const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${make} ${model} battery range review`)}`;
   const tiles = (found.videos?.length ? found.videos : found.videoUrl ? [{ url: found.videoUrl, title: found.videoTitle }] : [])
     .map((video) => ({ ...video, id: youtubeId(video.url) }))
     .filter((video) => video.id)
