@@ -266,7 +266,7 @@ function HomePage() {
             <h2 className="text-lg font-bold">Battery repair shorts</h2>
             <div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {shorts.map((short) => (
-                <div key={short.id} className="w-28 shrink-0 snap-start overflow-hidden rounded-md border border-border bg-bg">
+                <div key={short.id} className="w-44 shrink-0 snap-start overflow-hidden rounded-md border border-border bg-bg sm:w-52">
                   {playingShort === short.id ? (
                     <iframe
                       className="aspect-[9/16] w-full"
@@ -280,7 +280,7 @@ function HomePage() {
                       <img src={`https://i.ytimg.com/vi/${short.id}/frame0.jpg`} alt="" className="aspect-[9/16] w-full object-cover" />
                     </button>
                   )}
-                  <p className="line-clamp-2 px-2 py-1 text-xs font-semibold">{short.title}</p>
+                  <p className="line-clamp-2 px-2 py-2 text-sm font-semibold">{short.title}</p>
                 </div>
               ))}
             </div>
