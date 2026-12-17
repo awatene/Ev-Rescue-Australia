@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { EXPLOREN_SITES } from "@/lib/market/exploren-sites";
@@ -225,13 +226,19 @@ function BatteryResult({ found, make, model, year }: { found: BatteryLookup; mak
               {playing === video.id ? (
                 <iframe
                   className="aspect-video w-full"
-                  src={`https://www.youtube-nocookie.com/embed/${video.id}`}
+                  src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&playsinline=1`}
                   title={video.title || "Real-world battery test"}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
                 />
               ) : (
-                <button type="button" className="block w-full text-left" onClick={() => setPlaying(video.id)}>
+                <button
+                  type="button"
+                  className="block w-full text-left"
+                  onClick={() => {
+                    flushSync(() => setPlaying(video.id));
+                  }}
+                >
                   <img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" className="aspect-video w-full object-cover" />
                 </button>
               )}

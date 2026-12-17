@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { Battery, BadgeDollarSign, Wrench, Zap } from "lucide-react";
 import { TilePhoto } from "@/components/car-art";
 import { Shell } from "@/components/shell";
@@ -270,13 +271,19 @@ function HomePage() {
                   {playingShort === short.id ? (
                     <iframe
                       className="aspect-[9/16] w-full"
-                      src={`https://www.youtube-nocookie.com/embed/${short.id}`}
+                      src={`https://www.youtube-nocookie.com/embed/${short.id}?autoplay=1&playsinline=1`}
                       title={short.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                       allowFullScreen
                     />
                   ) : (
-                    <button type="button" className="block w-full text-left" onClick={() => setPlayingShort(short.id)}>
+                    <button
+                      type="button"
+                      className="block w-full text-left"
+                      onClick={() => {
+                        flushSync(() => setPlayingShort(short.id));
+                      }}
+                    >
                       <img src={`https://i.ytimg.com/vi/${short.id}/frame0.jpg`} alt="" className="aspect-[9/16] w-full object-cover" />
                     </button>
                   )}
