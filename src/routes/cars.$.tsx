@@ -29,14 +29,17 @@ export const Route = createFileRoute("/cars/$")({
       cars,
     };
   },
-  head: ({ loaderData, params }) => ({
-    meta: [
-      { title: `${loaderData?.title ?? "Vehicles"} | EV Rescue` },
-      ...(loaderData?.description ? [{ name: "description", content: loaderData.description }] : []),
-      ...(params._splat?.trim() && loaderData && loaderData.cars.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
-    ],
-    links: loaderData?.canonical ? [{ rel: "canonical", href: loaderData.canonical }] : [],
-  }),
+  head: ({ loaderData, params }) => {
+    if (!params._splat?.trim()) return { meta: [] };
+    return {
+      meta: [
+        { title: `${loaderData?.title ?? "Vehicles"} | EV Rescue` },
+        ...(loaderData?.description ? [{ name: "description", content: loaderData.description }] : []),
+        ...(loaderData && loaderData.cars.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
+      ],
+      links: loaderData?.canonical ? [{ rel: "canonical", href: loaderData.canonical }] : [],
+    };
+  },
   component: CarsSearchPage,
 });
 

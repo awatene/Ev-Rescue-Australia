@@ -23,13 +23,16 @@ export const Route = createFileRoute("/parts/$")({
     const parts = filterParts(data.parts, query);
     return { title: partTitle(query, parts), description: partDescription(query, parts), parts };
   },
-  head: ({ loaderData, params }) => ({
-    meta: [
-      { title: `${loaderData?.title ?? "Parts"} | EV Rescue` },
-      { name: "description", content: loaderData?.description || "Used electric and hybrid parts and batteries from Australian wreckers." },
-      ...(params._splat?.trim() && loaderData && loaderData.parts.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
-    ],
-  }),
+  head: ({ loaderData, params }) => {
+    if (!params._splat?.trim()) return { meta: [] };
+    return {
+      meta: [
+        { title: `${loaderData?.title ?? "Parts"} | EV Rescue` },
+        { name: "description", content: loaderData?.description || "Used electric and hybrid parts and batteries from Australian wreckers." },
+        ...(loaderData && loaderData.parts.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
+      ],
+    };
+  },
   component: PartsSearchPage,
 });
 

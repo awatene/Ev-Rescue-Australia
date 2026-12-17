@@ -35,10 +35,10 @@ export function shareHead(card: ShareCard | null, title: string) {
     : [{ name: "twitter:card", content: "summary" }];
   return {
     meta: [
-      { title: `${card.title} | EV Rescue` },
+      { title: card.title },
       { name: "description", content: card.description },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "EV Rescue Australia" },
+      { property: "og:site_name", content: card.title },
       { property: "og:title", content: card.title },
       { property: "og:description", content: card.description },
       { property: "og:url", content: card.url },

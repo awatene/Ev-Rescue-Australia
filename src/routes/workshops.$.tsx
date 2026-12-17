@@ -23,12 +23,15 @@ export const Route = createFileRoute("/workshops/$")({
     const services = filterServices(data.services, place);
     return { title: workshopTitle(place, services), services };
   },
-  head: ({ loaderData, params }) => ({
-    meta: [
-      { title: `${loaderData?.title ?? "Workshops"} | EV Rescue` },
-      ...(params._splat?.trim() && loaderData && loaderData.services.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
-    ],
-  }),
+  head: ({ loaderData, params }) => {
+    if (!params._splat?.trim()) return { meta: [] };
+    return {
+      meta: [
+        { title: `${loaderData?.title ?? "Workshops"} | EV Rescue` },
+        ...(loaderData && loaderData.services.length === 0 ? [{ name: "robots", content: "noindex" }] : []),
+      ],
+    };
+  },
   component: WorkshopsSearchPage,
 });
 
