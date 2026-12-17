@@ -269,6 +269,7 @@ async function searchSources(make: string, model: string, year: string) {
   const queries = [
     `used ${label} high voltage battery pack for sale Australia wreckers`,
     `${make} ${model} battery for sale site:ebay.com.au OR site:gumtree.com.au`,
+    `${make} ${model} high voltage battery pack for sale site:ebay.com`,
   ];
   const batches = await Promise.all(queries.map((query) => searchOnce(key, query).catch(() => [] as string[])));
   return batches.flat();
@@ -290,6 +291,27 @@ function asTile(url: string, make: string, model: string): WebBatteryAd | null {
 function rankAd(ad: WebBatteryAd, make: string, model: string) {
   const text = `${ad.title} ${ad.url}`;
   return (ad.overseas ? 0 : 4) + (mentionsCar(text, make, model) ? 3 : 0) + (ad.price ? 2 : 0) + (ad.image ? 1 : 0);
+}
+
+function looseTile(url: string, make: string, model: string): WebBatteryAd | null {
+  const host = hostOf(url);
+  if (!host || /carsales|drive\.com|redbook|facebook|youtube|wikipedia|google\.|x\.ai/.test(host)) return null;
+  if (/\/sch\/|cars-for-sale|\/stock\/details|\/vehicles\//.test(url)) return null;
+  const inAustralia = host.endsWith(".au");
+  if (!inAustralia && !host.includes("ebay.")) return null;
+  return {
+    title: `${make} ${model} battery · ${host.includes("ebay.") ? "eBay" : host}`,
+    url,
+    image: "",
+    price: "",
+    place: host,
+    overseas: !inAustralia,
+  };
+}
+
+function preferAustralia(ads: WebBatteryAd[]) {
+  const local = ads.filter((ad) => !ad.overseas);
+  return (local.length ? local : ads).slice(0, 4);
 }
 
 export const searchBatteryAds = createServerFn({ method: "POST" })
@@ -316,5 +338,13 @@ export const searchBatteryAds = createServerFn({ method: "POST" })
         if (ad?.url) tiles.set(fill[index].url, { ...ad, url: fill[index].url });
       });
     }
-    return [...tiles.values()].sort((a, b) => rankAd(b, make, model) - rankAd(a, make, model)).slice(0, 4);
+    const ranked = [...tiles.values()].sort((a, b) => rankAd(b, make, model) - rankAd(a, make, model));
+    const picked = preferAustralia(ranked);
+    if (picked.length) return picked;
+    const loose: WebBatteryAd[] = [];
+    for (const url of urls) {
+      const tile = looseTile(url, make, model);
+      if (tile && !loose.some((item) => item.url === tile.url)) loose.push(tile);
+    }
+    return preferAustralia(loose.sort((a, b) => rankAd(b, make, model) - rankAd(a, make, model)));
   });
