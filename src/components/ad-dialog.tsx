@@ -769,7 +769,7 @@ export function CarDialog({
   const [batteryResult, setBatteryResult] = useState<BatteryLookup | null>(null);
   const [reportNote, setReportNote] = useState("");
   const specs = car.specs;
-  const sellerDetails = [car.vin || specs?.vin ? `VIN: ${car.vin || specs?.vin}` : "", specs?.extra ? specs.extra : ""].filter(Boolean);
+  const sellerDetails = [specs?.extra ? specs.extra : ""].filter(Boolean);
   const thread = [...messages]
     .filter(
       (message) =>
@@ -854,14 +854,6 @@ export function CarDialog({
         description={car.note}
         extras={
           <>
-            <BatterySearch
-              key={car.id}
-              make={car.make}
-              model={car.model}
-              year={String(car.year)}
-              parts={parts}
-              onOpenPart={onOpenPart}
-            />
             {car.writeoff ? <WriteOffTag pinned className="mt-3" /> : null}
             {car.contactPhone || car.website ? (
               <div className="mt-3 rounded-md bg-bg p-3 text-sm">
@@ -892,6 +884,7 @@ export function CarDialog({
             <section className="mt-4">
               <h3 className="text-sm font-semibold">Description</h3>
               <p className="mt-1 line-clamp-2 text-sm">{car.note || "No description added."}</p>
+              {car.vin || specs?.vin ? <p className="mt-2 text-sm">VIN: {car.vin || specs?.vin}</p> : null}
             </section>
             {batteryBusy ? (
               <Charging className="mt-3" label="Looking up battery…" />
@@ -902,6 +895,14 @@ export function CarDialog({
             )}
             {batteryError ? <p className="mt-2 text-sm text-danger">{batteryError}</p> : null}
             {batteryResult ? <BatteryResult found={batteryResult} make={car.make} model={car.model} year={String(car.year)} /> : null}
+            <BatterySearch
+              key={car.id}
+              make={car.make}
+              model={car.model}
+              year={String(car.year)}
+              parts={parts}
+              onOpenPart={onOpenPart}
+            />
             {car.writeoff ? (
               <>
                 <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={openReport}>
@@ -1088,14 +1089,6 @@ export function PartDialog({
                 ) : null}
               </div>
             ) : null}
-            <BatterySearch
-              key={part.id}
-              make={part.make}
-              model={part.model}
-              year={String(part.year)}
-              parts={parts}
-              onOpenPart={onOpenPart || (() => undefined)}
-            />
             <RegionPreview state={part.state} city={part.city} pin large short />
           </>
         }
@@ -1146,6 +1139,14 @@ export function PartDialog({
         )}
         {batteryError ? <p className="mt-2 text-sm text-danger">{batteryError}</p> : null}
         {batteryResult ? <BatteryResult found={batteryResult} make={part.make} model={part.model} year={String(part.year)} /> : null}
+        <BatterySearch
+          key={part.id}
+          make={part.make}
+          model={part.model}
+          year={String(part.year)}
+          parts={parts}
+          onOpenPart={onOpenPart || (() => undefined)}
+        />
         <ReportAd kind="part" id={part.id} title={part.title} startOpen={startFlag} />
       </BuyerPanel>
     </DialogFrame>
