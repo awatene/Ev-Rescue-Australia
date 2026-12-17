@@ -73,11 +73,11 @@ async function pageImage(url: string) {
   try {
     const response = await fetch(url, {
       redirect: "follow",
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(2500),
       headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0" },
     });
     if (!response.ok) return "";
-    const html = (await response.text()).slice(0, 200000);
+    const html = (await response.text()).slice(0, 120000);
     const raws = [
       meta(html, "og:image"),
       ...[...html.matchAll(/<(?:img|source)[^>]+(?:src|data-src)=["']([^"']+)["']/gi)].map((match) => match[1]),
@@ -110,7 +110,7 @@ async function searchSources(make: string, model: string, year: string) {
   if (!key) return [] as string[];
   const response = await fetch("https://api.x.ai/v1/responses", {
     method: "POST",
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(7000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: "grok-4.5",
@@ -130,11 +130,16 @@ async function searchSources(make: string, model: string, year: string) {
     output?: Array<{ action?: { sources?: Array<{ url?: string }> } }>;
   };
   const urls: string[] = [];
+  const push = (value: string) => {
+    const clean = value.replace(/\\u0026/g, "&").split("?")[0];
+    if (clean.startsWith("https://") && !/x\.ai|google\.com\/search/.test(clean)) urls.push(clean);
+  };
   for (const item of body.output || []) {
     for (const source of item.action?.sources || []) {
-      if (source.url?.startsWith("https://")) urls.push(source.url);
+      if (source.url) push(source.url);
     }
   }
+  for (const match of JSON.stringify(body).matchAll(/https:\/\/[^"\\\s]+/g)) push(match[0]);
   return urls;
 }
 
@@ -145,17 +150,38 @@ export const searchBatteryAds = createServerFn({ method: "POST" })
     const model = clip(data.model, 40);
     const year = clip(data.year, 4);
     if (!make || !model || !year) return [];
-    const urls = [...new Set(await searchSources(make, model, year))].filter((url) => keepListing(url, make, model)).slice(0, 4);
-    const ads = await Promise.all(
-      urls.map(async (url) => {
-        const title = titleFromUrl(url) || `Used battery · ${hostOf(url)}`;
-        return {
-          title,
+    const found = [...new Set(await searchSources(make, model, year))];
+    let urls = found.filter((url) => keepListing(url, make, model)).slice(0, 4);
+    if (!urls.length) {
+      urls = found
+        .filter((url) => {
+          const host = hostOf(url);
+          if (!host.endsWith(".au")) return false;
+          if (/carsales|drive\.com|redbook|facebook|youtube|wikipedia/.test(host)) return false;
+          try {
+            return /batter|wreck|parts/.test(decodeURIComponent(url).toLowerCase());
+          } catch {
+            return false;
+          }
+        })
+        .slice(0, 4);
+    }
+    const plain = () =>
+      urls.map((url) => ({
+        title: titleFromUrl(url) || `Used battery · ${hostOf(url)}`,
+        url,
+        image: "",
+        place: hostOf(url),
+      }));
+    return await Promise.race([
+      Promise.all(
+        urls.map(async (url) => ({
+          title: titleFromUrl(url) || `Used battery · ${hostOf(url)}`,
           url,
           image: await pageImage(url),
           place: hostOf(url),
-        };
-      }),
-    );
-    return ads;
+        })),
+      ),
+      new Promise<WebBatteryAd[]>((resolve) => setTimeout(() => resolve(plain()), 3000)),
+    ]);
   });

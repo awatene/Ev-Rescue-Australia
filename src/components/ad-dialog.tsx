@@ -190,7 +190,7 @@ function NearbyParts({
 }) {
   const batteries = parts.filter((part) => isUsedBattery(part) && fitsCar(part, car));
   return (
-    <div className="mt-3">
+    <div className="mt-3 rounded-md border border-border p-3">
       <p className="text-sm font-semibold">Used batteries across Australia</p>
       {!batteries.length && !web.length ? (
         <p className="mt-1 text-sm text-muted">No used battery ads found for this model.</p>
@@ -813,7 +813,7 @@ export function CarDialog({
                 {reportNote ? <p className="mt-2 text-sm text-muted">{reportNote}</p> : null}
               </>
             ) : null}
-            <div ref={batteriesRef}>
+            <div>
               {webBusy ? (
                 <Charging className="mt-4" label="Searching Australia…" />
               ) : (
@@ -821,8 +821,12 @@ export function CarDialog({
                   Replacement Batteries
                 </button>
               )}
-              {searchNote ? <p className="mt-2 text-sm text-muted">{searchNote}</p> : null}
-              {showParts && !webBusy ? <NearbyParts parts={parts} car={car} web={webAds} onOpen={onOpenPart} /> : null}
+              {searchNote ? <p className="mt-2 text-sm text-danger">{searchNote}</p> : null}
+              {showParts && !webBusy ? (
+                <div ref={batteriesRef}>
+                  <NearbyParts parts={parts} car={car} web={webAds} onOpen={onOpenPart} />
+                </div>
+              ) : null}
             </div>
             <RegionPreview state={car.state} city={car.city} pin large short />
           </>
