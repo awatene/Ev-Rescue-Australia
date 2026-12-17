@@ -421,16 +421,16 @@ function BuyerPanel({
       <p className="text-3xl font-bold">{price}</p>
       <h2 className="mt-1 text-xl font-semibold">{title}</h2>
       <p className="mt-1 text-sm text-muted">{meta}</p>
-      {extras}
       <div className="mt-3 flex gap-2">
-        <button type="button" className="glow-hover h-8 rounded-md border border-border px-3 text-xs font-semibold" onClick={toggleSaved}>
+        <button type="button" className="glow-hover min-h-11 rounded-md border border-border px-4 text-sm font-semibold" onClick={toggleSaved}>
           {saved ? "Saved" : "Save"}
         </button>
-        <button type="button" className="glow-hover h-8 rounded-md border border-border px-3 text-xs font-semibold" onClick={() => void share()}>
+        <button type="button" className="glow-hover min-h-11 rounded-md border border-border px-4 text-sm font-semibold" onClick={() => void share()}>
           Share
         </button>
       </div>
       {shareNote ? <p className="mt-2 text-sm text-muted">{shareNote}</p> : null}
+      {extras}
       {allowMessage ? (
       <form
         className="mt-4"
@@ -991,6 +991,15 @@ export function ServiceDialog({
             ? `Home charger installer · ${servicePlace(service)}`
             : `${servicePlace(service)} · ${service.mobile ? "Mobile service" : "Service centre"} · ${service.serviceType}`}
       </p>
+      <div className="mt-3 flex gap-2">
+        <button type="button" className="glow-hover min-h-11 rounded-md border border-border px-4 text-sm font-semibold" onClick={toggleSaved}>
+          {saved ? "Saved" : "Save"}
+        </button>
+        <button type="button" className="glow-hover min-h-11 rounded-md border border-border px-4 text-sm font-semibold" onClick={() => void share()}>
+          Share
+        </button>
+      </div>
+      {shareNote ? <p className="mt-2 text-sm text-muted">{shareNote}</p> : null}
       <RegionPreview
         state={service.state}
         city={service.city}
@@ -1019,16 +1028,7 @@ export function ServiceDialog({
         ) : (
           <p className="text-sm text-muted">No phone number listed</p>
         )}
-        <div className="mt-3 flex gap-2">
-          <button type="button" className="glow-hover h-8 rounded-md border border-border px-3 text-xs font-semibold" onClick={toggleSaved}>
-            {saved ? "Saved" : "Save"}
-          </button>
-          <button type="button" className="glow-hover h-8 rounded-md border border-border px-3 text-xs font-semibold" onClick={() => void share()}>
-            Share
-          </button>
-        </div>
       </div>
-      {shareNote ? <p className="mt-2 text-sm text-muted">{shareNote}</p> : null}
       <section className="mt-5 border-t border-border pt-4">
         <h3 className="text-sm font-semibold">Description</h3>
         <p className="mt-2 text-sm">{service.note || "No description added."}</p>
