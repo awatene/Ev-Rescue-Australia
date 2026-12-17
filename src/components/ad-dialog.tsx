@@ -190,6 +190,14 @@ function mentionsListedCar(ad: WebBatteryAd, car: { make: string; model: string 
   return keys.some((token) => token.length >= 3 && token !== "model");
 }
 
+function siteHost(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
 function NearbyParts({
   parts,
   car,
@@ -201,11 +209,21 @@ function NearbyParts({
   web: WebBatteryAd[];
   onOpen: (id: string) => void;
 }) {
+  const [picked, setPicked] = useState("");
+  const opened = useRef(false);
   const batteries = parts.filter((part) => isUsedBattery(part) && fitsCar(part, car));
   const listed = web.filter((ad) => mentionsListedCar(ad, car));
+  const first = listed[0]?.url ?? "";
+  const chosen = listed.find((ad) => ad.url === picked);
+
+  useEffect(() => {
+    if (opened.current || !first) return;
+    opened.current = true;
+    setPicked(first);
+  }, [first]);
   return (
     <div className="mt-3 rounded-md border border-border p-3">
-      <p className="text-sm font-semibold">Marketplace and wrecker batteries</p>
+      <p className="text-sm font-semibold">Used HV batteries</p>
       {!batteries.length && listed.length > 0 && listed.every((ad) => ad.overseas) ? (
         <p className="mt-1 text-sm text-muted">None found in Australia. Showing overseas.</p>
       ) : null}
@@ -229,27 +247,49 @@ function NearbyParts({
             </button>
           ))}
           {listed.map((ad) => (
-            <a
+            <button
               key={ad.url}
-              href={ad.url}
-              target="_blank"
-              rel="noreferrer"
+              type="button"
               className="w-[calc(50%-0.25rem)] shrink-0 snap-start overflow-hidden rounded-md border border-border bg-surface text-left"
+              onClick={() => setPicked(ad.url)}
             >
               {ad.image ? (
                 <img src={ad.image} alt="" referrerPolicy="no-referrer" className="aspect-[112/71] w-full object-cover" />
-              ) : (
-                <div className="grid aspect-[112/71] w-full place-items-center bg-bg px-2 text-center text-xs text-muted">Photo on the listing</div>
-              )}
+              ) : null}
               <div className="px-2 py-2">
                 <p className="line-clamp-2 text-sm font-semibold">{ad.title}</p>
-                <p className="mt-1 text-sm font-semibold">{ad.price || "See listing"}</p>
-                <p className="text-xs text-muted">{ad.overseas ? `${ad.place} · overseas` : ad.place}</p>
+                {ad.price ? <p className="mt-1 text-sm font-semibold">{ad.price}</p> : null}
+                <p className="text-xs text-muted">{siteHost(ad.url)}</p>
               </div>
-            </a>
+            </button>
           ))}
         </div>
       )}
+      {chosen ? (
+        <div className="fixed inset-0 z-[1400] flex flex-col bg-surface">
+          <div className="flex items-center justify-between bg-black px-2 py-2">
+            <button type="button" className="min-h-11 rounded-md px-4 text-sm font-semibold text-white" onClick={() => setPicked("")}>
+              Back
+            </button>
+            <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-white" onClick={() => setPicked("")} aria-label="Close">
+              ×
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {chosen.image ? (
+              <img src={chosen.image} alt="" referrerPolicy="no-referrer" className="max-h-[52vh] w-full bg-black object-contain" />
+            ) : (
+              <div className="grid h-40 place-items-center bg-black px-4 text-center text-sm text-white">{siteHost(chosen.url)}</div>
+            )}
+            <div className="mx-auto w-full max-w-3xl px-4 py-4">
+              {chosen.price ? <p className="text-3xl font-bold">{chosen.price}</p> : null}
+              <h2 className="mt-1 text-xl font-semibold">{chosen.title}</h2>
+              <p className="mt-3 break-all text-sm font-semibold">{siteHost(chosen.url)}</p>
+              <p className="mt-2 text-sm text-muted">This website has a used HV battery for this car.</p>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -655,7 +695,11 @@ function BatterySearch({
 
   useEffect(() => {
     if (!showParts || webBusy) return;
-    batteriesRef.current?.scrollIntoView({ block: "center" });
+    const node = batteriesRef.current;
+    const scroller = node?.closest("aside") ?? node?.closest("[role='dialog']");
+    if (!(node instanceof HTMLElement) || !(scroller instanceof HTMLElement)) return;
+    const top = node.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 8;
+    scroller.scrollTop = Math.max(0, top);
   }, [showParts, webBusy, webAds]);
 
   async function findBatteries() {
@@ -676,13 +720,9 @@ function BatterySearch({
 
   return (
     <div>
-      {webBusy ? (
-        <Charging className="mt-4" label="Searching marketplaces and wreckers…" />
-      ) : (
-        <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" onClick={() => void findBatteries()}>
-          Replacement Batteries
-        </button>
-      )}
+      <button type="button" className="lookup-plate glow-hover mt-4 min-h-11 px-4 text-sm" disabled={webBusy} onClick={() => void findBatteries()}>
+        Replacement Batteries
+      </button>
       {searchNote ? <p className="mt-2 text-sm text-danger">{searchNote}</p> : null}
       {showParts && !webBusy ? (
         <div ref={batteriesRef}>
@@ -814,6 +854,14 @@ export function CarDialog({
         description={car.note}
         extras={
           <>
+            <BatterySearch
+              key={car.id}
+              make={car.make}
+              model={car.model}
+              year={String(car.year)}
+              parts={parts}
+              onOpenPart={onOpenPart}
+            />
             {car.writeoff ? <WriteOffTag pinned className="mt-3" /> : null}
             {car.contactPhone || car.website ? (
               <div className="mt-3 rounded-md bg-bg p-3 text-sm">
@@ -862,14 +910,6 @@ export function CarDialog({
                 {reportNote ? <p className="mt-2 text-sm text-muted">{reportNote}</p> : null}
               </>
             ) : null}
-            <BatterySearch
-              key={car.id}
-              make={car.make}
-              model={car.model}
-              year={String(car.year)}
-              parts={parts}
-              onOpenPart={onOpenPart}
-            />
             <RegionPreview state={car.state} city={car.city} pin large short />
           </>
         }

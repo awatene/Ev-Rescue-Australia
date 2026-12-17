@@ -7,6 +7,7 @@ export type WebBatteryAd = {
   price: string;
   place: string;
   overseas: boolean;
+  note?: string;
 };
 
 function clip(value: unknown, max = 80) {
@@ -186,9 +187,14 @@ async function readPricedPage(url: string, make: string, model: string, overseas
   }
 }
 
-async function wreckerQuery(query: string) {
+const YARDS = [
+  { base: "https://www.wholesalecarparts.com.au", place: "Wholesale Car Parts" },
+  { base: "https://www.citywrecker.com.au", place: "City Wreckers" },
+];
+
+async function wreckerQuery(base: string, place: string, query: string) {
   try {
-    const response = await fetch(`https://www.wholesalecarparts.com.au/?kw=${encodeURIComponent(query)}`, {
+    const response = await fetch(`${base}/?kw=${encodeURIComponent(query)}`, {
       signal: AbortSignal.timeout(6000),
       headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0" },
     });
@@ -196,18 +202,31 @@ async function wreckerQuery(query: string) {
     const html = await response.text();
     const ads: WebBatteryAd[] = [];
     for (const block of html.split('itemtype="http://schema.org/Product"').slice(1)) {
-      const title = clip(block.match(/itemprop="name"\s+content="([^"]+)"/)?.[1], 90);
-      const href = block.match(/href="(https:\/\/www\.wholesalecarparts\.com\.au\/[^"]+)"/)?.[1]?.split("?")[0] || "";
-      const imagePath = block.match(/src="(\/assets\/(?:thumb|full)\/[^"]+)"/)?.[1] || "";
+      const named =
+        block.match(/class="product-image"[^>]*alt="([^"]+)"/)?.[1] ||
+        block.match(/alt="([^"]+)"[^>]*class="product-image"/)?.[1] ||
+        block.match(/itemprop="name"\s+content="([^"]+)"/)?.[1] ||
+        block.match(/<h3[^>]*itemprop="name"[^>]*>([\s\S]*?)<\/h3>/)?.[1]?.replace(/<[^>]+>/g, " ");
+      const title = clip(named, 90);
+      const href = block.match(/href="([^"]+)"/)?.[1]?.split("?")[0] || "";
+      const imagePath = block.match(/(?:src|content)="(\/assets\/(?:thumb|full)\/[^"]+)"/)?.[1] || "";
       const price = formatAud(block.match(/itemprop="price"[^>]*content="([0-9.]+)"/)?.[1]);
-      if (!title || !href || !isPack(`${title} ${href}`)) continue;
+      let url = "";
+      try {
+        url = new URL(href, base).href;
+      } catch {
+        url = "";
+      }
+      if (!title || !url.startsWith("https://") || !isPack(`${title} ${url}`)) continue;
+      const image = imagePath ? new URL(imagePath, base).href : "";
       ads.push({
         title,
-        url: href,
-        image: imagePath ? new URL(imagePath, "https://www.wholesalecarparts.com.au").href : "",
+        url,
+        image,
         price,
-        place: "Wholesale Car Parts",
+        place: image ? place : hostOf(url),
         overseas: false,
+        note: image ? undefined : "This website has a used HV battery for this car.",
       });
     }
     const seen = new Set<string>();
@@ -223,8 +242,22 @@ async function wreckerQuery(query: string) {
 
 async function wreckerAds(make: string, model: string) {
   const modelName = modelTokens(model).join(" ") || model;
-  const found = await wreckerQuery(`${make} ${modelName} battery`);
-  return found.filter((ad) => sameCar(`${ad.title} ${ad.url}`, make, model)).slice(0, 4);
+  const query = `${make} ${modelName} battery`;
+  const batches = await Promise.all(YARDS.map((yard) => wreckerQuery(yard.base, yard.place, query)));
+  const matched = batches.map((batch) => batch.filter((ad) => sameCar(`${ad.title} ${ad.url}`, make, model)));
+  const picked: WebBatteryAd[] = [];
+  for (let index = 0; picked.length < 4; index += 1) {
+    let added = false;
+    for (const batch of matched) {
+      const ad = batch[index];
+      if (!ad || picked.some((item) => item.url === ad.url)) continue;
+      picked.push(ad);
+      added = true;
+      if (picked.length >= 4) break;
+    }
+    if (!added) break;
+  }
+  return picked;
 }
 
 function meta(html: string, name: string) {

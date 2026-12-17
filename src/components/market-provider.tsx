@@ -166,6 +166,19 @@ function ProviderPhotoSync() {
 
   useEffect(() => {
     if (!authEnabled || isPending || !session || session.isDevFallback || !email || isSigningOut()) return;
+    const local = readState().accounts.find((account) => account.email.toLowerCase() === email.toLowerCase());
+    const remote = session.profileImageUrl ? session.profileImageUrl.trim().replace(/^http:\/\//i, "https://").replace("_normal.", "_400x400.") : "";
+    const remotePhoto = remote.startsWith("https://") ? remote : undefined;
+    signInUser({
+      email,
+      name: local?.name || session.displayName || email.split("@")[0] || "Member",
+      phone: local?.phone || "",
+      role: local?.role || "private",
+      provider: local?.provider || "Account",
+      photo: local?.photo || remotePhoto,
+      businessName: local?.businessName,
+      abn: local?.abn,
+    });
     let cancel = false;
     void (async () => {
       let saved: Awaited<ReturnType<typeof loadProfile>> = null;
@@ -174,20 +187,17 @@ function ProviderPhotoSync() {
       } catch {
         saved = null;
       }
-      if (cancel || isSigningOut()) return;
-      const local = readState().accounts.find((account) => account.email.toLowerCase() === email.toLowerCase());
-      const remote = session.profileImageUrl ? session.profileImageUrl.trim().replace(/^http:\/\//i, "https://").replace("_normal.", "_400x400.") : "";
-      const remotePhoto = remote.startsWith("https://") ? remote : undefined;
-      const photo = local?.photo?.startsWith("data:image") ? local.photo : local?.photo || saved?.photo || remotePhoto;
+      if (cancel || isSigningOut() || !saved) return;
+      const latest = readState().accounts.find((account) => account.email.toLowerCase() === email.toLowerCase());
       signInUser({
         email,
-        name: local?.name || saved?.name || session.displayName || email.split("@")[0] || "Member",
-        phone: local?.phone || saved?.phone || "",
-        role: local?.role || saved?.role || "private",
-        provider: local?.provider || saved?.provider || "Account",
-        photo,
-        businessName: local?.businessName || saved?.businessName,
-        abn: local?.abn || saved?.abn,
+        name: latest?.name || saved.name || session.displayName || email.split("@")[0] || "Member",
+        phone: latest?.phone || saved.phone || "",
+        role: latest?.role || saved.role || "private",
+        provider: latest?.provider || saved.provider || "Account",
+        photo: latest?.photo?.startsWith("data:image") ? latest.photo : latest?.photo || saved.photo || remotePhoto,
+        businessName: latest?.businessName || saved.businessName,
+        abn: latest?.abn || saved.abn,
       });
     })();
     return () => {
