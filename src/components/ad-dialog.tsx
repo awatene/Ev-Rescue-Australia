@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { EXPLOREN_SITES } from "@/lib/market/exploren-sites";
-import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
+import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, placeLine, plateClass, plateFont, plateName, serviceHome, servicePlace, serviceWebsite } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
@@ -96,11 +96,45 @@ function useSaved(key: string) {
   return [saved, toggle] as const;
 }
 
-function adLink(kind: string, id: string) {
-  const url = new URL(window.location.href);
+function sharePath(kind: string) {
+  if (kind === "part") return "/parts";
+  if (kind === "service") return "/workshops";
+  return "/cars";
+}
+
+async function shareAd(kind: string, id: string, title: string, image?: string, path = sharePath(kind)) {
+  const url = new URL(path, window.location.origin);
   url.searchParams.set("open", `${kind}:${id}`);
-  url.searchParams.delete("panel");
-  return url.toString();
+  const link = url.toString();
+  const photo = image && !image.startsWith("data:") ? new URL(image, window.location.origin).href : "";
+  try {
+    if (navigator.share) {
+      if (photo) {
+        try {
+          const response = await fetch(photo);
+          if (response.ok) {
+            const blob = await response.blob();
+            const type = blob.type.startsWith("image/") ? blob.type : "image/jpeg";
+            const file = new File([blob], "ev-rescue-ad.jpg", { type });
+            const withPicture = { title, text: `${title}\n${link}`, url: link, files: [file] };
+            if (!navigator.canShare || navigator.canShare(withPicture)) {
+              await navigator.share(withPicture);
+              return "";
+            }
+          }
+        } catch {
+          // The link still carries the photo preview.
+        }
+      }
+      await navigator.share({ title, text: title, url: link });
+      return "";
+    }
+    await navigator.clipboard.writeText(link);
+    return "Link copied.";
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") return "";
+    return link;
+  }
 }
 
 function SellerCard({ name, detail, email }: { name: string; detail: string; email?: string }) {
@@ -367,6 +401,7 @@ function BuyerPanel({
   sellerName,
   sellerDetail,
   sellerEmail,
+  image,
   messageId,
   text,
   onText,
@@ -388,6 +423,7 @@ function BuyerPanel({
   sellerName: string;
   sellerDetail: string;
   sellerEmail?: string;
+  image?: string;
   messageId: string;
   text: string;
   onText: (value: string) => void;
@@ -403,17 +439,8 @@ function BuyerPanel({
   const [shareNote, setShareNote] = useState("");
 
   async function share() {
-    const url = adLink(kind, id);
-    try {
-      if (navigator.share) {
-        await navigator.share({ title, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setShareNote("Link copied.");
-    } catch {
-      setShareNote(url);
-    }
+    const note = await shareAd(kind, id, title, image);
+    if (note) setShareNote(note);
   }
 
   return (
@@ -655,6 +682,7 @@ export function CarDialog({
           car.ebike || car.id.startsWith("ebike-") ? `${new Intl.NumberFormat("en-AU").format(car.km)} hours` : kmLabel(car.km)
         } · ${placeLine(car.city, car.state)}`}
         description={car.note}
+        image={car.photos.find((photo) => photo.trim())}
         extras={
           <>
             {car.writeoff ? <WriteOffTag pinned className="mt-3" /> : null}
@@ -851,6 +879,7 @@ export function PartDialog({
         price={money(part.price)}
         meta={`${placeLine(part.city, part.state)} · Fits ${part.make} ${part.model} ${part.year}`}
         description={part.description}
+        image={part.photos.find((photo) => photo.trim())}
         sellerName={part.contactName || "Seller"}
         sellerDetail={placeLine(part.city, part.state)}
         sellerEmail={part.ownerEmail || part.contactEmail}
@@ -962,17 +991,8 @@ export function ServiceDialog({
   const [shareNote, setShareNote] = useState("");
 
   async function share() {
-    const url = adLink("service", service.id);
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: service.name, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setShareNote("Link copied.");
-    } catch {
-      setShareNote(url);
-    }
+    const note = await shareAd("service", service.id, service.name, service.photos.find((photo) => photo.trim()), serviceHome(service.serviceType));
+    if (note) setShareNote(note);
   }
 
   return (

@@ -7,13 +7,14 @@ import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
 import { ALL_CITIES, CITIES, STATES, canViewAd, coversCity, coversState, isPublicAd, servicePlace } from "@/lib/market/data";
 import { premiumFirst } from "@/lib/market/widen";
+import { shareCardFor, shareHead } from "@/lib/market/share-preview";
 
 type ChargersSearch = { state?: string; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/chargers")({
-  head: () => ({
-    meta: [{ title: "Charging in Australia | EV Rescue" }],
-  }),
+  loaderDeps: ({ search }) => ({ open: search.open ?? "" }),
+  loader: ({ deps }) => shareCardFor(deps.open, "service"),
+  head: ({ loaderData }) => shareHead(loaderData ?? null, "Charging in Australia | EV Rescue"),
   validateSearch: (search: Record<string, unknown>): ChargersSearch => {
     const next: ChargersSearch = {};
     if (typeof search.state === "string" && search.state) next.state = search.state;
