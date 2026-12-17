@@ -36,9 +36,8 @@ function pairVideos(raw: string, make: string, model: string) {
     let score = 0;
     if (text.includes(makeKey)) score += 3;
     if (modelKeys.length && modelKeys.every((token) => text.includes(token))) score += 3;
-    if (/degrad|longevity|state of health|\bsoh\b|capacity loss|battery health/.test(text)) score += 6;
-    if (/5 year|five year|after 5|5 years/.test(text)) score += 5;
-    if (/\d+\s*year/.test(text)) score += 2;
+    if (/long[- ]term|battery health|state of health|\bsoh\b|degrad|capacity loss|longevity/.test(text)) score += 6;
+    if (/after \d+|years later|\d+\s*year|\d+\s*years|\d{2,3},?\d{3}\s*km/.test(text)) score += 3;
     if (/battery/.test(text)) score += 2;
     if (/likes|dislikes|problems buying|should you buy/.test(text)) score -= 4;
     hits.push({ videoUrl: `https://www.youtube.com/watch?v=${id}`, videoTitle: title, score });
@@ -49,7 +48,7 @@ function pairVideos(raw: string, make: string, model: string) {
 
 async function youtubeSearch(make: string, model: string, year: string) {
   const key = process.env.YOUTUBE_API_KEY?.trim();
-  const query = `${make} ${model} battery degradation after 5 years review`;
+  const query = `${make} ${model} long term battery health degradation`;
   if (key) {
     const url = new URL("https://www.googleapis.com/youtube/v3/search");
     url.searchParams.set("part", "snippet");
@@ -72,7 +71,7 @@ async function youtubeSearch(make: string, model: string, year: string) {
           .slice(0, 2)
           .map((item) => ({
             videoUrl: `https://www.youtube.com/watch?v=${item.id?.videoId}`,
-            videoTitle: clip(item.snippet?.title, 140) || "5 year battery longevity review",
+            videoTitle: clip(item.snippet?.title, 140) || "Long-term battery health",
           }));
         if (hits.length) return hits;
       }
