@@ -149,9 +149,6 @@ function HomePage() {
             <Link to="/cars" className="glow-hover inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink">
               Browse EVs
             </Link>
-            <Link to="/parts/$" params={{ _splat: "tesla" }} className="glow-hover inline-flex min-h-11 items-center rounded-md border border-white/40 px-4 text-sm font-semibold text-fg">
-              Tesla parts
-            </Link>
           </div>
           {notice ? (
             <p className="mt-4 max-w-xl rounded-md border border-accent bg-black/70 px-4 py-3 text-sm text-fg" role="status">
