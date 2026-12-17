@@ -159,7 +159,9 @@ function SellerCard({ name, detail, email }: { name: string; detail: string; ema
 }
 
 function isUsedBattery(part: Part) {
-  return isPublicAd(part) && partCondition(part) === "used" && /\bbatter(?:y|ies)\b/i.test(part.title);
+  const text = `${part.title} ${part.description || ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (/12v|16v|auxiliary|tray|terminal|cable/.test(text)) return false;
+  return isPublicAd(part) && partCondition(part) === "used" && /highvoltage|hvbattery|hvpack|tractionbattery|batterypack|kwh|mhev/.test(text);
 }
 
 function modelFamily(model: string) {

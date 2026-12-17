@@ -122,8 +122,8 @@ function sameCar(text: string, make: string, model: string) {
 function isPack(text: string) {
   const flat = text.toLowerCase().replace(/[^a-z0-9]/g, "");
   if (!/batter/.test(flat)) return false;
-  if (/tray|terminal|cable|holder|clamp|alternator/.test(flat) && !/highvoltage|hybrid|mhev|hev/.test(flat)) return false;
-  return true;
+  if (/12v|16v|auxiliary|auxbattery|tray|terminal|cable|holder|clamp|alternator/.test(flat)) return false;
+  return /highvoltage|hvbattery|hvpack|tractionbattery|batterypack|kwh|mhev/.test(flat);
 }
 
 const AU_SHOPS = [
@@ -242,7 +242,7 @@ async function wreckerQuery(base: string, place: string, query: string) {
 
 async function wreckerAds(make: string, model: string) {
   const modelName = modelTokens(model).join(" ") || model;
-  const query = `${make} ${modelName} battery`;
+  const query = `${make} ${modelName} high voltage battery`;
   const batches = await Promise.all(YARDS.map((yard) => wreckerQuery(yard.base, yard.place, query)));
   const matched = batches.map((batch) => batch.filter((ad) => sameCar(`${ad.title} ${ad.url}`, make, model)));
   const picked: WebBatteryAd[] = [];
@@ -345,7 +345,7 @@ async function searchSources(make: string, model: string, year: string) {
 }
 
 function asTile(url: string, make: string, model: string): WebBatteryAd | null {
-  if (!sameCar(url, make, model)) return null;
+  if (!sameCar(url, make, model) || !isPack(url)) return null;
   const kind = listingKind(url, make, model);
   if (!kind) return null;
   return {
