@@ -43,7 +43,7 @@ function LoginPage() {
   function continueWithGoogle() {
     setSocialError("");
     setBusy("google");
-    void signInWithGoogle({ callbackURL: "/login" }).catch(() => {
+    void signInWithGoogle({ callbackURL: "/login", hasSession: Boolean(user) }).catch(() => {
       setBusy("");
       setSocialError("Google sign-in did not finish. Try again.");
     });
@@ -52,7 +52,7 @@ function LoginPage() {
   function continueWithFacebook() {
     setSocialError("");
     setBusy("facebook");
-    void signInWithFacebook({ callbackURL: "/login" }).catch(() => {
+    void signInWithFacebook({ callbackURL: "/login", hasSession: Boolean(user) }).catch(() => {
       setBusy("");
       setSocialError("Facebook sign-in did not finish. Try again.");
     });
@@ -61,7 +61,7 @@ function LoginPage() {
   function continueWith(providerId: "grok-google" | "grok-x") {
     setSocialError("");
     setBusy(providerId);
-    void signIn(providerId, { callbackURL: "/login" }).catch(() => {
+    void signIn(providerId, { callbackURL: "/login", hasSession: Boolean(user) }).catch(() => {
       setBusy("");
       setSocialError("Sign-in did not finish. Allow pop-ups and try again.");
     });

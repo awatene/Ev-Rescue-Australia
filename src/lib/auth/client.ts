@@ -96,9 +96,23 @@ type PopupMessage = { source: "grok-auth-popup"; token: string | null; error?: s
  * Either way it clears any existing local session FIRST so switching providers
  * actually switches identity.
  */
+async function clearPriorSession(livePreview: boolean, hasSession?: boolean) {
+  // Signed-out visitors have nothing to clear. Waiting on that call was the
+  // pause before Google, Facebook or X opened. A real prior session still
+  // gets a short clear, not the full 10 second sign-out window.
+  if (hasSession === false && !getBearerToken()) return;
+  await runPreSignInSignOut({
+    livePreview,
+    hasBearer: Boolean(getBearerToken()),
+    requestSignOut: () => authClient.signOut(),
+    clearToken: () => setBearerToken(null),
+    timeoutMs: 1200,
+  });
+}
+
 export async function signIn(
   providerId: string,
-  opts: { callbackURL?: string; errorCallbackURL?: string } = {},
+  opts: { callbackURL?: string; errorCallbackURL?: string; hasSession?: boolean } = {},
 ): Promise<void> {
   const callbackURL = opts.callbackURL ?? "/";
   const errorCallbackURL = opts.errorCallbackURL ?? "/";
@@ -113,12 +127,7 @@ export async function signIn(
   // would leave it hanging — but bounded PER ENVIRONMENT: only the server can
   // end a deployed session, so cutting it short at the preview's 1.5s would
   // start OAuth with the old session still live.
-  await runPreSignInSignOut({
-    livePreview: inLivePreview(),
-    hasBearer: Boolean(getBearerToken()),
-    requestSignOut: () => authClient.signOut(),
-    clearToken: () => setBearerToken(null),
-  });
+  await clearPriorSession(inLivePreview(), opts.hasSession);
 
   if (inLivePreview()) {
     if (!popup) throw new Error("Pop-up blocked — allow pop-ups for sign-in");
@@ -157,7 +166,7 @@ export async function signIn(
  * Deployed sign-in redirects to Google and back to `/api/auth/callback/google`.
  */
 export async function signInWithGoogle(
-  opts: { callbackURL?: string; errorCallbackURL?: string } = {},
+  opts: { callbackURL?: string; errorCallbackURL?: string; hasSession?: boolean } = {},
 ): Promise<void> {
   if (inLivePreview()) {
     await signIn("grok-google", opts);
@@ -165,12 +174,7 @@ export async function signInWithGoogle(
   }
   const callbackURL = opts.callbackURL ?? "/";
   const errorCallbackURL = opts.errorCallbackURL ?? "/";
-  await runPreSignInSignOut({
-    livePreview: false,
-    hasBearer: Boolean(getBearerToken()),
-    requestSignOut: () => authClient.signOut(),
-    clearToken: () => setBearerToken(null),
-  });
+  await clearPriorSession(false, opts.hasSession);
   const { data, error } = await authClient.signIn.social({
     provider: "google",
     callbackURL,
@@ -186,19 +190,14 @@ export async function signInWithGoogle(
  * FACEBOOK_CLIENT_SECRET on the server. The preview broker has no Facebook.
  */
 export async function signInWithFacebook(
-  opts: { callbackURL?: string; errorCallbackURL?: string } = {},
+  opts: { callbackURL?: string; errorCallbackURL?: string; hasSession?: boolean } = {},
 ): Promise<void> {
   if (inLivePreview()) {
     throw new Error("Facebook sign-in works on the live site, not in this preview.");
   }
   const callbackURL = opts.callbackURL ?? "/";
   const errorCallbackURL = opts.errorCallbackURL ?? "/";
-  await runPreSignInSignOut({
-    livePreview: false,
-    hasBearer: Boolean(getBearerToken()),
-    requestSignOut: () => authClient.signOut(),
-    clearToken: () => setBearerToken(null),
-  });
+  await clearPriorSession(false, opts.hasSession);
   const { data, error } = await authClient.signIn.social({
     provider: "facebook",
     callbackURL,

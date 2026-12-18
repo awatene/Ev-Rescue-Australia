@@ -142,6 +142,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const api = useMarketStore();
   const email = api.user?.email ?? "";
   useEffect(() => {
+    const path = window.location.pathname;
+    if (path === "/login" || path === "/signup" || path === "/forgot") return;
     void refreshSharedListings().then(() => ensureReviewDemo());
     void refreshSharedReports();
   }, []);

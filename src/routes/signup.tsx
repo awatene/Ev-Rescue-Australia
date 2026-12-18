@@ -55,7 +55,7 @@ function SignupPage() {
   function continueWithGoogle() {
     setErrors([]);
     setBusy("google");
-    void signInWithGoogle({ callbackURL: "/signup" }).catch(() => {
+    void signInWithGoogle({ callbackURL: "/signup", hasSession: Boolean(user) }).catch(() => {
       setBusy("");
       setErrors(["Google sign-in did not finish. Try again."]);
     });
@@ -64,7 +64,7 @@ function SignupPage() {
   function continueWithFacebook() {
     setErrors([]);
     setBusy("facebook");
-    void signInWithFacebook({ callbackURL: "/signup" }).catch(() => {
+    void signInWithFacebook({ callbackURL: "/signup", hasSession: Boolean(user) }).catch(() => {
       setBusy("");
       setErrors(["Facebook sign-in did not finish. Try again."]);
     });
@@ -73,7 +73,7 @@ function SignupPage() {
   function continueWith(providerId: "grok-google" | "grok-x") {
     setErrors([]);
     setBusy(providerId);
-    void signIn(providerId, { callbackURL: "/signup" }).catch(() => {
+    void signIn(providerId, { callbackURL: "/signup", hasSession: Boolean(user) }).catch(() => {
       setBusy("");
       setErrors(["Sign-in did not finish. Allow pop-ups and try again."]);
     });
