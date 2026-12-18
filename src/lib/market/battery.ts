@@ -348,7 +348,6 @@ async function channelShorts(handle: string) {
   });
   if (!response.ok) return [];
   const raw = await response.text();
-  const batteryOnly = handle !== "kiaautospec";
   const shorts: { id: string; title: string }[] = [];
   const seen = new Set<string>();
   for (const part of raw.split("shortsLockupViewModel").slice(1)) {
