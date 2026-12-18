@@ -334,15 +334,17 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
     }
   });
 
-async function repairShorts(query: string) {
-  const response = await fetch("https://www.youtube.com/youtubei/v1/search?prettyPrint=false", {
-    method: "POST",
+const REPAIR_CHANNELS = ["OutofSpecRenew", "OGSMechanics"];
+
+function shortTitle(label: string) {
+  const text = label.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+  return clip(text.replace(/,\s*[\d.,]+\s*(?:thousand|million|billion)?\s*views\b.*$/i, "").replace(/\s*-\s*play Short$/i, ""), 90);
+}
+
+async function channelShorts(handle: string) {
+  const response = await fetch(`https://www.youtube.com/@${handle}/shorts`, {
     signal: AbortSignal.timeout(8000),
-    headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
-    body: JSON.stringify({
-      context: { client: { clientName: "WEB", clientVersion: "2.20240101.00.00", hl: "en", gl: "AU" } },
-      query,
-    }),
+    headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "en" },
   });
   if (!response.ok) return [];
   const raw = await response.text();
@@ -351,10 +353,8 @@ async function repairShorts(query: string) {
   for (const part of raw.split("shortsLockupViewModel").slice(1)) {
     const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1] ?? "";
     const label = part.match(/"accessibilityText":"([^"]+)"/)?.[1] ?? "";
-    const title = clip(label.split(",")[0]?.replace(/#\S+/g, ""), 90);
-    if (!id || seen.has(id)) continue;
-    if (!/battery/i.test(title) || !/repair|fix|rebalance/i.test(title)) continue;
-    if (/\d{8,}/.test(title)) continue;
+    const title = shortTitle(label);
+    if (!id || seen.has(id) || !/batter/i.test(title)) continue;
     seen.add(id);
     shorts.push({ id, title });
   }
@@ -369,16 +369,17 @@ function sydneyDayNumber() {
 
 export const batteryRepairShorts = createServerFn({ method: "GET" }).handler(async (): Promise<{ id: string; title: string }[]> => {
   try {
-    const batches = await Promise.all([
-      repairShorts("EV battery repair"),
-      repairShorts("high voltage EV battery pack repair"),
-    ]);
+    const batches = await Promise.all(REPAIR_CHANNELS.map((handle) => channelShorts(handle)));
     const pool: { id: string; title: string }[] = [];
     const seen = new Set<string>();
-    for (const short of batches.flat()) {
-      if (seen.has(short.id)) continue;
-      seen.add(short.id);
-      pool.push(short);
+    const longest = Math.max(...batches.map((batch) => batch.length), 0);
+    for (let index = 0; index < longest; index += 1) {
+      for (const batch of batches) {
+        const short = batch[index];
+        if (!short || seen.has(short.id)) continue;
+        seen.add(short.id);
+        pool.push(short);
+      }
     }
     const size = 8;
     if (pool.length <= size) return pool;
