@@ -43,7 +43,7 @@ function HomePage() {
   const { cars, parts, services, user } = useMarket();
   const [active, setActive] = useState<Active>(null);
   const [notice, setNotice] = useState(search.notice ?? "");
-  const [shorts, setShorts] = useState<{ id: string; title: string }[]>([]);
+  const [shorts, setShorts] = useState<{ id: string; title: string; wide?: boolean }[]>([]);
   const [playingShort, setPlayingShort] = useState("");
 
   useEffect(() => {
@@ -262,15 +262,15 @@ function HomePage() {
       </section>
 
       {shorts.length ? (
-        <section className="border-t border-border" aria-label="Battery repair shorts">
+        <section className="border-t border-border" aria-label="Battery videos">
           <div className="mx-auto max-w-6xl px-4 py-6">
-            <h2 className="text-lg font-bold">Battery repair shorts</h2>
+            <h2 className="text-lg font-bold">Battery videos</h2>
             <div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {shorts.map((short) => (
-                <div key={short.id} className="w-44 shrink-0 snap-start overflow-hidden rounded-md border border-border bg-bg sm:w-52">
+                <div key={short.id} className={`${short.wide ? "w-72 sm:w-80" : "w-44 sm:w-52"} shrink-0 snap-start overflow-hidden rounded-md border border-border bg-bg`}>
                   {playingShort === short.id ? (
                     <iframe
-                      className="aspect-[9/16] w-full"
+                      className={`${short.wide ? "aspect-video" : "aspect-[9/16]"} w-full`}
                       src={`https://www.youtube-nocookie.com/embed/${short.id}?autoplay=1&playsinline=1`}
                       title={short.title}
                       allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -284,7 +284,7 @@ function HomePage() {
                         flushSync(() => setPlayingShort(short.id));
                       }}
                     >
-                      <img src={`https://i.ytimg.com/vi/${short.id}/frame0.jpg`} alt="" className="aspect-[9/16] w-full object-cover" />
+                      <img src={`https://i.ytimg.com/vi/${short.id}/hqdefault.jpg`} alt="" className={`${short.wide ? "aspect-video" : "aspect-[9/16]"} w-full object-cover`} />
                     </button>
                   )}
                   <p className="line-clamp-2 px-2 py-2 text-sm font-semibold">{short.title}</p>

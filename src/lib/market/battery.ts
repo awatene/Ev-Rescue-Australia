@@ -361,16 +361,35 @@ async function channelShorts(handle: string) {
   return shorts;
 }
 
+async function channelVideos(handle: string) {
+  const response = await fetch(`https://www.youtube.com/@${handle}/videos`, {
+    signal: AbortSignal.timeout(8000),
+    headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "en" },
+  });
+  if (!response.ok) return [];
+  const raw = await response.text();
+  const videos: { id: string; title: string; wide: boolean }[] = [];
+  const seen = new Set<string>();
+  for (const part of raw.split("lockupViewModel").slice(1)) {
+    const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1] ?? "";
+    const title = shortTitle(part.match(/"content":"([^"]{8,160})"/)?.[1] ?? "");
+    if (!id || seen.has(id) || !/batter|hybrid|electric|\bev\b|isolation|remanufactur/i.test(title)) continue;
+    seen.add(id);
+    videos.push({ id, title, wide: true });
+  }
+  return videos;
+}
+
 function sydneyDayNumber() {
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const [year, month, date] = day.split("-").map(Number);
   return Math.floor(Date.UTC(year, month - 1, date) / 86_400_000);
 }
 
-export const batteryRepairShorts = createServerFn({ method: "GET" }).handler(async (): Promise<{ id: string; title: string }[]> => {
+export const batteryRepairShorts = createServerFn({ method: "GET" }).handler(async (): Promise<{ id: string; title: string; wide?: boolean }[]> => {
   try {
-    const batches = await Promise.all(REPAIR_CHANNELS.map((handle) => channelShorts(handle)));
-    const pool: { id: string; title: string }[] = [];
+    const batches = await Promise.all([...REPAIR_CHANNELS.map((handle) => channelShorts(handle)), channelVideos("infinitevbatteries")]);
+    const pool: { id: string; title: string; wide?: boolean }[] = [];
     const seen = new Set<string>();
     const longest = Math.max(...batches.map((batch) => batch.length), 0);
     for (let index = 0; index < longest; index += 1) {
