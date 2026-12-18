@@ -334,7 +334,7 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
     }
   });
 
-const REPAIR_CHANNELS = ["OutofSpecRenew", "OGSMechanics"];
+const REPAIR_CHANNELS = ["OutofSpecRenew", "OGSMechanics", "kiaautospec"];
 
 function shortTitle(label: string) {
   const text = label.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
@@ -348,13 +348,14 @@ async function channelShorts(handle: string) {
   });
   if (!response.ok) return [];
   const raw = await response.text();
+  const batteryOnly = handle !== "kiaautospec";
   const shorts: { id: string; title: string }[] = [];
   const seen = new Set<string>();
   for (const part of raw.split("shortsLockupViewModel").slice(1)) {
     const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1] ?? "";
     const label = part.match(/"accessibilityText":"([^"]+)"/)?.[1] ?? "";
     const title = shortTitle(label);
-    if (!id || seen.has(id) || !/batter/i.test(title)) continue;
+    if (!id || seen.has(id) || (batteryOnly && !/batter/i.test(title))) continue;
     seen.add(id);
     shorts.push({ id, title });
   }
