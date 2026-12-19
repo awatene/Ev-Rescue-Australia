@@ -151,21 +151,25 @@ export function stripInstallParams(url) {
   return rest ? `${path}?${rest}` : path;
 }
 
-export function displayAppName(hostHeader) {
+export function displayAppName(hostHeader, site) {
   const fromHost = appNameFromHost(hostHeader);
   if (fromHost !== DEFAULT_APP_NAME) return fromHost;
+  // Deployed Vercel functions cannot read src/lib/og/site.json, so callers on
+  // that path must pass the title baked into virtual:grok-og-identity.
+  const fromArg = String(site?.title ?? "").trim();
+  if (fromArg) return fromArg;
   const fromSite = String(readOgSite().title ?? "").trim();
   return fromSite || DEFAULT_APP_NAME;
 }
 
-export function renderInstallPageHtml(template, { host, url } = {}) {
+export function renderInstallPageHtml(template, { host, url, site } = {}) {
   return String(template)
-    .replaceAll("{{APP_NAME}}", escapeHtml(displayAppName(host)))
+    .replaceAll("{{APP_NAME}}", escapeHtml(displayAppName(host, site)))
     .replaceAll("{{APP_URL}}", escapeHtml(stripInstallParams(url)));
 }
 
-export function renderWebManifest(hostHeader) {
-  const name = displayAppName(hostHeader);
+export function renderWebManifest(hostHeader, site) {
+  const name = displayAppName(hostHeader, site);
   const shortName = name.length <= 12 ? name : name.split(" ").slice(0, 2).join(" ") || name;
   return JSON.stringify(
     {
@@ -443,6 +447,10 @@ export function normalizeHeadContext(ctx = {}) {
   };
 }
 
+function documentHasShareImage(html) {
+  return /<meta\b[^>]*(?:property|name)\s*=\s*["']og:image["'][^>]*>/i.test(String(html));
+}
+
 export function injectGrokPwaHead(html, ctx = {}) {
   if (typeof html !== "string") return html;
   const { site, projectId, creator, creatorId, host, cwd } = normalizeHeadContext(ctx);
@@ -453,7 +461,10 @@ export function injectGrokPwaHead(html, ctx = {}) {
     host,
     documentTitle,
   );
-  let next = stripShareMetaTags(html);
+  // Listing pages already emit the ad photo as og:image. Keep those tags so a
+  // shared car, part, or workshop still unfurls with its own name and picture.
+  const keepShare = documentHasShareImage(html);
+  let next = keepShare ? String(html) : stripShareMetaTags(html);
   if (!readGrokExtensionsEnabled()) next = stripGrokExtensionsScript(next);
 
   const missing = grokPwaHeadTags(appName)
@@ -464,10 +475,12 @@ export function injectGrokPwaHead(html, ctx = {}) {
     })
     .map(([, tag]) => tag);
 
-  next = insertAfterHeadOpen(
-    next,
-    grokOgHeadTags({ host, appName, site, documentTitle, cwd }).join(""),
-  );
+  if (!keepShare) {
+    next = insertAfterHeadOpen(
+      next,
+      grokOgHeadTags({ host, appName, site, documentTitle, cwd }).join(""),
+    );
+  }
 
   if (readGrokExtensionsEnabled() && !next.includes("/grok-app-builder/extensions.js")) {
     missing.push(...grokExtensionsHeadTags(projectId));
