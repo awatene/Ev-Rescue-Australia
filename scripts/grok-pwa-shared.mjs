@@ -151,18 +151,26 @@ export function stripInstallParams(url) {
   return rest ? `${path}?${rest}` : path;
 }
 
+export function displayAppName(hostHeader) {
+  const fromHost = appNameFromHost(hostHeader);
+  if (fromHost !== DEFAULT_APP_NAME) return fromHost;
+  const fromSite = String(readOgSite().title ?? "").trim();
+  return fromSite || DEFAULT_APP_NAME;
+}
+
 export function renderInstallPageHtml(template, { host, url } = {}) {
   return String(template)
-    .replaceAll("{{APP_NAME}}", escapeHtml(appNameFromHost(host)))
+    .replaceAll("{{APP_NAME}}", escapeHtml(displayAppName(host)))
     .replaceAll("{{APP_URL}}", escapeHtml(stripInstallParams(url)));
 }
 
 export function renderWebManifest(hostHeader) {
-  const name = appNameFromHost(hostHeader);
+  const name = displayAppName(hostHeader);
+  const shortName = name.length <= 12 ? name : name.split(" ").slice(0, 2).join(" ") || name;
   return JSON.stringify(
     {
       name,
-      short_name: name,
+      short_name: shortName,
       id: "/",
       start_url: "/",
       scope: "/",
@@ -435,10 +443,6 @@ export function normalizeHeadContext(ctx = {}) {
   };
 }
 
-function documentHasShareImage(html) {
-  return /<meta\b[^>]*(?:property|name)\s*=\s*["']og:image["'][^>]*>/i.test(String(html));
-}
-
 export function injectGrokPwaHead(html, ctx = {}) {
   if (typeof html !== "string") return html;
   const { site, projectId, creator, creatorId, host, cwd } = normalizeHeadContext(ctx);
@@ -449,8 +453,7 @@ export function injectGrokPwaHead(html, ctx = {}) {
     host,
     documentTitle,
   );
-  const keepShare = documentHasShareImage(html);
-  let next = keepShare ? String(html) : stripShareMetaTags(html);
+  let next = stripShareMetaTags(html);
   if (!readGrokExtensionsEnabled()) next = stripGrokExtensionsScript(next);
 
   const missing = grokPwaHeadTags(appName)
@@ -461,12 +464,10 @@ export function injectGrokPwaHead(html, ctx = {}) {
     })
     .map(([, tag]) => tag);
 
-  if (!keepShare) {
-    next = insertAfterHeadOpen(
-      next,
-      grokOgHeadTags({ host, appName, site, documentTitle, cwd }).join(""),
-    );
-  }
+  next = insertAfterHeadOpen(
+    next,
+    grokOgHeadTags({ host, appName, site, documentTitle, cwd }).join(""),
+  );
 
   if (readGrokExtensionsEnabled() && !next.includes("/grok-app-builder/extensions.js")) {
     missing.push(...grokExtensionsHeadTags(projectId));
