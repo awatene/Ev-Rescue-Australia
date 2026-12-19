@@ -109,7 +109,7 @@ async function youtubeSearch(make: string, model: string, year: string) {
   try {
     const response = await fetch("https://www.youtube.com/youtubei/v1/search?prettyPrint=false", {
       method: "POST",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(4000),
       headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
       body: JSON.stringify({
         context: { client: { clientName: "WEB", clientVersion: "2.20240101.00.00", hl: "en", gl: "AU" } },
@@ -129,7 +129,7 @@ async function realYoutube(url: string) {
   const watch = `https://www.youtube.com/watch?v=${id}`;
   try {
     const response = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(watch)}&format=json`, {
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(4000),
     });
     if (!response.ok) return { videoUrl: "", videoTitle: "" };
     const body = (await response.json()) as { title?: string };
@@ -266,38 +266,40 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
       fallback.range = fromVin.range;
       fallback.note = fromVin.note;
     }
-    const searched = await youtubeSearch(make, model, year);
+    const apiKey = process.env.XAI_API_KEY;
+    const searchedPromise = youtubeSearch(make, model, year);
+    const aiPromise = apiKey
+      ? fetch("https://api.x.ai/v1/chat/completions", {
+          method: "POST",
+          signal: AbortSignal.timeout(12000),
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify({
+            model: "grok-4.5",
+            temperature: 0,
+            max_tokens: 420,
+            messages: [
+              {
+                role: "system",
+                content:
+                  "You answer with JSON only, no markdown. Keys: chemistry, makeup, capacity, note, longevity, videoUrl, videoTitle. chemistry is LFP, NMC, NCA, or Unknown. makeup is the chemical name and formula, such as Lithium iron phosphate (LiFePO4). capacity is the usual pack size, or a short range if that model had more than one, or Unknown. note is one short sentence. longevity is two short sentences on how long this type of battery usually lasts in real use: years, about how much capacity it loses each year, and kilometres if that is published. Say the figures are typical for the model, not a test of one exact car. videoUrl is a real YouTube watch link of a real-world battery degradation or long-term road test of this model or this battery type. If you are not certain that exact video exists, use an empty string. videoTitle is that video's name, or empty. Use published information only. Never claim this is a reading of one exact car.",
+              },
+              {
+                role: "user",
+                content: `Make: ${make}. Model: ${model}. Year: ${year}.${vin ? ` VIN: ${vin}.` : ""} What battery type was usual for this model, how long does that battery usually last, and is there a real-world YouTube test?`,
+              },
+            ],
+          }),
+        }).catch(() => null)
+      : Promise.resolve(null);
+    const [searched, response] = await Promise.all([searchedPromise, aiPromise]);
     const videos = searched.slice(0, 6).map((hit) => ({ url: hit.videoUrl, title: hit.videoTitle }));
     if (videos[0]) {
       fallback.videoUrl = videos[0].url;
       fallback.videoTitle = videos[0].title;
     }
     fallback.videos = videos;
-    const apiKey = process.env.XAI_API_KEY;
-    if (!apiKey) return fallback;
+    if (!response?.ok) return fallback;
     try {
-      const response = await fetch("https://api.x.ai/v1/chat/completions", {
-        method: "POST",
-        signal: AbortSignal.timeout(20000),
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-        body: JSON.stringify({
-          model: "grok-4.5",
-          temperature: 0,
-          max_tokens: 420,
-          messages: [
-            {
-              role: "system",
-              content:
-                "You answer with JSON only, no markdown. Keys: chemistry, makeup, capacity, note, longevity, videoUrl, videoTitle. chemistry is LFP, NMC, NCA, or Unknown. makeup is the chemical name and formula, such as Lithium iron phosphate (LiFePO4). capacity is the usual pack size, or a short range if that model had more than one, or Unknown. note is one short sentence. longevity is two short sentences on how long this type of battery usually lasts in real use: years, about how much capacity it loses each year, and kilometres if that is published. Say the figures are typical for the model, not a test of one exact car. videoUrl is a real YouTube watch link of a real-world battery degradation or long-term road test of this model or this battery type. If you are not certain that exact video exists, use an empty string. videoTitle is that video's name, or empty. Use published information only. Never claim this is a reading of one exact car.",
-            },
-            {
-              role: "user",
-              content: `Make: ${make}. Model: ${model}. Year: ${year}.${vin ? ` VIN: ${vin}.` : ""} What battery type was usual for this model, how long does that battery usually last, and is there a real-world YouTube test?`,
-            },
-          ],
-        }),
-      });
-      if (!response.ok) return fallback;
       const body = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
       const raw = body.choices?.[0]?.message?.content ?? "";
       const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
@@ -311,7 +313,7 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
       const longevity =
         clip(parsed.longevity, 420) ||
         "Most modern EV batteries are built to last about 15–20 years and often keep more than 80% of their capacity after many years of normal driving. That is typical for the model, not a test of this exact car.";
-      const foundVideo = await realYoutube(clip(parsed.videoUrl, 180));
+      const foundVideo = videos.length ? { videoUrl: "", videoTitle: "" } : await realYoutube(clip(parsed.videoUrl, 180));
       const video = videos[0]
         ? { videoUrl: videos[0].url, videoTitle: videos[0].title }
         : sameCarTitle(foundVideo.videoTitle, make, model) && sameYearTitle(foundVideo.videoTitle, year)
@@ -343,7 +345,7 @@ function shortTitle(label: string) {
 
 async function channelShorts(handle: string) {
   const response = await fetch(`https://www.youtube.com/@${handle}/shorts`, {
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(4000),
     headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "en" },
   });
   if (!response.ok) return [];
@@ -363,7 +365,7 @@ async function channelShorts(handle: string) {
 
 async function channelVideos(handle: string) {
   const response = await fetch(`https://www.youtube.com/@${handle}/videos`, {
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(4000),
     headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "en" },
   });
   if (!response.ok) return [];
@@ -388,7 +390,10 @@ function sydneyDayNumber() {
 
 export const batteryRepairShorts = createServerFn({ method: "GET" }).handler(async (): Promise<{ id: string; title: string; wide?: boolean }[]> => {
   try {
-    const batches = await Promise.all([...REPAIR_CHANNELS.map((handle) => channelShorts(handle)), channelVideos("infinitevbatteries")]);
+    const batches = await Promise.all([
+      ...REPAIR_CHANNELS.map((handle) => channelShorts(handle).catch(() => [])),
+      channelVideos("infinitevbatteries").catch(() => []),
+    ]);
     const pool: { id: string; title: string; wide?: boolean }[] = [];
     const seen = new Set<string>();
     const longest = Math.max(...batches.map((batch) => batch.length), 0);

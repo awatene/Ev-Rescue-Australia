@@ -8,13 +8,13 @@ import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
 import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, coversCity, coversState, isEbikeCar, isNationwide, isPublicAd, vehicleDrive } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
-import { shareCardFor, shareHead } from "@/lib/market/share-preview";
+import { shareCardLoader, shareHead } from "@/lib/market/share-preview";
 
 type CarsSearch = { state?: string; drive?: "electric" | "hybrid"; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/cars")({
   loaderDeps: ({ search }) => ({ open: search.open ?? "" }),
-  loader: ({ deps }) => shareCardFor(deps.open, "car"),
+  loader: ({ deps }) => shareCardLoader(deps.open, "car"),
   head: ({ loaderData }) => shareHead(loaderData ?? null, "Used electric and hybrid vehicles for sale in Australia | EV Rescue"),
   validateSearch: (search: Record<string, unknown>): CarsSearch => {
     const next: CarsSearch = {};

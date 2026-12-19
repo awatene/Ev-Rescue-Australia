@@ -7,13 +7,13 @@ import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
 import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, STATES, canViewAd, coversCity, coversState, isNationwide, isPublicAd, partCondition } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
-import { shareCardFor, shareHead } from "@/lib/market/share-preview";
+import { shareCardLoader, shareHead } from "@/lib/market/share-preview";
 
 type PartsSearch = { state?: string; make?: string; model?: string; condition?: "used" | "new"; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/parts")({
   loaderDeps: ({ search }) => ({ open: search.open ?? "" }),
-  loader: ({ deps }) => shareCardFor(deps.open, "part"),
+  loader: ({ deps }) => shareCardLoader(deps.open, "part"),
   head: ({ loaderData }) => shareHead(loaderData ?? null, "Used EV parts and batteries | EV Rescue"),
   validateSearch: (search: Record<string, unknown>): PartsSearch => {
     const next: PartsSearch = {};

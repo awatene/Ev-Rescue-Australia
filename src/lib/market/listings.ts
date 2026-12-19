@@ -149,9 +149,11 @@ export const publishService = createServerFn({ method: "POST" })
 export const listListings = createServerFn({ method: "GET" }).handler(async (): Promise<ListingRows> => {
   const { getSql } = await import("@/lib/db");
   const sql = await getSql();
-  const cars = await sql<Record<string, unknown>>`select * from cars order by created_at desc`;
-  const parts = await sql<Record<string, unknown>>`select * from parts order by created_at desc`;
-  const services = await sql<Record<string, unknown>>`select * from services order by created_at desc`;
+  const [cars, parts, services] = await Promise.all([
+    sql<Record<string, unknown>>`select * from cars order by created_at desc`,
+    sql<Record<string, unknown>>`select * from parts order by created_at desc`,
+    sql<Record<string, unknown>>`select * from services order by created_at desc`,
+  ]);
   return { cars: cars.map(carFrom), parts: withListedParts(parts.map(partFrom)), services: services.map(serviceFrom) };
 });
 

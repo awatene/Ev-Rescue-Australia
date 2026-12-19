@@ -49,6 +49,13 @@ export function shareHead(card: ShareCard | null, title: string) {
   };
 }
 
+export function shareCardLoader(open: string | undefined, kind: "car" | "part" | "service") {
+  // Share tags are for the first server response. Waiting on them in the browser
+  // holds up opening an ad.
+  if (typeof window !== "undefined") return null;
+  return shareCardFor(open, kind);
+}
+
 export async function shareCardFor(open: string | undefined, kind: "car" | "part" | "service"): Promise<ShareCard | null> {
   if (!open?.startsWith(`${kind}:`)) return null;
   const id = open.slice(kind.length + 1);
