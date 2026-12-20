@@ -336,7 +336,45 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
     }
   });
 
-const REPAIR_CHANNELS = ["OutofSpecRenew", "OGSMechanics"];
+const HOME_CHANNELS = ["OutofSpecRenew", "OGSMechanics", "infinitevbatteries"];
+
+async function channelFeed(handle: string) {
+  const [shorts, videos] = await Promise.all([channelShorts(handle).catch(() => []), channelVideos(handle).catch(() => [])]);
+  const feed: { id: string; title: string; wide?: boolean }[] = [];
+  const seen = new Set<string>();
+  for (const item of [...shorts, ...videos]) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    feed.push(item);
+  }
+  return feed;
+}
+
+function mixForDay(batches: { id: string; title: string; wide?: boolean }[][], size = 9) {
+  const day = sydneyDayNumber();
+  const mixed: { id: string; title: string; wide?: boolean }[] = [];
+  const seen = new Set<string>();
+  const longest = Math.max(...batches.map((batch) => batch.length), 0);
+  for (let step = 0; step < longest && mixed.length < size; step += 1) {
+    for (const batch of batches) {
+      if (!batch.length || mixed.length >= size) continue;
+      const item = batch[(day + step) % batch.length];
+      if (!item || seen.has(item.id)) continue;
+      seen.add(item.id);
+      mixed.push(item);
+    }
+  }
+  return mixed;
+}
+
+export const batteryRepairShorts = createServerFn({ method: "GET" }).handler(async (): Promise<{ id: string; title: string; wide?: boolean }[]> => {
+  try {
+    const batches = await Promise.all(HOME_CHANNELS.map((handle) => channelFeed(handle).catch(() => [])));
+    return mixForDay(batches);
+  } catch {
+    return [];
+  }
+});
 
 function shortTitle(label: string) {
   const text = label.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
@@ -387,30 +425,3 @@ function sydneyDayNumber() {
   const [year, month, date] = day.split("-").map(Number);
   return Math.floor(Date.UTC(year, month - 1, date) / 86_400_000);
 }
-
-export const batteryRepairShorts = createServerFn({ method: "GET" }).handler(async (): Promise<{ id: string; title: string; wide?: boolean }[]> => {
-  try {
-    const batches = await Promise.all([
-      ...REPAIR_CHANNELS.map((handle) => channelShorts(handle).catch(() => [])),
-      channelVideos("infinitevbatteries").catch(() => []),
-    ]);
-    const pool: { id: string; title: string; wide?: boolean }[] = [];
-    const seen = new Set<string>();
-    const longest = Math.max(...batches.map((batch) => batch.length), 0);
-    for (let index = 0; index < longest; index += 1) {
-      for (const batch of batches) {
-        const short = batch[index];
-        if (!short || seen.has(short.id)) continue;
-        seen.add(short.id);
-        pool.push(short);
-      }
-    }
-    const size = 8;
-    if (pool.length <= size) return pool;
-    const windows = Math.floor(pool.length / size);
-    const start = (sydneyDayNumber() % windows) * size;
-    return pool.slice(start, start + size);
-  } catch {
-    return [];
-  }
-});

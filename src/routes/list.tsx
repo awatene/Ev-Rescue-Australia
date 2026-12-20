@@ -6,6 +6,7 @@ import { PhotoPicker } from "@/components/photo-picker";
 import { useMarket } from "@/components/market-provider";
 import { ALL_CITIES, ALL_STATES, ALL_SUBURBS, AUSTRALIA_WIDE, CITIES, E_MOTO_MAKES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, YEARS, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace } from "@/lib/market/data";
 import { packPhotos } from "@/lib/market/images";
+import { loadListing } from "@/lib/market/listings";
 import { offensiveLanguage } from "@/lib/market/moderate";
 import { notifyAdmin } from "@/lib/market/notify";
 import { checkVehiclePhoto } from "@/lib/market/photo-check";
@@ -244,6 +245,28 @@ function ListPage() {
   const [missingAd, setMissingAd] = useState(false);
   const hydrated = useRef(false);
   const saveGen = useRef(0);
+  const [remoteAd, setRemoteAd] = useState<{ car?: Car; part?: Part; service?: Service } | null>(null);
+  const [remoteStatus, setRemoteStatus] = useState<"idle" | "loading" | "done">("idle");
+
+  useEffect(() => {
+    if (!edit) return;
+    let cancel = false;
+    setRemoteStatus("loading");
+    void loadListing({ data: edit })
+      .then((row) => {
+        if (cancel) return;
+        setRemoteAd(row);
+        setRemoteStatus("done");
+      })
+      .catch(() => {
+        if (cancel) return;
+        setRemoteAd(null);
+        setRemoteStatus("done");
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [edit]);
 
   useEffect(() => {
     if (!ready) return;
@@ -256,8 +279,18 @@ function ListPage() {
   useEffect(() => {
     if (!ready || !user || hydrated.current) return;
     if (edit) {
-      const next = formFromAd(edit, cars, parts, services, user);
-      if (!next) return;
+      const local = formFromAd(edit, cars, parts, services, user);
+      const remote = remoteAd
+        ? formFromAd(edit, remoteAd.car ? [remoteAd.car] : [], remoteAd.part ? [remoteAd.part] : [], remoteAd.service ? [remoteAd.service] : [], user)
+        : null;
+      const next = local ?? remote;
+      if (!next) {
+        if (remoteStatus === "done") {
+          hydrated.current = true;
+          setMissingAd(true);
+        }
+        return;
+      }
       hydrated.current = true;
       setEditingId(edit.slice(edit.indexOf(":") + 1));
       setWasFeatured(next.feature);
@@ -280,17 +313,7 @@ function ListPage() {
     } else {
       setForm(base);
     }
-  }, [ready, user, edit, cars, parts, services]);
-
-  useEffect(() => {
-    if (!edit || !ready || !user || hydrated.current) return;
-    const timer = window.setTimeout(() => {
-      if (hydrated.current) return;
-      hydrated.current = true;
-      setMissingAd(true);
-    }, 2500);
-    return () => window.clearTimeout(timer);
-  }, [edit, ready, user]);
+  }, [ready, user, edit, cars, parts, services, remoteAd, remoteStatus]);
 
   useEffect(() => {
     if (!form || !user || editingId) return;
@@ -450,6 +473,7 @@ function ListPage() {
           : ownedCars.find((car) => car.id === (editingId || carId));
     const live = (status?: "pending" | "rejected" | "paused") => status !== "pending" && status !== "rejected";
     const alreadyLive = Boolean(existing) && live(existing?.review);
+    const photosChanged = !existing || form.photos.length !== existing.photos.length || form.photos.some((photo, index) => photo !== existing.photos[index]);
     const otherLive =
       ownedCars.some((car) => car.id !== existing?.id && live(car.review)) ||
       ownedParts.some((part) => part.id !== existing?.id && live(part.review)) ||
@@ -458,17 +482,19 @@ function ListPage() {
       review = "pending";
       reasons.push("First ad from this account.");
     }
-    const used = new Set(
-      [...cars, ...parts, ...services]
-        .filter((item) => item.id !== existing?.id)
-        .flatMap((item) => item.photos)
-        .filter((photo) => photo.length > 20),
-    );
-    if (form.photos.some((photo) => used.has(photo))) {
-      review = "pending";
-      reasons.push("A photo matches another ad.");
+    if (photosChanged) {
+      const used = new Set(
+        [...cars, ...parts, ...services]
+          .filter((item) => item.id !== existing?.id)
+          .flatMap((item) => item.photos)
+          .filter((photo) => photo.length > 20),
+      );
+      if (form.photos.some((photo) => used.has(photo))) {
+        review = "pending";
+        reasons.push("A photo matches another ad.");
+      }
     }
-    if ((form.type === "ev" || form.type === "ebike") && review !== "pending") {
+    if (photosChanged && (form.type === "ev" || form.type === "ebike") && review !== "pending") {
       const photo = await checkVehiclePhoto(form.photos, form.type === "ebike" ? "bike" : "car");
       if (photo === "unsure") {
         review = "pending";

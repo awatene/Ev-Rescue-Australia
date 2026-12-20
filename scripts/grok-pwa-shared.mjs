@@ -447,8 +447,13 @@ export function normalizeHeadContext(ctx = {}) {
   };
 }
 
-function documentHasShareImage(html) {
-  return /<meta\b[^>]*(?:property|name)\s*=\s*["']og:image["'][^>]*>/i.test(String(html));
+function pageOwnsShareCard(html) {
+  const tag = String(html).match(/<meta\b[^>]*\bproperty\s*=\s*["']og:image["'][^>]*>/i)?.[0] ?? "";
+  const content = tag.match(/\bcontent\s*=\s*["']([^"']+)["']/i)?.[1] ?? "";
+  if (!content) return false;
+  // The site poster is injected below. An ad photo already on the page must stay.
+  if (content.includes("/og.jpg") || content.includes("/og.png") || content.includes("og.grok.me")) return false;
+  return true;
 }
 
 export function injectGrokPwaHead(html, ctx = {}) {
@@ -461,10 +466,8 @@ export function injectGrokPwaHead(html, ctx = {}) {
     host,
     documentTitle,
   );
-  // Listing pages already emit the ad photo as og:image. Keep those tags so a
-  // shared car, part, or workshop still unfurls with its own name and picture.
-  const keepShare = documentHasShareImage(html);
-  let next = keepShare ? String(html) : stripShareMetaTags(html);
+  const keepPageCard = pageOwnsShareCard(html);
+  let next = keepPageCard ? html : stripShareMetaTags(html);
   if (!readGrokExtensionsEnabled()) next = stripGrokExtensionsScript(next);
 
   const missing = grokPwaHeadTags(appName)
@@ -475,7 +478,7 @@ export function injectGrokPwaHead(html, ctx = {}) {
     })
     .map(([, tag]) => tag);
 
-  if (!keepShare) {
+  if (!keepPageCard) {
     next = insertAfterHeadOpen(
       next,
       grokOgHeadTags({ host, appName, site, documentTitle, cwd }).join(""),

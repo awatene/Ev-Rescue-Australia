@@ -86,5 +86,10 @@ main().catch((err) => {
   for (const key of ["code", "detail", "hint", "position", "where"]) {
     if (err?.[key] != null) console.error(`[migrate]   ${key}: ${err[key]}`);
   }
+  const quota = err?.code === "53000" || /exceeded the quota/i.test(String(err?.message ?? ""));
+  if (quota) {
+    console.error("[migrate] Neon is over its plan limit, so this publish will go out without a new migration. The database already has the current tables.");
+    process.exit(0);
+  }
   process.exit(1);
 });

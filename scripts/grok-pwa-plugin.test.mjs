@@ -102,6 +102,15 @@ test("does not duplicate x:creator tags", () => {
   assert.equal(twice.split('property="x:creator:id"').length - 1, 1);
 });
 
+test("an ad photo already on the page is not replaced by the site card", () => {
+  const html =
+    '<html><head><meta property="og:title" content="2020 Tesla Model 3"><meta property="og:image" content="https://www.ev-rescue-au.com.au/share-photo?open=car%3A1"></head></html>';
+  const out = injectGrokPwaHead(html, { host: "www.ev-rescue-au.com.au", appName: "EV Rescue Australia", site: { title: "EV Rescue Australia", image: "/og.jpg" } });
+  assert.match(out, /property="og:title" content="2020 Tesla Model 3"/);
+  assert.match(out, /share-photo\?open=car%3A1/);
+  assert.doesNotMatch(out, /property="og:image" content="https:\/\/www\.ev-rescue-au\.com\.au\/og\.jpg"/);
+});
+
 test("platform chrome overwrites share-card metas and always sets og:title", () => {
   const html =
     '<html><head><title>Hello World</title><meta property="og:title" content="Old"><meta name="twitter:card" content="summary"></head></html>';
