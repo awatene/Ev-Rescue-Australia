@@ -25,6 +25,7 @@ import { Route as MyAdsRouteImport } from './routes/my-ads'
 import { Route as PartsRouteImport } from './routes/parts'
 import { Route as PayRouteImport } from './routes/pay'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as SharePhotoRouteImport } from './routes/share-photo'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -114,6 +115,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SharePhotoRoute = SharePhotoRouteImport.update({
+  id: '/share-photo',
+  path: '/share-photo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
@@ -172,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/parts': typeof PartsRouteWithChildren
   '/pay': typeof PayRoute
   '/profile': typeof ProfileRoute
+  '/share-photo': typeof SharePhotoRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/parts': typeof PartsRouteWithChildren
   '/pay': typeof PayRoute
   '/profile': typeof ProfileRoute
+  '/share-photo': typeof SharePhotoRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   '/parts': typeof PartsRouteWithChildren
   '/pay': typeof PayRoute
   '/profile': typeof ProfileRoute
+  '/share-photo': typeof SharePhotoRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/parts'
     | '/pay'
     | '/profile'
+    | '/share-photo'
     | '/signup'
     | '/sitemap.xml'
     | '/terms'
@@ -279,6 +289,7 @@ export interface FileRouteTypes {
     | '/parts'
     | '/pay'
     | '/profile'
+    | '/share-photo'
     | '/signup'
     | '/sitemap.xml'
     | '/terms'
@@ -305,6 +316,7 @@ export interface FileRouteTypes {
     | '/parts'
     | '/pay'
     | '/profile'
+    | '/share-photo'
     | '/signup'
     | '/sitemap.xml'
     | '/terms'
@@ -332,6 +344,7 @@ export interface RootRouteChildren {
   PartsRoute: typeof PartsRouteWithChildren
   PayRoute: typeof PayRoute
   ProfileRoute: typeof ProfileRoute
+  SharePhotoRoute: typeof SharePhotoRoute
   SignupRoute: typeof SignupRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
@@ -453,6 +466,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/share-photo': {
+      id: '/share-photo'
+      path: '/share-photo'
+      fullPath: '/share-photo'
+      preLoaderRoute: typeof SharePhotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signup': {
       id: '/signup'
       path: '/signup'
@@ -561,6 +581,7 @@ const rootRouteChildren: RootRouteChildren = {
   PartsRoute: PartsRouteWithChildren,
   PayRoute: PayRoute,
   ProfileRoute: ProfileRoute,
+  SharePhotoRoute: SharePhotoRoute,
   SignupRoute: SignupRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,

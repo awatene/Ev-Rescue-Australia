@@ -524,6 +524,34 @@ test("renders the manifest with the per-app name", () => {
   assert.equal(manifest.icons[0].src, "/__grok/icon-180.png");
 });
 
+test("custom domains use the baked site title in the manifest", () => {
+  const manifest = JSON.parse(
+    renderWebManifest("www.ev-rescue-au.com.au", { title: "EV Rescue Australia" }),
+  );
+  assert.equal(manifest.name, "EV Rescue Australia");
+  assert.equal(manifest.short_name, "EV Rescue");
+});
+
+test("custom domains keep the install page on the baked site title", () => {
+  const html = renderInstallPage("www.ev-rescue-au.com.au", "/?install=1&platform=ios", {
+    title: "EV Rescue Australia",
+  });
+  assert.match(html, /Add EV Rescue Australia to your/);
+  assert.equal(html.includes("Grok App"), false);
+});
+
+test("keeps listing share metas when the document already has og:image", () => {
+  const html =
+    '<html><head><meta property="og:title" content="2024 Kia EV5"><meta property="og:image" content="https://www.ev-rescue-au.com.au/listed-cars/gc-ev-2-1.jpg"></head></html>';
+  const out = injectGrokPwaHead(html, {
+    host: "www.ev-rescue-au.com.au",
+    site: { title: "EV Rescue Australia" },
+  });
+  assert.match(out, /property="og:title" content="2024 Kia EV5"/);
+  assert.match(out, /listed-cars\/gc-ev-2-1\.jpg/);
+  assert.equal(out.split('property="og:title"').length - 1, 1);
+});
+
 // Tripwires: the deployed-app path only works if Nitro scans server/ — an
 // accidental edit that drops serverDir or the middleware file would otherwise
 // fail silently (published apps would just render the app for ?install=1).

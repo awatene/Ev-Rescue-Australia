@@ -151,18 +151,30 @@ export function stripInstallParams(url) {
   return rest ? `${path}?${rest}` : path;
 }
 
-export function renderInstallPageHtml(template, { host, url } = {}) {
+export function displayAppName(hostHeader, site) {
+  const fromHost = appNameFromHost(hostHeader);
+  if (fromHost !== DEFAULT_APP_NAME) return fromHost;
+  // Deployed Vercel functions cannot read src/lib/og/site.json, so callers on
+  // that path must pass the title baked into virtual:grok-og-identity.
+  const fromArg = String(site?.title ?? "").trim();
+  if (fromArg) return fromArg;
+  const fromSite = String(readOgSite().title ?? "").trim();
+  return fromSite || DEFAULT_APP_NAME;
+}
+
+export function renderInstallPageHtml(template, { host, url, site } = {}) {
   return String(template)
-    .replaceAll("{{APP_NAME}}", escapeHtml(appNameFromHost(host)))
+    .replaceAll("{{APP_NAME}}", escapeHtml(displayAppName(host, site)))
     .replaceAll("{{APP_URL}}", escapeHtml(stripInstallParams(url)));
 }
 
-export function renderWebManifest(hostHeader) {
-  const name = appNameFromHost(hostHeader);
+export function renderWebManifest(hostHeader, site) {
+  const name = displayAppName(hostHeader, site);
+  const shortName = name.length <= 12 ? name : name.split(" ").slice(0, 2).join(" ") || name;
   return JSON.stringify(
     {
       name,
-      short_name: name,
+      short_name: shortName,
       id: "/",
       start_url: "/",
       scope: "/",
