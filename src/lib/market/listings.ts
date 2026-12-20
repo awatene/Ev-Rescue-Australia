@@ -157,6 +157,27 @@ export const listListings = createServerFn({ method: "GET" }).handler(async (): 
   return { cars: cars.map(carFrom), parts: withListedParts(parts.map(partFrom)), services: services.map(serviceFrom) };
 });
 
+export const loadListing = createServerFn({ method: "GET" })
+  .validator((key: string) => text(key, 100))
+  .handler(async ({ data }): Promise<{ car?: Car; part?: Part; service?: Service } | null> => {
+    const split = data.indexOf(":");
+    const kind = split > 0 ? data.slice(0, split) : "";
+    const id = split > 0 ? text(data.slice(split + 1), 80) : "";
+    if (!id || (kind !== "car" && kind !== "part" && kind !== "service")) return null;
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    if (kind === "car") {
+      const rows = await sql<Record<string, unknown>>`select * from cars where id = ${id} limit 1`;
+      return rows[0] ? { car: carFrom(rows[0]) } : null;
+    }
+    if (kind === "part") {
+      const rows = await sql<Record<string, unknown>>`select * from parts where id = ${id} limit 1`;
+      return rows[0] ? { part: partFrom(rows[0]) } : null;
+    }
+    const rows = await sql<Record<string, unknown>>`select * from services where id = ${id} limit 1`;
+    return rows[0] ? { service: serviceFrom(rows[0]) } : null;
+  });
+
 export const saveCar = createServerFn({ method: "POST" })
   .validator((car: Car) => car)
   .handler(async ({ data }): Promise<{ ok: true }> => {
