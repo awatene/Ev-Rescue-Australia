@@ -726,9 +726,9 @@ function ListPage() {
                 else update({ type });
               }}
             >
-              <option value="ev">Sell an EV</option>
+              <option value="ev">Sell a car</option>
               {form.type === "ebike" ? <option value="ebike">E-Bikes</option> : null}
-              <option value="parts">EV Parts</option>
+              <option value="parts">Parts</option>
               <option value="service">Service centres</option>
               <option value="mobile">Mobile services</option>
               <option value="panel">Panel and Paint</option>
