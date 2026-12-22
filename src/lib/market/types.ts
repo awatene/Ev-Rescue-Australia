@@ -24,6 +24,7 @@ export type Specs = {
   vin?: string;
   extra?: string;
   drive?: "electric" | "hybrid";
+  features?: string[];
 };
 
 export type Car = {

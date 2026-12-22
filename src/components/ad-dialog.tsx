@@ -12,7 +12,32 @@ import type { Car, Part, Service } from "@/lib/market/types";
 import { Charging } from "@/components/charging";
 import { CarArt, TilePhoto } from "@/components/car-art";
 import { WriteOffTag } from "@/components/write-off-tag";
-import { RegionPreview } from "@/components/region-map";
+import { carFeatureLabels } from "@/lib/market/car-features";
+
+function SpecList({ ids }: { ids?: string[] }) {
+  const [open, setOpen] = useState(false);
+  const labels = carFeatureLabels(ids ?? []);
+  if (!labels.length) return null;
+  const limit = 6;
+  const shown = open || labels.length <= limit ? labels : labels.slice(0, limit);
+  return (
+    <section className="mt-4">
+      <h3 className="text-sm font-semibold">Specifications</h3>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {shown.map((label) => (
+          <li key={label} className="rounded-md border border-border px-2 py-1 text-xs">
+            {label}
+          </li>
+        ))}
+      </ul>
+      {labels.length > limit ? (
+        <button type="button" className="mt-2 min-h-11 text-sm font-semibold text-accent" onClick={() => setOpen((value) => !value)}>
+          {open ? "Show less" : "Show more"}
+        </button>
+      ) : null}
+    </section>
+  );
+}
 
 export function DialogFrame({
   title,
@@ -738,6 +763,7 @@ export function CarDialog({
               <p className="mt-1 line-clamp-2 text-sm">{car.note || "No description added."}</p>
               {car.vin || specs?.vin ? <p className="mt-2 text-sm">VIN: {car.vin || specs?.vin}</p> : null}
             </section>
+            <SpecList ids={specs?.features} />
             {batteryBusy ? (
               <Charging className="mt-3" label="Looking up battery…" />
             ) : (

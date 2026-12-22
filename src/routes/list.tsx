@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { PhotoPicker } from "@/components/photo-picker";
 import { useMarket } from "@/components/market-provider";
 import { ALL_CITIES, ALL_STATES, ALL_SUBURBS, AUSTRALIA_WIDE, CITIES, E_MOTO_MAKES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, YEARS, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace } from "@/lib/market/data";
-import { packPhotos } from "@/lib/market/images";
+import { CAR_FEATURE_GROUPS, knownCarFeatures } from "@/lib/market/car-features";
 import { loadListing } from "@/lib/market/listings";
 import { offensiveLanguage } from "@/lib/market/moderate";
 import { notifyAdmin } from "@/lib/market/notify";
@@ -60,6 +60,7 @@ type ListForm = {
   contactEmail: string;
   contactPhone: string;
   photos: string[];
+  features: string[];
   area: "Australia Wide" | "State" | "Suburb";
 };
 
@@ -109,6 +110,7 @@ function blankForm(user: User): ListForm {
     contactEmail: user.email,
     contactPhone: user.phone,
     photos: [],
+    features: [],
     area: "Australia Wide",
   };
 }
@@ -116,7 +118,7 @@ function blankForm(user: User): ListForm {
 function applyDraft(base: ListForm, draft: Draft): ListForm {
   const next: ListForm = { ...base, photos: draft.photos };
   (Object.keys(base) as (keyof ListForm)[]).forEach((key) => {
-    if (key === "photos") return;
+    if (key === "photos" || key === "features") return;
     const value = draft.values[key];
     if (typeof next[key] === "boolean" && typeof value === "boolean") {
       (next[key] as boolean) = value;
@@ -124,6 +126,7 @@ function applyDraft(base: ListForm, draft: Draft): ListForm {
       (next[key] as string) = value;
     }
   });
+  next.features = knownCarFeatures(typeof draft.values.features === "string" ? draft.values.features.split("|") : []);
   return next;
 }
 
@@ -169,6 +172,7 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
       feature: car.featured,
       extra: car.specs?.extra || "",
       photos: car.photos,
+      features: knownCarFeatures(car.specs?.features),
       contactName: car.contactName || user.name,
       contactEmail: car.contactEmail || user.email,
       contactPhone: car.contactPhone || user.phone,
@@ -226,6 +230,7 @@ function toDraft(form: ListForm): Draft {
     const value = form[key];
     if (typeof value === "string" || typeof value === "boolean") values[key] = value;
   });
+  values.features = form.features.join("|");
   return { savedAt: Date.now(), values, photos: form.photos };
 }
 
@@ -524,6 +529,7 @@ function ListPage() {
         vin: form.type === "ev" ? form.vin || undefined : undefined,
         extra: extra || undefined,
         drive,
+        features: form.type === "ev" ? knownCarFeatures(form.features) : undefined,
       };
       addCar({
         id,
@@ -798,6 +804,32 @@ function ListPage() {
                 <input type="checkbox" checked={form.writeoff} onChange={(event) => update({ writeoff: event.target.checked })} />
                 Tag this ad as a repaired write off
               </label>
+              <fieldset className="sm:col-span-2">
+                <legend className="text-sm font-medium">Specifications</legend>
+                {CAR_FEATURE_GROUPS.map((group) => (
+                  <div key={group.title} className="mt-3">
+                    <p className="text-xs font-semibold tracking-wide text-muted uppercase">{group.title}</p>
+                    <div className="mt-1 grid gap-1 sm:grid-cols-2">
+                      {group.items.map((item) => (
+                        <label key={item.id} className="flex min-h-11 items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={form.features.includes(item.id)}
+                            onChange={() =>
+                              update({
+                                features: form.features.includes(item.id)
+                                  ? form.features.filter((id) => id !== item.id)
+                                  : [...form.features, item.id],
+                              })
+                            }
+                          />
+                          {item.label}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </fieldset>
             </div>
           ) : null}
 

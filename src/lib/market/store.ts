@@ -1,4 +1,5 @@
 import { saveProfile } from "@/lib/market/profiles";
+import { knownCarFeatures } from "./car-features";
 import { AVATAR_COLORS, adReview } from "./data";
 import { withMycarStores } from "@/lib/market/mycar-stores";
 import { withLocalEvWorkshops } from "@/lib/market/local-ev-stores";
@@ -119,6 +120,7 @@ function normalizeCar(value: unknown, index: number): Car {
         vin: str(specsRaw.vin) || undefined,
         extra: str(specsRaw.extra) || undefined,
         drive: str(specsRaw.drive) === "hybrid" ? "hybrid" : str(specsRaw.drive) === "electric" ? "electric" : undefined,
+        features: knownCarFeatures(specsRaw.features),
       }
     : undefined;
   return {
