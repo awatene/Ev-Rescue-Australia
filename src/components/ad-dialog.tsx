@@ -12,6 +12,7 @@ import type { Car, Part, Service } from "@/lib/market/types";
 import { Charging } from "@/components/charging";
 import { CarArt, TilePhoto } from "@/components/car-art";
 import { WriteOffTag } from "@/components/write-off-tag";
+import { RegionPreview } from "@/components/region-map";
 import { carFeatureLabels } from "@/lib/market/car-features";
 
 function SpecList({ ids }: { ids?: string[] }) {
