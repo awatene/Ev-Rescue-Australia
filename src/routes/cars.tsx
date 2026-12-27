@@ -7,8 +7,10 @@ import { WriteOffTag } from "@/components/write-off-tag";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
 import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, coversCity, coversState, isEbikeCar, isNationwide, isPublicAd, stateName, vehicleDrive } from "@/lib/market/data";
-import { featureFirst, widen } from "@/lib/market/widen";
+import { featureFirst } from "@/lib/market/widen";
+import { kilometresBetween } from "@/lib/market/distance";
 import { shareCardLoader, shareHead } from "@/lib/market/share-preview";
+import type { Car } from "@/lib/market/types";
 
 type CarsSearch = { state?: string; drive?: "electric" | "hybrid"; open?: string; panel?: string; notice?: string };
 
@@ -32,25 +34,64 @@ function isVehicle(car: { ebike?: boolean; id: string; review?: string }) {
   return isPublicAd(car) && !isEbikeCar(car);
 }
 
+type CarQuery = {
+  make: string;
+  model: string;
+  state: string;
+  city: string;
+  price: string;
+  writeoff: boolean;
+};
+
+const emptyQuery: CarQuery = { make: "", model: "", state: "", city: "", price: "", writeoff: false };
+
+function sameQuery(a: CarQuery, b: CarQuery) {
+  return a.make === b.make && a.model === b.model && a.state === b.state && a.city === b.city && a.price === b.price && a.writeoff === b.writeoff;
+}
+
+function hasQuery(query: CarQuery) {
+  return Boolean(query.make || query.model || query.state || query.city || query.price || query.writeoff);
+}
+
+function CarCard({ car, onOpen }: { car: Car; onOpen: () => void }) {
+  return (
+    <article className="overflow-hidden rounded-md border border-border bg-surface">
+      <button type="button" className="block w-full text-left" onClick={onOpen}>
+        <div className="relative">
+          <TilePhoto src={car.photos.find((photo) => photo.trim())} make={car.make} />
+          {car.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
+        </div>
+        <div className="px-3 py-2">
+          <h2 className="line-clamp-1 text-sm font-semibold">
+            {car.year} {car.make} {car.model}
+          </h2>
+          {car.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{car.note}</p> : null}
+          <p className="mt-1 text-xs">{isNationwide(car.state) ? (car.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : `${car.city}, ${stateName(car.state)}`}</p>
+        </div>
+      </button>
+    </article>
+  );
+}
+
 function CarsPage() {
   const search = Route.useSearch();
   const nested = useRouterState({ select: (state) => state.location.pathname.startsWith("/cars/") });
   const navigate = useNavigate();
   const { cars, user } = useMarket();
-  const [make, setMake] = useState("");
-  const [model, setModel] = useState("");
-  const [stateFilter, setStateFilter] = useState(search.state ?? "");
-  const [cityFilter, setCityFilter] = useState("");
-  const [price, setPrice] = useState("");
-  const [writeoff, setWriteoff] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draft, setDraft] = useState<CarQuery>({ ...emptyQuery, state: search.state ?? "" });
+  const [applied, setApplied] = useState<CarQuery>({ ...emptyQuery, state: search.state ?? "" });
   const [notice, setNotice] = useState(search.notice ?? "");
   const [active, setActive] = useState<{ id: string; message: boolean; lookup: boolean; report: boolean; flag: boolean } | null>(null);
 
   useEffect(() => {
-    if (search.state) setStateFilter(search.state);
     setNotice(search.notice ?? "");
-  }, [search.state, search.notice]);
+  }, [search.notice]);
+
+  useEffect(() => {
+    if (!search.state) return;
+    setDraft((current) => ({ ...current, state: search.state ?? "" }));
+    setApplied((current) => ({ ...current, state: search.state ?? "" }));
+  }, [search.state]);
 
   useEffect(() => {
     if (!search.open?.startsWith("car:")) return;
@@ -68,38 +109,62 @@ function CarsPage() {
 
   const makes = useMemo(() => [...new Set([...MAKES, ...cars.filter(isVehicle).map((car) => car.make)])].sort(), [cars]);
   const models = useMemo(() => {
-    const listed = cars.filter((car) => isVehicle(car) && (!make || car.make === make)).map((car) => car.model);
-    const known = make ? (MODELS_BY_MAKE[make] ?? []) : Object.values(MODELS_BY_MAKE).flat();
+    const listed = cars.filter((car) => isVehicle(car) && (!draft.make || car.make === draft.make)).map((car) => car.model);
+    const known = draft.make ? (MODELS_BY_MAKE[draft.make] ?? []) : Object.values(MODELS_BY_MAKE).flat();
     return [...new Set([...known, ...listed])].sort();
-  }, [cars, make]);
+  }, [cars, draft.make]);
   const carCities = useMemo(() => {
-    const fromAds = cars.filter((car) => isVehicle(car) && coversState(car.state, stateFilter) && car.city !== ALL_CITIES).map((car) => car.city);
-    const known = stateFilter ? (CITIES[stateFilter] ?? []) : Object.values(CITIES).flat();
+    const fromAds = cars.filter((car) => isVehicle(car) && coversState(car.state, draft.state) && car.city !== ALL_CITIES).map((car) => car.city);
+    const known = draft.state ? (CITIES[draft.state] ?? []) : Object.values(CITIES).flat();
     return [...new Set([...known, ...fromAds])].sort();
-  }, [cars, stateFilter]);
+  }, [cars, draft.state]);
 
-  const pool = cars.filter(
-    (car) => isVehicle(car) && (!search.drive || vehicleDrive(car) === search.drive || (Boolean(stateFilter) && coversState(car.state, stateFilter))),
-  );
-  const matches = (car: (typeof pool)[number], relax: { make?: boolean; model?: boolean; state?: boolean; city?: boolean; price?: boolean; writeoff?: boolean }) => {
-    if (!relax.make && make && car.make !== make) return false;
-    if (!relax.model && model && car.model !== model) return false;
-    if (!relax.state && !coversState(car.state, stateFilter)) return false;
-    if (!relax.city && !coversCity(car.city, cityFilter)) return false;
-    if (!relax.price && price && car.price > Number(price)) return false;
-    if (!relax.writeoff && writeoff && !car.writeoff) return false;
+  const pool = cars.filter((car) => isVehicle(car) && (!search.drive || vehicleDrive(car) === search.drive));
+  const searching = hasQuery(applied);
+  const isMatch = (car: (typeof pool)[number]) => {
+    if (applied.make && car.make !== applied.make) return false;
+    if (applied.model && car.model !== applied.model) return false;
+    if (!coversState(car.state, applied.state)) return false;
+    if (!coversCity(car.city, applied.city)) return false;
+    if (applied.price && car.price > Number(applied.price)) return false;
+    if (applied.writeoff && !car.writeoff) return false;
     return true;
   };
-  const steps = [{ label: "", pass: (car: (typeof pool)[number]) => matches(car, {}) }];
-  if (cityFilter) steps.push({ label: stateFilter ? "Also in this state" : "Other cities", pass: (car) => matches(car, { city: true }) });
-  if (model) steps.push({ label: "Other models", pass: (car) => matches(car, { city: true, model: true }) });
-  if (make) steps.push({ label: "Other makes", pass: (car) => matches(car, { city: true, model: true, make: true }) });
-  if (stateFilter) steps.push({ label: "Other states", pass: (car) => matches(car, { city: true, model: true, make: true, state: true }) });
-  if (price) steps.push({ label: "Above that price", pass: (car) => matches(car, { city: true, model: true, make: true, state: true, price: true }) });
-  if (!writeoff && steps.length > 1) steps.push({ label: "More vehicles", pass: () => true });
-  const groups = featureFirst(widen(pool, steps), true, "cars");
-  const filterCount = [make, model, stateFilter, cityFilter, price, writeoff ? "yes" : ""].filter(Boolean).length;
-  const shown = groups.reduce((sum, group) => sum + group.items.length, 0);
+  const exact = searching ? pool.filter(isMatch) : pool;
+  const origin = applied.city || applied.state ? { state: applied.state, city: applied.city } : null;
+  const nearby = searching
+    ? pool
+        .filter((car) => !isMatch(car))
+        .map((car) => ({ car, km: origin && !isNationwide(car.state) ? kilometresBetween(origin, { state: car.state, city: car.city }) : null }))
+        .sort((a, b) => {
+          if (a.km == null && b.km == null) return 0;
+          if (a.km == null) return 1;
+          if (b.km == null) return -1;
+          return a.km - b.km;
+        })
+    : [];
+  const exactGroups = featureFirst([{ label: "", items: exact }], true, "cars");
+  const nearestKm = nearby.find((item) => item.km != null)?.km ?? null;
+  const pending = !sameQuery(draft, applied);
+
+  function patchDraft(next: Partial<CarQuery>) {
+    setDraft((current) => {
+      const merged = { ...current, ...next };
+      if (next.make !== undefined && next.make !== current.make) merged.model = "";
+      if (next.state !== undefined && next.state !== current.state) merged.city = "";
+      return merged;
+    });
+  }
+
+  function runSearch() {
+    setApplied(draft);
+  }
+
+  function clearSearch() {
+    setDraft(emptyQuery);
+    setApplied(emptyQuery);
+    void navigate({ to: "/cars", search: search.drive ? { drive: search.drive } : {}, replace: true });
+  }
 
   const openCar = active ? cars.find((car) => car.id === active.id && canViewAd(car, user?.email)) : undefined;
 
@@ -113,7 +178,7 @@ function CarsPage() {
   function closeDialog() {
     setActive(null);
     if (search.open || search.panel) {
-      void navigate({ to: "/cars", search: { ...(stateFilter ? { state: stateFilter } : {}), ...(search.drive ? { drive: search.drive } : {}) }, replace: true });
+      void navigate({ to: "/cars", search: { ...(applied.state ? { state: applied.state } : {}), ...(search.drive ? { drive: search.drive } : {}) }, replace: true });
     }
   }
 
@@ -138,117 +203,96 @@ function CarsPage() {
             </button>
           </p>
         ) : null}
-        <div className="mt-4">
-          <button
-            type="button"
-            className="glow-hover min-h-11 rounded-md border border-border px-4 text-sm font-semibold"
-            aria-expanded={filtersOpen}
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            Filters{filterCount ? ` (${filterCount})` : ""}
-          </button>
-          {filtersOpen ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Make"
-            className="min-h-11 rounded-md border border-border bg-bg px-3"
-            value={make}
-            onChange={(event) => {
-              setMake(event.target.value);
-              setModel("");
-            }}
-          >
-            <option value="">All makes</option>
-            {makes.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-          <select aria-label="Model" className="min-h-11 rounded-md border border-border bg-bg px-3" value={model} onChange={(event) => setModel(event.target.value)}>
-            <option value="">All models</option>
-            {models.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-          <select
-            aria-label="State"
-            className="min-h-11 rounded-md border border-border bg-bg px-3"
-            value={stateFilter}
-            onChange={(event) => {
-              setStateFilter(event.target.value);
-              setCityFilter("");
-            }}
-          >
-            <option value="">All states</option>
-            {STATES.map((item) => (
-              <option key={item} value={item}>
-                {stateName(item)}
-              </option>
-            ))}
-          </select>
-          <select aria-label="City" className="min-h-11 rounded-md border border-border bg-bg px-3" value={cityFilter} onChange={(event) => setCityFilter(event.target.value)}>
-            <option value="">All cities</option>
-            {carCities.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-          <select aria-label="Maximum price" className="min-h-11 rounded-md border border-border bg-bg px-3" value={price} onChange={(event) => setPrice(event.target.value)}>
-            {PRICE_OPTIONS.map((item) => (
-              <option key={item.label} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-          <label className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm">
-            <input type="checkbox" checked={writeoff} onChange={(event) => setWriteoff(event.target.checked)} />
-            Repaired write off <span className="font-semibold text-accent">value</span>
-          </label>
-          <button
-            type="button"
-            className="min-h-11 rounded-md px-3 text-sm text-muted"
-            onClick={() => {
-              setMake("");
-              setModel("");
-              setStateFilter("");
-              setCityFilter("");
-              setPrice("");
-              setWriteoff(false);
-            }}
-          >
-            Clear
-          </button>
-        </div>
-          ) : null}
-        </div>
-        <p className="mt-3 text-sm text-muted">{shown} vehicles</p>
-        {groups.map((group) => (
-          <div key={group.label || "closest"} className="mt-4">
-            {group.label ? <h2 className="mb-3 text-lg font-semibold">{group.label}</h2> : null}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
-              {group.items.map((car) => (
-            <article key={car.id} className="overflow-hidden rounded-md border border-border bg-surface">
-              <button type="button" className="block w-full text-left" onClick={() => setActive({ id: car.id, message: false, lookup: false, report: false, flag: false })}>
-                <div className="relative">
-                  <TilePhoto src={car.photos.find((photo) => photo.trim())} make={car.make} />
-                  {car.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
-                </div>
-                <div className="px-3 py-2">
-                  <h2 className="line-clamp-1 text-sm font-semibold">
-                    {car.year} {car.make} {car.model}
-                  </h2>
-                  {car.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{car.note}</p> : null}
-                  <p className="mt-1 text-xs">{isNationwide(car.state) ? (car.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : car.city}</p>
-                </div>
-              </button>
-            </article>
+        <form
+          className="mt-4 rounded-md border border-border p-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            runSearch();
+          }}
+        >
+          <p className="text-sm text-muted">No field is required. Choose only what you want, then press Search.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Make, optional"
+              className="min-h-11 rounded-md border border-border bg-bg px-3"
+              value={draft.make}
+              onChange={(event) => patchDraft({ make: event.target.value })}
+            >
+              <option value="">All makes</option>
+              {makes.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+            <select aria-label="Model, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.model} onChange={(event) => patchDraft({ model: event.target.value })}>
+              <option value="">All models</option>
+              {models.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+            <select aria-label="State, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.state} onChange={(event) => patchDraft({ state: event.target.value })}>
+              <option value="">All states</option>
+              {STATES.map((item) => (
+                <option key={item} value={item}>
+                  {stateName(item)}
+                </option>
+              ))}
+            </select>
+            <select aria-label="City, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.city} onChange={(event) => patchDraft({ city: event.target.value })}>
+              <option value="">All cities</option>
+              {carCities.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+            <select aria-label="Maximum price, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.price} onChange={(event) => patchDraft({ price: event.target.value })}>
+              {PRICE_OPTIONS.map((item) => (
+                <option key={item.label} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+            <label className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm">
+              <input type="checkbox" checked={draft.writeoff} onChange={(event) => patchDraft({ writeoff: event.target.checked })} />
+              Repaired write off <span className="font-semibold text-accent">value</span>
+            </label>
+            <button type="submit" className="glow-hover min-h-11 rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink">
+              Search
+            </button>
+            <button type="button" className="min-h-11 rounded-md px-3 text-sm text-muted" onClick={clearSearch}>
+              Clear
+            </button>
+          </div>
+          {pending ? <p className="mt-2 text-xs text-muted">Press Search to use these choices.</p> : null}
+        </form>
+        <p className="mt-3 text-sm text-muted">{searching ? `${exact.length} ${exact.length === 1 ? "match" : "matches"}` : `${exact.length} vehicles`}</p>
+        {searching && exact.length === 0 ? (
+          <p className="mt-4 text-sm font-semibold" role="status">
+            No match.
+            {nearestKm == null ? "" : nearestKm === 0 ? " Nearest match is in the same area." : ` Nearest match is ${nearestKm} km away.`}
+          </p>
+        ) : null}
+        {exactGroups.map((group) =>
+          group.items.length ? (
+            <div key={group.label || "matches"} className="mt-4">
+              {group.label ? <h2 className="mb-3 text-lg font-semibold">{group.label}</h2> : null}
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+                {group.items.map((car) => (
+                  <CarCard key={car.id} car={car} onOpen={() => setActive({ id: car.id, message: false, lookup: false, report: false, flag: false })} />
+                ))}
+              </div>
+            </div>
+          ) : null,
+        )}
+        {nearby.length ? (
+          <div className="mt-8 border-t-4 border-fg pt-4">
+            <h2 className="text-lg font-semibold">Nearby matches</h2>
+            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+              {nearby.map(({ car }) => (
+                <CarCard key={car.id} car={car} onOpen={() => setActive({ id: car.id, message: false, lookup: false, report: false, flag: false })} />
               ))}
             </div>
           </div>
-        ))}
-        {shown === 0 ? (
-          <p className="mt-4 text-sm text-muted">
-            {writeoff ? "No repaired write-off EVs match those filters." : "No EVs listed yet."}
-          </p>
         ) : null}
+        {!searching && exact.length === 0 ? <p className="mt-4 text-sm text-muted">No EVs listed yet.</p> : null}
       </main>
       {openCar && active ? (
         <CarDialog
@@ -266,7 +310,7 @@ function CarsPage() {
             setActive({ id, message: false, lookup: false, report: false, flag: false });
             void navigate({
               to: "/cars",
-              search: { ...(stateFilter ? { state: stateFilter } : {}), ...(search.drive ? { drive: search.drive } : {}), open: `car:${id}` },
+              search: { ...(applied.state ? { state: applied.state } : {}), ...(search.drive ? { drive: search.drive } : {}), open: `car:${id}` },
               replace: true,
             });
           }}
