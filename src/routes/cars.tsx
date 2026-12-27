@@ -6,7 +6,7 @@ import { CarDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, coversCity, coversState, isEbikeCar, isNationwide, isPublicAd, vehicleDrive } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, coversCity, coversState, isEbikeCar, isNationwide, isPublicAd, stateName, vehicleDrive } from "@/lib/market/data";
 import { featureFirst, widen } from "@/lib/market/widen";
 import { shareCardLoader, shareHead } from "@/lib/market/share-preview";
 
@@ -78,7 +78,9 @@ function CarsPage() {
     return [...new Set([...known, ...fromAds])].sort();
   }, [cars, stateFilter]);
 
-  const pool = cars.filter((car) => isVehicle(car) && (!search.drive || vehicleDrive(car) === search.drive));
+  const pool = cars.filter(
+    (car) => isVehicle(car) && (!search.drive || vehicleDrive(car) === search.drive || (Boolean(stateFilter) && coversState(car.state, stateFilter))),
+  );
   const matches = (car: (typeof pool)[number], relax: { make?: boolean; model?: boolean; state?: boolean; city?: boolean; price?: boolean; writeoff?: boolean }) => {
     if (!relax.make && make && car.make !== make) return false;
     if (!relax.model && model && car.model !== model) return false;
@@ -178,7 +180,9 @@ function CarsPage() {
           >
             <option value="">All states</option>
             {STATES.map((item) => (
-              <option key={item}>{item}</option>
+              <option key={item} value={item}>
+                {stateName(item)}
+              </option>
             ))}
           </select>
           <select aria-label="City" className="min-h-11 rounded-md border border-border bg-bg px-3" value={cityFilter} onChange={(event) => setCityFilter(event.target.value)}>

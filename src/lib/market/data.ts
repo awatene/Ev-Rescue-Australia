@@ -6,12 +6,36 @@ export const ALL_CITIES = "All Cities";
 export const ALL_SUBURBS = "All Suburbs";
 export const AUSTRALIA_WIDE = "Australia Wide";
 
+const STATE_NAMES: Record<string, string> = {
+  QLD: "Queensland",
+  NSW: "New South Wales",
+  VIC: "Victoria",
+  SA: "South Australia",
+  WA: "Western Australia",
+  TAS: "Tasmania",
+  ACT: "ACT",
+  NT: "Northern Territory",
+};
+
+export function stateName(state: string) {
+  return STATE_NAMES[state] || state;
+}
+
+export function stateCode(value: string) {
+  const raw = value.trim().toLowerCase();
+  if (!raw) return "";
+  const direct = STATES.find((state) => state.toLowerCase() === raw);
+  if (direct) return direct;
+  const named = Object.entries(STATE_NAMES).find(([, name]) => name.toLowerCase() === raw);
+  return named?.[0] ?? value;
+}
+
 export function isNationwide(state: string) {
   return state === ALL_STATES || state === AUSTRALIA_WIDE;
 }
 
 export function coversState(value: string, filter: string) {
-  return !filter || isNationwide(value) || value === filter;
+  return !filter || isNationwide(value) || stateCode(value) === stateCode(filter);
 }
 
 export function coversCity(value: string, filter: string) {
@@ -20,8 +44,8 @@ export function coversCity(value: string, filter: string) {
 
 export function placeLine(city: string, state: string) {
   if (isNationwide(state)) return state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES;
-  if (city === ALL_CITIES) return `${ALL_CITIES}, ${state}`;
-  return `${city}, ${state}`;
+  if (city === ALL_CITIES) return `${ALL_CITIES}, ${stateName(state)}`;
+  return `${city}, ${stateName(state)}`;
 }
 
 export function plateClass(state?: string) {

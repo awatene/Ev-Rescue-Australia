@@ -3,6 +3,7 @@ import { JsonLd } from "@/components/json-ld";
 import { SearchCard, SearchScreen } from "@/components/search-screen";
 import { carListSchema, SITE_ORIGIN } from "@/lib/market/schema";
 import { listListings } from "@/lib/market/listings";
+import { LISTED_CARS } from "@/lib/market/listed-cars";
 import { carDescription, carTitle, citySlugSet, filterCars, parseVehiclePath, type ListingRows } from "@/lib/market/search-pages";
 
 async function rows(): Promise<ListingRows> {
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/cars/$")({
     const data = await rows();
     const query = parseVehiclePath(params._splat ?? "", citySlugSet(data));
     if (!query) throw notFound();
-    const cars = filterCars(data.cars, query, false);
+    const cars = filterCars([...LISTED_CARS, ...data.cars], query, false);
     const modelY = query.make === "tesla" && (query.model === "model-y" || query.model?.startsWith("model-y-"));
     return {
       title: carTitle(query, cars),
