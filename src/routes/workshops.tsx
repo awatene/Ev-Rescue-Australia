@@ -5,8 +5,9 @@ import { Shell } from "@/components/shell";
 import { ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { ALL_CITIES, CITIES, STATES, canViewAd, coversCity, coversState, isPublicAd, servicePlace } from "@/lib/market/data";
-import { featureFirst, widen } from "@/lib/market/widen";
+import { ALL_CITIES, CITIES, STATES, canViewAd, coversCity, coversState, isNationwide, isPublicAd, servicePlace } from "@/lib/market/data";
+import { featureFirst } from "@/lib/market/widen";
+import { kilometresBetween } from "@/lib/market/distance";
 import { shareCardLoader, shareHead } from "@/lib/market/share-preview";
 
 type WorkshopsSearch = { state?: string; trade?: "mechanical" | "panel"; open?: string; panel?: string; notice?: string };
@@ -27,23 +28,41 @@ export const Route = createFileRoute("/workshops")({
   component: WorkshopsPage,
 });
 
+type WorkshopQuery = { state: string; city: string; service: string };
+
+const emptyWorkshopQuery: WorkshopQuery = { state: "", city: "", service: "" };
+
+function workshopQueryFromSearch(search: WorkshopsSearch): WorkshopQuery {
+  return {
+    state: search.state ?? "",
+    city: "",
+    service: search.trade === "mechanical" ? "Mechanical" : search.trade === "panel" ? "Panel" : "",
+  };
+}
+
+function sameWorkshopQuery(a: WorkshopQuery, b: WorkshopQuery) {
+  return a.state === b.state && a.city === b.city && a.service === b.service;
+}
+
+function hasWorkshopQuery(query: WorkshopQuery) {
+  return Boolean(query.state || query.city || query.service);
+}
+
 function WorkshopsPage() {
   const search = Route.useSearch();
   const nested = useRouterState({ select: (state) => state.location.pathname.startsWith("/workshops/") });
   const navigate = useNavigate();
   const { services, user } = useMarket();
-  const [stateFilter, setStateFilter] = useState(search.state ?? "");
-  const [cityFilter, setCityFilter] = useState("");
-  const [serviceType, setServiceType] = useState("");
+  const [draft, setDraft] = useState<WorkshopQuery>(() => workshopQueryFromSearch(search));
+  const [applied, setApplied] = useState<WorkshopQuery>(() => workshopQueryFromSearch(search));
   const [notice, setNotice] = useState(search.notice ?? "");
   const [active, setActive] = useState<{ id: string; contact: boolean; flag: boolean } | null>(null);
 
   useEffect(() => {
-    if (search.state) setStateFilter(search.state);
-    if (search.trade === "mechanical") setServiceType("Mechanical");
-    if (search.trade === "panel") setServiceType("Panel");
+    setDraft((current) => ({ ...current, state: search.state ?? "" }));
+    setApplied((current) => ({ ...current, state: search.state ?? "" }));
     setNotice(search.notice ?? "");
-  }, [search.state, search.trade, search.notice]);
+  }, [search.state, search.notice]);
 
   useEffect(() => {
     if (!search.open?.startsWith("service:")) return;
@@ -54,10 +73,10 @@ function WorkshopsPage() {
   }, [search.open, search.panel, user]);
 
   const cities = useMemo(() => {
-    const fromAds = services.filter((service) => coversState(service.state, stateFilter) && service.city !== ALL_CITIES).map((service) => service.city);
-    const known = stateFilter ? (CITIES[stateFilter] ?? []) : Object.values(CITIES).flat();
+    const fromAds = services.filter((service) => coversState(service.state, draft.state) && service.city !== ALL_CITIES).map((service) => service.city);
+    const known = draft.state ? (CITIES[draft.state] ?? []) : Object.values(CITIES).flat();
     return [...new Set([...known, ...fromAds])].sort();
-  }, [services, stateFilter]);
+  }, [services, draft.state]);
 
   const pool = services.filter((service) => {
     if (!isPublicAd(service) || service.serviceType === "Charger" || service.serviceType === "Battery") return false;
@@ -65,25 +84,54 @@ function WorkshopsPage() {
     if (search.trade === "panel") return service.serviceType === "Panel" || service.serviceType === "Both";
     return true;
   });
-  const typeOk = (service: (typeof pool)[number], relaxType: boolean) => {
-    if (relaxType || !serviceType) return true;
-    if (serviceType === "Mechanical") return service.serviceType === "Mechanical" || service.serviceType === "Both";
-    if (serviceType === "Panel") return service.serviceType === "Panel" || service.serviceType === "Both";
-    if (serviceType === "Both") return service.serviceType === "Both";
+  const typeOk = (service: (typeof pool)[number]) => {
+    if (!applied.service) return true;
+    if (applied.service === "Mechanical") return service.serviceType === "Mechanical" || service.serviceType === "Both";
+    if (applied.service === "Panel") return service.serviceType === "Panel" || service.serviceType === "Both";
+    if (applied.service === "Both") return service.serviceType === "Both";
     return true;
   };
-  const matches = (service: (typeof pool)[number], relax: { state?: boolean; city?: boolean; type?: boolean }) => {
-    if (!relax.state && !coversState(service.state, stateFilter)) return false;
-    if (!relax.city && !coversCity(service.city, cityFilter)) return false;
-    return typeOk(service, Boolean(relax.type));
+  const searching = hasWorkshopQuery(applied);
+  const isMatch = (service: (typeof pool)[number]) => {
+    if (!coversState(service.state, applied.state)) return false;
+    if (!coversCity(service.city, applied.city)) return false;
+    return typeOk(service);
   };
-  const steps = [{ label: "", pass: (service: (typeof pool)[number]) => matches(service, {}) }];
-  if (cityFilter) steps.push({ label: stateFilter ? "Also in this state" : "Other cities", pass: (service) => matches(service, { city: true }) });
-  if (serviceType) steps.push({ label: "Other services", pass: (service) => matches(service, { city: true, type: true }) });
-  if (stateFilter) steps.push({ label: "Other states", pass: (service) => matches(service, { city: true, type: true, state: true }) });
-  if (steps.length > 1) steps.push({ label: "More workshops", pass: () => true });
-  const groups = featureFirst(widen(pool, steps), true, "workshops");
-  const shown = groups.reduce((sum, group) => sum + group.items.length, 0);
+  const exact = searching ? pool.filter(isMatch) : pool;
+  const origin = applied.city || applied.state ? { state: applied.state, city: applied.city } : null;
+  const nearby = searching
+    ? pool
+        .filter((service) => !isMatch(service))
+        .map((service) => ({ service, km: origin && !isNationwide(service.state) ? kilometresBetween(origin, { state: service.state, city: service.city }) : null }))
+        .sort((a, b) => {
+          if (a.km == null && b.km == null) return 0;
+          if (a.km == null) return 1;
+          if (b.km == null) return -1;
+          return a.km - b.km;
+        })
+    : [];
+  const exactGroups = featureFirst([{ label: "", items: exact }], true, "workshops");
+  const nearestKm = nearby.find((item) => item.km != null)?.km ?? null;
+  const pending = !sameWorkshopQuery(draft, applied);
+
+  function patchDraft(next: Partial<WorkshopQuery>) {
+    setDraft((current) => {
+      const merged = { ...current, ...next };
+      if (next.state !== undefined && next.state !== current.state) merged.city = "";
+      return merged;
+    });
+  }
+
+  function runSearch() {
+    setApplied(draft);
+  }
+
+  function clearSearch() {
+    const next = emptyWorkshopQuery;
+    setDraft(next);
+    setApplied(next);
+    void navigate({ to: "/workshops", search: search.trade ? { trade: search.trade } : {}, replace: true });
+  }
 
   const openService = active ? services.find((service) => service.id === active.id && canViewAd(service, user?.email)) : undefined;
 
@@ -99,7 +147,7 @@ function WorkshopsPage() {
     if (search.open || search.panel) {
       void navigate({
         to: "/workshops",
-        search: { ...(stateFilter ? { state: stateFilter } : {}), ...(search.trade ? { trade: search.trade } : {}) },
+        search: { ...(applied.state ? { state: applied.state } : {}), ...(search.trade ? { trade: search.trade } : {}) },
         replace: true,
       });
     }
@@ -122,7 +170,7 @@ function WorkshopsPage() {
         <h1 className="text-xl font-bold text-accent sm:text-2xl">
           {search.trade === "panel" ? "Panel repair for electric vehicles" : search.trade === "mechanical" ? "Mechanical repair for electric vehicles" : "EV and Hybrid mechanics and workshops near you"}
         </h1>
-        <p className="mt-1 text-sm text-muted">Mechanical specialists and panel repairers who work on electric vehicles. Filter by state, city and service.</p>
+        <p className="mt-1 text-sm text-muted">Mechanical specialists and panel repairers who work on electric vehicles.</p>
         {notice === "listed" ? (
           <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">
             Your ad is live.
@@ -131,66 +179,90 @@ function WorkshopsPage() {
             </button>
           </p>
         ) : null}
-        <div className="mt-4 flex flex-wrap gap-2">
-          <select
-            aria-label="Service state"
-            className="min-h-11 rounded-md border border-border bg-bg px-3"
-            value={stateFilter}
-            onChange={(event) => {
-              setStateFilter(event.target.value);
-              setCityFilter("");
-            }}
-          >
-            <option value="">All states</option>
-            {STATES.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-          <select aria-label="Service city" className="min-h-11 rounded-md border border-border bg-bg px-3" value={cityFilter} onChange={(event) => setCityFilter(event.target.value)}>
-            <option value="">All cities</option>
-            {cities.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-          <select aria-label="Service options" className="min-h-11 rounded-md border border-border bg-bg px-3" value={serviceType} onChange={(event) => setServiceType(event.target.value)}>
-            <option value="">All services</option>
-            <option value="Mechanical">Mechanical</option>
-            <option value="Panel">Panel repair</option>
-            <option value="Both">Mechanical + Panel</option>
-          </select>
-          <button
-            type="button"
-            className="min-h-11 px-3 text-sm text-muted"
-            onClick={() => {
-              setServiceType("");
-              setStateFilter("");
-              setCityFilter("");
-            }}
-          >
-            Clear
-          </button>
-        </div>
-        <p className="mt-3 text-sm text-muted">{shown} workshops</p>
-        {groups.map((group) => (
-          <div key={group.label || "closest"} className="mt-4">
-            {group.label ? <h2 className="mb-3 text-lg font-semibold">{group.label}</h2> : null}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
-              {group.items.map((service) => (
-            <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
-              <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
-                <TilePhoto src={service.photos.find((photo) => photo.trim())} fit="contain" />
-                <div className="px-3 py-2">
-                  <h2 className="line-clamp-1 text-sm font-semibold">{service.name}</h2>
-                  {service.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{service.note}</p> : null}
-                  <p className="mt-1 text-xs">{servicePlace(service)}</p>
-                </div>
-              </button>
-            </article>
+        <form
+          className="mt-4 rounded-md border border-border p-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            runSearch();
+          }}
+        >
+          <p className="text-sm text-muted">No field is required. Choose only what you want, then press Search.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select aria-label="Service state, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.state} onChange={(event) => patchDraft({ state: event.target.value })}>
+              <option value="">All states</option>
+              {STATES.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+            <select aria-label="Service city, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.city} onChange={(event) => patchDraft({ city: event.target.value })}>
+              <option value="">All cities</option>
+              {cities.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+            <select aria-label="Service options, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.service} onChange={(event) => patchDraft({ service: event.target.value })}>
+              <option value="">All services</option>
+              <option value="Mechanical">Mechanical</option>
+              <option value="Panel">Panel repair</option>
+              <option value="Both">Mechanical + Panel</option>
+            </select>
+            <button type="submit" className="glow-hover min-h-11 rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink">
+              Search
+            </button>
+            <button type="button" className="min-h-11 rounded-md px-3 text-sm text-muted" onClick={clearSearch}>
+              Clear
+            </button>
+          </div>
+          {pending ? <p className="mt-2 text-xs text-muted">Press Search to use these choices.</p> : null}
+        </form>
+        <p className="mt-3 text-sm text-muted">{searching ? `${exact.length} ${exact.length === 1 ? "match" : "matches"}` : `${exact.length} workshops`}</p>
+        {searching && exact.length === 0 ? (
+          <p className="mt-4 text-sm font-semibold" role="status">
+            No match.
+            {nearestKm == null ? "" : nearestKm === 0 ? " Nearest match is in the same area." : ` Nearest match is ${nearestKm} km away.`}
+          </p>
+        ) : null}
+        {exactGroups.map((group) =>
+          group.items.length ? (
+            <div key={group.label || "matches"} className="mt-4">
+              {group.label ? <h2 className="mb-3 text-lg font-semibold">{group.label}</h2> : null}
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+                {group.items.map((service) => (
+                  <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
+                    <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
+                      <TilePhoto src={service.photos.find((photo) => photo.trim())} fit="contain" />
+                      <div className="px-3 py-2">
+                        <h2 className="line-clamp-1 text-sm font-semibold">{service.name}</h2>
+                        {service.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{service.note}</p> : null}
+                        <p className="mt-1 text-xs">{servicePlace(service)}</p>
+                      </div>
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ) : null,
+        )}
+        {nearby.length ? (
+          <div className="mt-8 border-t-4 border-fg pt-4">
+            <h2 className="text-lg font-semibold">Nearby matches</h2>
+            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+              {nearby.map(({ service }) => (
+                <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
+                  <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
+                    <TilePhoto src={service.photos.find((photo) => photo.trim())} fit="contain" />
+                    <div className="px-3 py-2">
+                      <h2 className="line-clamp-1 text-sm font-semibold">{service.name}</h2>
+                      {service.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{service.note}</p> : null}
+                      <p className="mt-1 text-xs">{servicePlace(service)}</p>
+                    </div>
+                  </button>
+                </article>
               ))}
             </div>
           </div>
-        ))}
-        {shown === 0 ? <p className="mt-4 text-sm text-muted">No workshops listed yet.</p> : null}
+        ) : null}
+        {!searching && exact.length === 0 ? <p className="mt-4 text-sm text-muted">No workshops listed yet.</p> : null}
         <button type="button" onClick={placeAd} className="glow-hover mt-6 inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm font-semibold">
           List your workshop
         </button>

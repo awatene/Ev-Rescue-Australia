@@ -5,8 +5,9 @@ import { Shell } from "@/components/shell";
 import { ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { ALL_CITIES, CITIES, STATES, canViewAd, coversCity, coversState, isPublicAd, servicePlace } from "@/lib/market/data";
-import { premiumFirst } from "@/lib/market/widen";
+import { ALL_CITIES, CITIES, STATES, canViewAd, coversCity, coversState, isNationwide, isPublicAd, servicePlace } from "@/lib/market/data";
+import { featureFirst } from "@/lib/market/widen";
+import { kilometresBetween } from "@/lib/market/distance";
 import { shareCardLoader, shareHead } from "@/lib/market/share-preview";
 
 type ChargersSearch = { state?: string; open?: string; panel?: string; notice?: string };
@@ -26,17 +27,30 @@ export const Route = createFileRoute("/chargers")({
   component: ChargersPage,
 });
 
+type PlaceQuery = { state: string; city: string };
+
+const emptyPlaceQuery: PlaceQuery = { state: "", city: "" };
+
+function samePlaceQuery(a: PlaceQuery, b: PlaceQuery) {
+  return a.state === b.state && a.city === b.city;
+}
+
+function hasPlaceQuery(query: PlaceQuery) {
+  return Boolean(query.state || query.city);
+}
+
 function ChargersPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const { services, user } = useMarket();
-  const [stateFilter, setStateFilter] = useState(search.state ?? "");
-  const [cityFilter, setCityFilter] = useState("");
+  const [draft, setDraft] = useState<PlaceQuery>({ state: search.state ?? "", city: "" });
+  const [applied, setApplied] = useState<PlaceQuery>({ state: search.state ?? "", city: "" });
   const [notice, setNotice] = useState(search.notice ?? "");
   const [active, setActive] = useState<{ id: string; contact: boolean; flag: boolean } | null>(null);
 
   useEffect(() => {
-    if (search.state) setStateFilter(search.state);
+    setDraft((current) => ({ ...current, state: search.state ?? "" }));
+    setApplied((current) => ({ ...current, state: search.state ?? "" }));
     setNotice(search.notice ?? "");
   }, [search.state, search.notice]);
 
@@ -53,18 +67,46 @@ function ChargersPage() {
     [services],
   );
   const cities = useMemo(() => {
-    const fromAds = installers.filter((service) => coversState(service.state, stateFilter) && service.city !== ALL_CITIES).map((service) => service.city);
-    const known = stateFilter ? (CITIES[stateFilter] ?? []) : Object.values(CITIES).flat();
+    const fromAds = installers.filter((service) => coversState(service.state, draft.state) && service.city !== ALL_CITIES).map((service) => service.city);
+    const known = draft.state ? (CITIES[draft.state] ?? []) : Object.values(CITIES).flat();
     return [...new Set([...known, ...fromAds])].sort();
-  }, [installers, stateFilter]);
-  const shown = premiumFirst(
-    installers.filter((service) => {
-      if (!coversState(service.state, stateFilter)) return false;
-      if (!coversCity(service.city, cityFilter)) return false;
-      return true;
-    }),
-    "chargers",
-  );
+  }, [installers, draft.state]);
+  const searching = hasPlaceQuery(applied);
+  const isMatch = (service: (typeof installers)[number]) => coversState(service.state, applied.state) && coversCity(service.city, applied.city);
+  const exact = searching ? installers.filter(isMatch) : installers;
+  const origin = applied.city || applied.state ? { state: applied.state, city: applied.city } : null;
+  const nearby = searching
+    ? installers
+        .filter((service) => !isMatch(service))
+        .map((service) => ({ service, km: origin && !isNationwide(service.state) ? kilometresBetween(origin, { state: service.state, city: service.city }) : null }))
+        .sort((a, b) => {
+          if (a.km == null && b.km == null) return 0;
+          if (a.km == null) return 1;
+          if (b.km == null) return -1;
+          return a.km - b.km;
+        })
+    : [];
+  const exactGroups = featureFirst([{ label: "", items: exact }], true, "chargers");
+  const nearestKm = nearby.find((item) => item.km != null)?.km ?? null;
+  const pending = !samePlaceQuery(draft, applied);
+
+  function patchDraft(next: Partial<PlaceQuery>) {
+    setDraft((current) => {
+      const merged = { ...current, ...next };
+      if (next.state !== undefined && next.state !== current.state) merged.city = "";
+      return merged;
+    });
+  }
+
+  function runSearch() {
+    setApplied(draft);
+  }
+
+  function clearSearch() {
+    setDraft(emptyPlaceQuery);
+    setApplied(emptyPlaceQuery);
+    void navigate({ to: "/chargers", search: {}, replace: true });
+  }
 
   const openService = active ? services.find((service) => service.id === active.id && canViewAd(service, user?.email)) : undefined;
 
@@ -78,7 +120,7 @@ function ChargersPage() {
   function closeDialog() {
     setActive(null);
     if (search.open || search.panel) {
-      void navigate({ to: "/chargers", search: stateFilter ? { state: stateFilter } : {}, replace: true });
+      void navigate({ to: "/chargers", search: applied.state ? { state: applied.state } : {}, replace: true });
     }
   }
 
@@ -95,7 +137,7 @@ function ChargersPage() {
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
         <h1 className="text-xl font-bold text-accent sm:text-2xl">Charging</h1>
-        <p className="mt-1 text-sm text-muted">Businesses that fit a charger at home. Filter by state and city.</p>
+        <p className="mt-1 text-sm text-muted">Businesses that fit a charger at home.</p>
         {notice === "listed" ? (
           <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">
             Your ad is live.
@@ -104,54 +146,84 @@ function ChargersPage() {
             </button>
           </p>
         ) : null}
-        <div className="mt-4 flex flex-wrap gap-2">
-          <select
-            aria-label="Installer state"
-            className="min-h-11 rounded-md border border-border bg-bg px-3"
-            value={stateFilter}
-            onChange={(event) => {
-              setStateFilter(event.target.value);
-              setCityFilter("");
-            }}
-          >
-            <option value="">All states</option>
-            {STATES.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-          <select aria-label="Installer city" className="min-h-11 rounded-md border border-border bg-bg px-3" value={cityFilter} onChange={(event) => setCityFilter(event.target.value)}>
-            <option value="">All cities</option>
-            {cities.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="min-h-11 px-3 text-sm text-muted"
-            onClick={() => {
-              setStateFilter("");
-              setCityFilter("");
-            }}
-          >
-            Clear
-          </button>
-        </div>
-        <p className="mt-3 text-sm text-muted">{shown.length} installers</p>
-        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
-          {shown.map((service) => (
-            <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
-              <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
-                <TilePhoto src={service.photos.find((photo) => photo.trim())} />
-                <div className="px-3 py-2">
-                  <h2 className="line-clamp-1 text-sm font-semibold">{service.name}</h2>
-                  {service.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{service.note}</p> : null}
-                  <p className="mt-1 text-xs">{servicePlace(service)}</p>
-                </div>
-              </button>
-            </article>
-          ))}
-        </div>
-        {shown.length === 0 ? <p className="mt-4 text-sm text-muted">No installers listed yet.</p> : null}
+        <form
+          className="mt-4 rounded-md border border-border p-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            runSearch();
+          }}
+        >
+          <p className="text-sm text-muted">No field is required. Choose only what you want, then press Search.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select aria-label="Installer state, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.state} onChange={(event) => patchDraft({ state: event.target.value })}>
+              <option value="">All states</option>
+              {STATES.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+            <select aria-label="Installer city, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.city} onChange={(event) => patchDraft({ city: event.target.value })}>
+              <option value="">All cities</option>
+              {cities.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+            <button type="submit" className="glow-hover min-h-11 rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink">
+              Search
+            </button>
+            <button type="button" className="min-h-11 rounded-md px-3 text-sm text-muted" onClick={clearSearch}>
+              Clear
+            </button>
+          </div>
+          {pending ? <p className="mt-2 text-xs text-muted">Press Search to use these choices.</p> : null}
+        </form>
+        <p className="mt-3 text-sm text-muted">{searching ? `${exact.length} ${exact.length === 1 ? "match" : "matches"}` : `${exact.length} installers`}</p>
+        {searching && exact.length === 0 ? (
+          <p className="mt-4 text-sm font-semibold" role="status">
+            No match.
+            {nearestKm == null ? "" : nearestKm === 0 ? " Nearest match is in the same area." : ` Nearest match is ${nearestKm} km away.`}
+          </p>
+        ) : null}
+        {exactGroups.map((group) =>
+          group.items.length ? (
+            <div key={group.label || "matches"} className="mt-4">
+              {group.label ? <h2 className="mb-3 text-lg font-semibold">{group.label}</h2> : null}
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+                {group.items.map((service) => (
+                  <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
+                    <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
+                      <TilePhoto src={service.photos.find((photo) => photo.trim())} />
+                      <div className="px-3 py-2">
+                        <h2 className="line-clamp-1 text-sm font-semibold">{service.name}</h2>
+                        {service.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{service.note}</p> : null}
+                        <p className="mt-1 text-xs">{servicePlace(service)}</p>
+                      </div>
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ) : null,
+        )}
+        {nearby.length ? (
+          <div className="mt-8 border-t-4 border-fg pt-4">
+            <h2 className="text-lg font-semibold">Nearby matches</h2>
+            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+              {nearby.map(({ service }) => (
+                <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
+                  <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
+                    <TilePhoto src={service.photos.find((photo) => photo.trim())} />
+                    <div className="px-3 py-2">
+                      <h2 className="line-clamp-1 text-sm font-semibold">{service.name}</h2>
+                      {service.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{service.note}</p> : null}
+                      <p className="mt-1 text-xs">{servicePlace(service)}</p>
+                    </div>
+                  </button>
+                </article>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {!searching && exact.length === 0 ? <p className="mt-4 text-sm text-muted">No installers listed yet.</p> : null}
         <button type="button" onClick={placeAd} className="glow-hover mt-6 inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm font-semibold">
           List your business
         </button>
