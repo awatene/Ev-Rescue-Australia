@@ -9,7 +9,7 @@ export function TilePhoto({ src, make = "Other", fit = "cover" }: { src?: string
       {src ? (
         <img src={src} alt="" className={`absolute inset-0 h-full w-full object-center ${fit === "contain" ? "object-contain" : "object-cover"}`} />
       ) : (
-        <CarArt make={make} frame={0} />
+        <span className="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-muted">No photo</span>
       )}
     </div>
   );
@@ -72,13 +72,7 @@ export function CarArt({ make, frame }: { make: string; frame: number }) {
 }
 
 function buildFrames(photos: string[]): Visual[] {
-  const frames: Visual[] = photos.slice(0, 3).map((src) => ({ kind: "photo", src }));
-  let art = 0;
-  while (frames.length < 3) {
-    frames.push({ kind: "art", frame: art });
-    art += 1;
-  }
-  return frames;
+  return photos.filter((src) => src.trim()).map((src) => ({ kind: "photo", src }));
 }
 
 export function FrameCycle({
@@ -159,7 +153,7 @@ export function FrameCycle({
           }}
         />
       ) : (
-        <CarArt make={make} frame={visual.frame} />
+        <span className="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-muted">No photo</span>
       )}
     </button>
   );

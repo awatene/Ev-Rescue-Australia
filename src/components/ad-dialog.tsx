@@ -10,7 +10,7 @@ import { isSaved, toggleSaved } from "@/lib/market/saved";
 import { useMarket } from "@/components/market-provider";
 import type { Car, Part, Service } from "@/lib/market/types";
 import { Charging } from "@/components/charging";
-import { CarArt, TilePhoto } from "@/components/car-art";
+import { TilePhoto } from "@/components/car-art";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { RegionPreview } from "@/components/region-map";
 import { carFeatureLabels } from "@/lib/market/car-features";
@@ -393,8 +393,8 @@ function AdPhotos({ photos, make, stage = false, fill = false }: { photos: strin
 
   if (!total) {
     return (
-      <div className="bg-black p-6">
-        <CarArt make={make} frame={0} />
+      <div className="flex min-h-40 items-center justify-center bg-black px-6 py-10 text-center text-sm text-muted">
+        No photo
       </div>
     );
   }
