@@ -7,6 +7,7 @@ import { useMarket } from "@/components/market-provider";
 import { ALL_CITIES, ALL_STATES, ALL_SUBURBS, AUSTRALIA_WIDE, CITIES, E_MOTO_MAKES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, YEARS, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace } from "@/lib/market/data";
 import { CAR_FEATURE_GROUPS, knownCarFeatures } from "@/lib/market/car-features";
 import { loadListing } from "@/lib/market/listings";
+import { packPhotos } from "@/lib/market/images";
 import { offensiveLanguage } from "@/lib/market/moderate";
 import { notifyAdmin } from "@/lib/market/notify";
 import { checkVehiclePhoto } from "@/lib/market/photo-check";

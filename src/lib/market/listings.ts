@@ -146,6 +146,28 @@ export const publishService = createServerFn({ method: "POST" })
     return { ok: rows.length > 0 };
   });
 
+async function slimRows(rows: ListingRows): Promise<ListingRows> {
+  const { slimPhotoList } = await import("./photo-size.server");
+  const slim = <T extends { photos: string[] }>(item: T): T => ({ ...item, photos: slimPhotoList(item.photos) });
+  return { cars: rows.cars.map(slim), parts: rows.parts.map(slim), services: rows.services.map(slim) };
+}
+
+async function rememberSmallerPhotos(sql: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>, before: ListingRows, after: ListingRows) {
+  const jobs: Promise<unknown>[] = [];
+  const queue = (table: "cars" | "parts" | "services", id: string, photos: string[], original: string[]) => {
+    if (!id || !photos.length) return;
+    const next = JSON.stringify(photos);
+    if (next.length >= JSON.stringify(original).length) return;
+    if (table === "cars") jobs.push(sql`update cars set photos = ${next}::jsonb where id = ${id}`);
+    else if (table === "parts") jobs.push(sql`update parts set photos = ${next}::jsonb where id = ${id}`);
+    else jobs.push(sql`update services set photos = ${next}::jsonb where id = ${id}`);
+  };
+  after.cars.forEach((item, index) => queue("cars", item.id, item.photos, before.cars[index]?.photos ?? []));
+  after.parts.forEach((item, index) => queue("parts", item.id, item.photos, before.parts[index]?.photos ?? []));
+  after.services.forEach((item, index) => queue("services", item.id, item.photos, before.services[index]?.photos ?? []));
+  await Promise.all(jobs);
+}
+
 export const listListings = createServerFn({ method: "GET" }).handler(async (): Promise<ListingRows> => {
   const { getSql } = await import("@/lib/db");
   const sql = await getSql();
@@ -154,7 +176,10 @@ export const listListings = createServerFn({ method: "GET" }).handler(async (): 
     sql<Record<string, unknown>>`select * from parts order by created_at desc`,
     sql<Record<string, unknown>>`select * from services order by created_at desc`,
   ]);
-  return { cars: cars.map(carFrom), parts: withListedParts(parts.map(partFrom)), services: services.map(serviceFrom) };
+  const raw = { cars: cars.map(carFrom), parts: withListedParts(parts.map(partFrom)), services: services.map(serviceFrom) };
+  const slim = await slimRows(raw);
+  await rememberSmallerPhotos(sql, raw, slim).catch(() => undefined);
+  return slim;
 });
 
 export const loadListing = createServerFn({ method: "GET" })
@@ -168,14 +193,20 @@ export const loadListing = createServerFn({ method: "GET" })
     const sql = await getSql();
     if (kind === "car") {
       const rows = await sql<Record<string, unknown>>`select * from cars where id = ${id} limit 1`;
-      return rows[0] ? { car: carFrom(rows[0]) } : null;
+      if (!rows[0]) return null;
+      const slim = await slimRows({ cars: [carFrom(rows[0])], parts: [], services: [] });
+      return { car: slim.cars[0] };
     }
     if (kind === "part") {
       const rows = await sql<Record<string, unknown>>`select * from parts where id = ${id} limit 1`;
-      return rows[0] ? { part: partFrom(rows[0]) } : null;
+      if (!rows[0]) return null;
+      const slim = await slimRows({ cars: [], parts: [partFrom(rows[0])], services: [] });
+      return { part: slim.parts[0] };
     }
     const rows = await sql<Record<string, unknown>>`select * from services where id = ${id} limit 1`;
-    return rows[0] ? { service: serviceFrom(rows[0]) } : null;
+    if (!rows[0]) return null;
+    const slim = await slimRows({ cars: [], parts: [], services: [serviceFrom(rows[0])] });
+    return { service: slim.services[0] };
   });
 
 export const saveCar = createServerFn({ method: "POST" })

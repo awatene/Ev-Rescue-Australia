@@ -33,11 +33,7 @@ type WorkshopQuery = { state: string; city: string; service: string };
 const emptyWorkshopQuery: WorkshopQuery = { state: "", city: "", service: "" };
 
 function workshopQueryFromSearch(search: WorkshopsSearch): WorkshopQuery {
-  return {
-    state: search.state ?? "",
-    city: "",
-    service: search.trade === "mechanical" ? "Mechanical" : search.trade === "panel" ? "Panel" : "",
-  };
+  return { state: search.state ?? "", city: "", service: "" };
 }
 
 function sameWorkshopQuery(a: WorkshopQuery, b: WorkshopQuery) {
