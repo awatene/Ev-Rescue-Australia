@@ -12,7 +12,10 @@ export type ShareCard = {
 };
 
 function shareImage(kind: string, id: string, photos: string[]) {
-  if (!photos.some((photo) => photo.trim())) return "";
+  const photo = photos.find((item) => item.trim()) ?? "";
+  if (!photo) return "";
+  if (photo.startsWith("https://")) return photo;
+  if (photo.startsWith("/")) return `${SITE_ORIGIN}${photo}`;
   return `${SITE_ORIGIN}/share-photo?open=${encodeURIComponent(`${kind}:${id}`)}`;
 }
 
@@ -35,7 +38,7 @@ export function shareHead(card: ShareCard | null, title: string) {
       { title: card.title },
       { name: "description", content: card.description },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: card.title },
+      { property: "og:site_name", content: "EV Rescue Australia" },
       { property: "og:title", content: card.title },
       { property: "og:description", content: card.description },
       { property: "og:url", content: card.url },

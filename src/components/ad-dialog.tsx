@@ -133,6 +133,10 @@ async function shareAd(kind: string, id: string, title: string, image?: string, 
   const url = new URL(path, window.location.origin);
   url.searchParams.set("open", `${kind}:${id}`);
   const link = url.toString();
+  const next = `${url.pathname}${url.search}`;
+  if (`${window.location.pathname}${window.location.search}` !== next) {
+    window.history.replaceState(window.history.state, "", next);
+  }
   const photo = image && !image.startsWith("data:") ? new URL(image, window.location.origin).href : "";
   try {
     if (navigator.share) {
@@ -150,10 +154,10 @@ async function shareAd(kind: string, id: string, title: string, image?: string, 
             }
           }
         } catch {
-          // The link still carries the photo preview.
+          // The link still opens this ad.
         }
       }
-      await navigator.share({ title, text: title, url: link });
+      await navigator.share({ title, text: `${title}\n${link}`, url: link });
       return "";
     }
     await navigator.clipboard.writeText(link);

@@ -168,6 +168,15 @@ function CarsPage() {
 
   const openCar = active ? cars.find((car) => car.id === active.id && canViewAd(car, user?.email)) : undefined;
 
+  function showCar(id: string) {
+    setActive({ id, message: false, lookup: false, report: false, flag: false });
+    void navigate({
+      to: "/cars",
+      search: { ...(applied.state ? { state: applied.state } : {}), ...(search.drive ? { drive: search.drive } : {}), open: `car:${id}` },
+      replace: true,
+    });
+  }
+
   function allowMessage(id: string) {
     if (readState().user) return true;
     setIntent({ kind: "message", target: "car", id });
@@ -276,7 +285,7 @@ function CarsPage() {
               {group.label ? <h2 className="mb-3 text-lg font-semibold">{group.label}</h2> : null}
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
                 {group.items.map((car) => (
-                  <CarCard key={car.id} car={car} onOpen={() => setActive({ id: car.id, message: false, lookup: false, report: false, flag: false })} />
+                  <CarCard key={car.id} car={car} onOpen={() => showCar(car.id)} />
                 ))}
               </div>
             </div>
@@ -287,7 +296,7 @@ function CarsPage() {
             <h2 className="text-lg font-semibold">Nearby matches</h2>
             <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
               {nearby.map(({ car }) => (
-                <CarCard key={car.id} car={car} onOpen={() => setActive({ id: car.id, message: false, lookup: false, report: false, flag: false })} />
+                <CarCard key={car.id} car={car} onOpen={() => showCar(car.id)} />
               ))}
             </div>
           </div>
@@ -306,14 +315,7 @@ function CarsPage() {
           onOpenPart={(id) => {
             void navigate({ to: "/parts", search: { open: `part:${id}` } });
           }}
-          onOpenCar={(id) => {
-            setActive({ id, message: false, lookup: false, report: false, flag: false });
-            void navigate({
-              to: "/cars",
-              search: { ...(applied.state ? { state: applied.state } : {}), ...(search.drive ? { drive: search.drive } : {}), open: `car:${id}` },
-              replace: true,
-            });
-          }}
+          onOpenCar={(id) => showCar(id)}
         />
       ) : null}
     </Shell>

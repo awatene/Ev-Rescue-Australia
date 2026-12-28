@@ -136,6 +136,21 @@ function PartsPage() {
 
   const openPart = active ? parts.find((part) => part.id === active.id && canViewAd(part, user?.email)) : undefined;
 
+  function showPart(id: string) {
+    setActive({ id, message: false, lookup: false, report: false, flag: false });
+    void navigate({
+      to: "/parts",
+      search: {
+        ...(applied.state ? { state: applied.state } : {}),
+        ...(applied.make ? { make: applied.make } : {}),
+        ...(applied.model ? { model: applied.model } : {}),
+        ...(search.condition ? { condition: search.condition } : {}),
+        open: `part:${id}`,
+      },
+      replace: true,
+    });
+  }
+
   function allowMessage(id: string) {
     if (readState().user) return true;
     setIntent({ kind: "message", target: "part", id });
@@ -244,7 +259,7 @@ function PartsPage() {
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
                 {group.items.map((part) => (
                   <article key={part.id} className="overflow-hidden rounded-md border border-border bg-surface">
-                    <button type="button" className="block w-full text-left" onClick={() => setActive({ id: part.id, message: false, lookup: false, report: false, flag: false })}>
+                    <button type="button" className="block w-full text-left" onClick={() => showPart(part.id)}>
                       <TilePhoto src={part.photos.find((photo) => photo.trim())} make={part.make} />
                       <div className="px-3 py-2">
                         <h2 className="line-clamp-1 text-sm font-semibold">{part.title}</h2>
@@ -264,7 +279,7 @@ function PartsPage() {
             <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
               {nearby.map(({ part }) => (
                 <article key={part.id} className="overflow-hidden rounded-md border border-border bg-surface">
-                  <button type="button" className="block w-full text-left" onClick={() => setActive({ id: part.id, message: false, lookup: false, report: false, flag: false })}>
+                  <button type="button" className="block w-full text-left" onClick={() => showPart(part.id)}>
                     <TilePhoto src={part.photos.find((photo) => photo.trim())} make={part.make} />
                     <div className="px-3 py-2">
                       <h2 className="line-clamp-1 text-sm font-semibold">{part.title}</h2>
@@ -290,7 +305,7 @@ function PartsPage() {
           startFlag={active.flag}
           onClose={closeDialog}
           onMessage={() => allowMessage(openPart.id)}
-          onOpenPart={(id) => setActive({ id, message: false, lookup: false, report: false, flag: false })}
+          onOpenPart={(id) => showPart(id)}
         />
       ) : null}
     </Shell>

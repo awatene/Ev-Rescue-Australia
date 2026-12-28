@@ -110,6 +110,11 @@ function ChargersPage() {
 
   const openService = active ? services.find((service) => service.id === active.id && canViewAd(service, user?.email)) : undefined;
 
+  function showService(id: string) {
+    setActive({ id, contact: false, flag: false });
+    void navigate({ to: "/chargers", search: { ...(applied.state ? { state: applied.state } : {}), open: `service:${id}` }, replace: true });
+  }
+
   function allowContact(id: string) {
     if (readState().user) return true;
     setIntent({ kind: "contact", id });
@@ -190,7 +195,7 @@ function ChargersPage() {
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
                 {group.items.map((service) => (
                   <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
-                    <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
+                    <button type="button" className="block w-full text-left" onClick={() => showService(service.id)}>
                       <TilePhoto src={service.photos.find((photo) => photo.trim())} />
                       <div className="px-3 py-2">
                         <h2 className="line-clamp-1 text-sm font-semibold">{service.name}</h2>
@@ -210,7 +215,7 @@ function ChargersPage() {
             <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
               {nearby.map(({ service }) => (
                 <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
-                  <button type="button" className="block w-full text-left" onClick={() => setActive({ id: service.id, contact: false, flag: false })}>
+                  <button type="button" className="block w-full text-left" onClick={() => showService(service.id)}>
                     <TilePhoto src={service.photos.find((photo) => photo.trim())} />
                     <div className="px-3 py-2">
                       <h2 className="line-clamp-1 text-sm font-semibold">{service.name}</h2>
@@ -229,7 +234,7 @@ function ChargersPage() {
         </button>
       </main>
       {openService && active ? (
-        <ServiceDialog service={openService} showContact={active.contact} startFlag={active.flag} onClose={closeDialog} onContact={() => allowContact(openService.id)} onOpenService={(id) => setActive({ id, contact: false, flag: false })} />
+        <ServiceDialog service={openService} showContact={active.contact} startFlag={active.flag} onClose={closeDialog} onContact={() => allowContact(openService.id)} onOpenService={(id) => showService(id)} />
       ) : null}
     </Shell>
   );
