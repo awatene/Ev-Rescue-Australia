@@ -2,22 +2,23 @@ import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/
 import { useEffect, useMemo, useState } from "react";
 import { TilePhoto } from "@/components/car-art";
 import { Shell } from "@/components/shell";
-import { CarDialog } from "@/components/ad-dialog";
+import { CarDialog, OpeningAd } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, canViewAd, coversCity, coversState, isEbikeCar, isNationwide, isPublicAd, stateName, vehicleDrive } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, coversCity, coversState, isEbikeCar, isNationwide, isPublicAd, stateName, vehicleDrive } from "@/lib/market/data";
 import { featureFirst } from "@/lib/market/widen";
 import { kilometresBetween } from "@/lib/market/distance";
-import { shareCardLoader, shareHead } from "@/lib/market/share-preview";
+import { openedListing, shareHead } from "@/lib/market/share-preview";
+import { useOpenedItem } from "@/lib/market/use-open-listing";
 import type { Car } from "@/lib/market/types";
 
 type CarsSearch = { state?: string; drive?: "electric" | "hybrid"; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/cars")({
   loaderDeps: ({ search }) => ({ open: search.open ?? "" }),
-  loader: ({ deps }) => shareCardLoader(deps.open, "car"),
-  head: ({ loaderData }) => shareHead(loaderData ?? null, "Used electric and hybrid vehicles for sale in Australia | EV Rescue"),
+  loader: ({ deps }) => openedListing(deps.open, "car"),
+  head: ({ loaderData }) => shareHead(loaderData?.card ?? null, "Used electric and hybrid vehicles for sale in Australia | EV Rescue"),
   validateSearch: (search: Record<string, unknown>): CarsSearch => {
     const next: CarsSearch = {};
     if (typeof search.state === "string" && search.state) next.state = search.state;
@@ -166,7 +167,9 @@ function CarsPage() {
     void navigate({ to: "/cars", search: search.drive ? { drive: search.drive } : {}, replace: true });
   }
 
-  const openCar = active ? cars.find((car) => car.id === active.id && canViewAd(car, user?.email)) : undefined;
+  const loaded = Route.useLoaderData();
+  const requested = useOpenedItem(search.open, "car", cars, loaded?.car, user?.email);
+  const openCar = requested.item;
 
   function showCar(id: string) {
     setActive({ id, message: false, lookup: false, report: false, flag: false });
@@ -303,13 +306,13 @@ function CarsPage() {
         ) : null}
         {!searching && exact.length === 0 ? <p className="mt-4 text-sm text-muted">No EVs listed yet.</p> : null}
       </main>
-      {openCar && active ? (
+      {openCar ? (
         <CarDialog
           car={openCar}
-          startMessage={active.message}
-          startLookup={active.lookup}
-          startReport={active.report}
-          startFlag={active.flag}
+          startMessage={Boolean(active?.id === openCar.id && active.message)}
+          startLookup={Boolean(active?.id === openCar.id && active.lookup)}
+          startReport={Boolean(active?.id === openCar.id && active.report)}
+          startFlag={Boolean(active?.id === openCar.id && active.flag)}
           onClose={closeDialog}
           onMessage={() => allowMessage(openCar.id)}
           onOpenPart={(id) => {
@@ -317,6 +320,8 @@ function CarsPage() {
           }}
           onOpenCar={(id) => showCar(id)}
         />
+      ) : requested.status === "loading" || requested.status === "missing" ? (
+        <OpeningAd status={requested.status} onClose={closeDialog} />
       ) : null}
     </Shell>
   );

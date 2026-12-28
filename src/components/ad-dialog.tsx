@@ -40,6 +40,17 @@ function SpecList({ ids }: { ids?: string[] }) {
   );
 }
 
+export function OpeningAd({ status, onClose }: { status: "loading" | "missing"; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[1300] flex flex-col bg-surface">
+      <button type="button" className="min-h-11 self-start px-4 text-sm font-semibold" onClick={onClose}>
+        Back
+      </button>
+      <p className="px-4 py-6 text-sm">{status === "missing" ? "This ad is no longer listed." : "Opening this ad…"}</p>
+    </div>
+  );
+}
+
 export function DialogFrame({
   title,
   onClose,
@@ -129,34 +140,10 @@ function sharePath(kind: string) {
   return "/cars";
 }
 
-async function shareAd(kind: string, id: string, title: string, image?: string, path = sharePath(kind)) {
-  const url = new URL(path, window.location.origin);
-  url.searchParams.set("open", `${kind}:${id}`);
-  const link = url.toString();
-  const next = `${url.pathname}${url.search}`;
-  if (`${window.location.pathname}${window.location.search}` !== next) {
-    window.history.replaceState(window.history.state, "", next);
-  }
-  const photo = image && !image.startsWith("data:") ? new URL(image, window.location.origin).href : "";
+async function shareAd(kind: string, id: string, title: string, _image?: string, path = sharePath(kind)) {
+  const link = `${window.location.origin}${path}?open=${encodeURIComponent(`${kind}:${id}`)}`;
   try {
     if (navigator.share) {
-      if (photo) {
-        try {
-          const response = await fetch(photo);
-          if (response.ok) {
-            const blob = await response.blob();
-            const type = blob.type.startsWith("image/") ? blob.type : "image/jpeg";
-            const file = new File([blob], "ev-rescue-ad.jpg", { type });
-            const withPicture = { title, text: `${title}\n${link}`, url: link, files: [file] };
-            if (!navigator.canShare || navigator.canShare(withPicture)) {
-              await navigator.share(withPicture);
-              return "";
-            }
-          }
-        } catch {
-          // The link still opens this ad.
-        }
-      }
       await navigator.share({ title, text: `${title}\n${link}`, url: link });
       return "";
     }
@@ -164,7 +151,12 @@ async function shareAd(kind: string, id: string, title: string, image?: string, 
     return "Link copied.";
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") return "";
-    return link;
+    try {
+      await navigator.clipboard.writeText(link);
+      return "Link copied.";
+    } catch {
+      return link;
+    }
   }
 }
 

@@ -2,20 +2,21 @@ import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tan
 import { useEffect, useMemo, useState } from "react";
 import { TilePhoto } from "@/components/car-art";
 import { Shell } from "@/components/shell";
-import { PartDialog } from "@/components/ad-dialog";
+import { OpeningAd, PartDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, STATES, canViewAd, coversCity, coversState, isNationwide, isPublicAd, partCondition } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, STATES, coversCity, coversState, isNationwide, isPublicAd, partCondition } from "@/lib/market/data";
 import { featureFirst } from "@/lib/market/widen";
 import { kilometresBetween } from "@/lib/market/distance";
-import { shareCardLoader, shareHead } from "@/lib/market/share-preview";
+import { openedListing, shareHead } from "@/lib/market/share-preview";
+import { useOpenedItem } from "@/lib/market/use-open-listing";
 
 type PartsSearch = { state?: string; make?: string; model?: string; condition?: "used" | "new"; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/parts")({
   loaderDeps: ({ search }) => ({ open: search.open ?? "" }),
-  loader: ({ deps }) => shareCardLoader(deps.open, "part"),
-  head: ({ loaderData }) => shareHead(loaderData ?? null, "Used EV parts and batteries | EV Rescue"),
+  loader: ({ deps }) => openedListing(deps.open, "part"),
+  head: ({ loaderData }) => shareHead(loaderData?.card ?? null, "Used EV parts and batteries | EV Rescue"),
   validateSearch: (search: Record<string, unknown>): PartsSearch => {
     const next: PartsSearch = {};
     if (typeof search.state === "string" && search.state) next.state = search.state;
@@ -134,7 +135,9 @@ function PartsPage() {
     void navigate({ to: "/parts", search: search.condition ? { condition: search.condition } : {}, replace: true });
   }
 
-  const openPart = active ? parts.find((part) => part.id === active.id && canViewAd(part, user?.email)) : undefined;
+  const loaded = Route.useLoaderData();
+  const requested = useOpenedItem(search.open, "part", parts, loaded?.part, user?.email);
+  const openPart = requested.item;
 
   function showPart(id: string) {
     setActive({ id, message: false, lookup: false, report: false, flag: false });
@@ -297,16 +300,18 @@ function PartsPage() {
           List your parts
         </button>
       </main>
-      {openPart && active ? (
+      {openPart ? (
         <PartDialog
           part={openPart}
-          startMessage={active.message}
-          startLookup={active.lookup}
-          startFlag={active.flag}
+          startMessage={Boolean(active?.id === openPart.id && active.message)}
+          startLookup={Boolean(active?.id === openPart.id && active.lookup)}
+          startFlag={Boolean(active?.id === openPart.id && active.flag)}
           onClose={closeDialog}
           onMessage={() => allowMessage(openPart.id)}
           onOpenPart={(id) => showPart(id)}
         />
+      ) : requested.status === "loading" || requested.status === "missing" ? (
+        <OpeningAd status={requested.status} onClose={closeDialog} />
       ) : null}
     </Shell>
   );

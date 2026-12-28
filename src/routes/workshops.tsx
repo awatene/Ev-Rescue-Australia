@@ -2,20 +2,21 @@ import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/
 import { useEffect, useMemo, useState } from "react";
 import { TilePhoto } from "@/components/car-art";
 import { Shell } from "@/components/shell";
-import { ServiceDialog } from "@/components/ad-dialog";
+import { OpeningAd, ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { ALL_CITIES, CITIES, STATES, canViewAd, coversCity, coversState, isNationwide, isPublicAd, servicePlace } from "@/lib/market/data";
+import { ALL_CITIES, CITIES, STATES, coversCity, coversState, isNationwide, isPublicAd, servicePlace } from "@/lib/market/data";
 import { featureFirst } from "@/lib/market/widen";
 import { kilometresBetween } from "@/lib/market/distance";
-import { shareCardLoader, shareHead } from "@/lib/market/share-preview";
+import { openedListing, shareHead } from "@/lib/market/share-preview";
+import { useOpenedItem } from "@/lib/market/use-open-listing";
 
 type WorkshopsSearch = { state?: string; trade?: "mechanical" | "panel"; open?: string; panel?: string; notice?: string };
 
 export const Route = createFileRoute("/workshops")({
   loaderDeps: ({ search }) => ({ open: search.open ?? "" }),
-  loader: ({ deps }) => shareCardLoader(deps.open, "service"),
-  head: ({ loaderData }) => shareHead(loaderData ?? null, "EV and Hybrid mechanics and workshops near you | EV Rescue"),
+  loader: ({ deps }) => openedListing(deps.open, "service"),
+  head: ({ loaderData }) => shareHead(loaderData?.card ?? null, "EV and Hybrid mechanics and workshops near you | EV Rescue"),
   validateSearch: (search: Record<string, unknown>): WorkshopsSearch => {
     const next: WorkshopsSearch = {};
     if (typeof search.state === "string" && search.state) next.state = search.state;
@@ -129,7 +130,9 @@ function WorkshopsPage() {
     void navigate({ to: "/workshops", search: search.trade ? { trade: search.trade } : {}, replace: true });
   }
 
-  const openService = active ? services.find((service) => service.id === active.id && canViewAd(service, user?.email)) : undefined;
+  const loaded = Route.useLoaderData();
+  const requested = useOpenedItem(search.open, "service", services, loaded?.service, user?.email);
+  const openService = requested.item;
 
   function showService(id: string) {
     setActive({ id, contact: false, flag: false });
@@ -272,8 +275,10 @@ function WorkshopsPage() {
           List your workshop
         </button>
       </main>
-      {openService && active ? (
-        <ServiceDialog service={openService} showContact={active.contact} startFlag={active.flag} onClose={closeDialog} onContact={() => allowContact(openService.id)} onOpenService={(id) => showService(id)} />
+      {openService ? (
+        <ServiceDialog service={openService} showContact={Boolean(active?.id === openService.id && active.contact)} startFlag={Boolean(active?.id === openService.id && active.flag)} onClose={closeDialog} onContact={() => allowContact(openService.id)} onOpenService={(id) => showService(id)} />
+      ) : requested.status === "loading" || requested.status === "missing" ? (
+        <OpeningAd status={requested.status} onClose={closeDialog} />
       ) : null}
     </Shell>
   );

@@ -1,8 +1,9 @@
-import { money, placeLine, serviceHome, servicePlace } from "@/lib/market/data";
+import { isPublicAd, money, placeLine, serviceHome, servicePlace } from "@/lib/market/data";
 import { LISTED_CARS } from "@/lib/market/listed-cars";
 import { LISTED_PARTS } from "@/lib/market/listed-parts";
 import { loadListing } from "@/lib/market/listings";
 import { SITE_ORIGIN } from "@/lib/market/schema";
+import type { Car, Part, Service } from "@/lib/market/types";
 
 export type ShareCard = {
   title: string;
@@ -49,50 +50,78 @@ export function shareHead(card: ShareCard | null, title: string) {
   };
 }
 
-export function shareCardLoader(open: string | undefined, kind: "car" | "part" | "service") {
-  // Share tags are for the first server response. Waiting on them in the browser
-  // holds up opening an ad.
-  if (typeof window !== "undefined") return null;
-  return shareCardFor(open, kind);
+export type OpenedListing = {
+  card: ShareCard | null;
+  car: Car | null;
+  part: Part | null;
+  service: Service | null;
+};
+
+const emptyOpened: OpenedListing = { card: null, car: null, part: null, service: null };
+
+export function openedListing(open: string | undefined, kind: "car" | "part" | "service"): Promise<OpenedListing> {
+  // A full page load already has this from the server. Running it again in the
+  // browser holds up opening the ad.
+  if (typeof window !== "undefined") return Promise.resolve(emptyOpened);
+  return loadOpened(open, kind);
 }
 
-export async function shareCardFor(open: string | undefined, kind: "car" | "part" | "service"): Promise<ShareCard | null> {
-  if (!open?.startsWith(`${kind}:`)) return null;
+export function shareCardLoader(open: string | undefined, kind: "car" | "part" | "service") {
+  return openedListing(open, kind).then((row) => row.card);
+}
+
+async function loadOpened(open: string | undefined, kind: "car" | "part" | "service"): Promise<OpenedListing> {
+  if (!open?.startsWith(`${kind}:`)) return emptyOpened;
   const id = open.slice(kind.length + 1);
-  if (!id) return null;
+  if (!id) return emptyOpened;
   try {
     if (kind === "car") {
       const listed = LISTED_CARS.find((car) => car.id === id);
-      const car = listed ?? (await loadListing({ data: `car:${id}` }))?.car;
-      if (!car) return null;
+      const car = listed ?? (await loadListing({ data: `car:${id}` }))?.car ?? null;
+      if (!car || !isPublicAd(car)) return emptyOpened;
       return {
-        title: `${car.year} ${car.make} ${car.model}`.trim(),
-        description: clip([money(car.price), placeLine(car.city, car.state), car.note].filter(Boolean).join(" · ")),
-        image: shareImage("car", car.id, car.photos),
-        url: `${SITE_ORIGIN}/cars?open=${encodeURIComponent(`car:${car.id}`)}`,
+        card: {
+          title: `${car.year} ${car.make} ${car.model}`.trim(),
+          description: clip([money(car.price), placeLine(car.city, car.state), car.note].filter(Boolean).join(" · ")),
+          image: shareImage("car", car.id, car.photos),
+          url: `${SITE_ORIGIN}/cars?open=${encodeURIComponent(`car:${car.id}`)}`,
+        },
+        car,
+        part: null,
+        service: null,
       };
     }
     if (kind === "part") {
       const listed = LISTED_PARTS.find((part) => part.id === id);
-      const part = listed ?? (await loadListing({ data: `part:${id}` }))?.part;
-      if (!part) return null;
+      const part = listed ?? (await loadListing({ data: `part:${id}` }))?.part ?? null;
+      if (!part || !isPublicAd(part)) return emptyOpened;
       return {
-        title: part.title,
-        description: clip([money(part.price), `${part.make} ${part.model}`.trim(), placeLine(part.city, part.state), part.description].filter(Boolean).join(" · ")),
-        image: shareImage("part", part.id, part.photos),
-        url: `${SITE_ORIGIN}/parts?open=${encodeURIComponent(`part:${part.id}`)}`,
+        card: {
+          title: part.title,
+          description: clip([money(part.price), `${part.make} ${part.model}`.trim(), placeLine(part.city, part.state), part.description].filter(Boolean).join(" · ")),
+          image: shareImage("part", part.id, part.photos),
+          url: `${SITE_ORIGIN}/parts?open=${encodeURIComponent(`part:${part.id}`)}`,
+        },
+        car: null,
+        part,
+        service: null,
       };
     }
-    const service = (await loadListing({ data: `service:${id}` }))?.service;
-    if (!service) return null;
+    const service = (await loadListing({ data: `service:${id}` }))?.service ?? null;
+    if (!service || !isPublicAd(service)) return emptyOpened;
     const path = serviceHome(service.serviceType);
     return {
-      title: service.name,
-      description: clip([servicePlace(service), service.note].filter(Boolean).join(" · ")),
-      image: shareImage("service", service.id, service.photos),
-      url: `${SITE_ORIGIN}${path}?open=${encodeURIComponent(`service:${service.id}`)}`,
+      card: {
+        title: service.name,
+        description: clip([servicePlace(service), service.note].filter(Boolean).join(" · ")),
+        image: shareImage("service", service.id, service.photos),
+        url: `${SITE_ORIGIN}${path}?open=${encodeURIComponent(`service:${service.id}`)}`,
+      },
+      car: null,
+      part: null,
+      service,
     };
   } catch {
-    return null;
+    return emptyOpened;
   }
 }
