@@ -3,6 +3,7 @@ import { JsonLd } from "@/components/json-ld";
 import { SearchCard, SearchScreen } from "@/components/search-screen";
 import { partListSchema } from "@/lib/market/schema";
 import { listListings } from "@/lib/market/listings";
+import { withListedParts } from "@/lib/market/listed-parts";
 import { citySlugSet, filterParts, parseVehiclePath, partDescription, partTitle, type ListingRows } from "@/lib/market/search-pages";
 
 async function rows(): Promise<ListingRows> {
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/parts/$")({
     const data = await rows();
     const query = parseVehiclePath(params._splat ?? "", citySlugSet(data));
     if (!query) throw notFound();
-    const parts = filterParts(data.parts, query);
+    const parts = filterParts(withListedParts(data.parts), query);
     return { title: partTitle(query, parts), description: partDescription(query, parts), parts };
   },
   head: ({ loaderData, params }) => {

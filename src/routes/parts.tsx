@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { OpeningAd, PartDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, STATES, coversCity, coversState, isNationwide, isPublicAd, partCondition } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, STATES, coversCity, coversState, isNationwide, isPublicAd, partCondition, stateName } from "@/lib/market/data";
 import { featureFirst } from "@/lib/market/widen";
 import { kilometresBetween } from "@/lib/market/distance";
 import { openedListing, shareHead } from "@/lib/market/share-preview";
@@ -267,7 +267,7 @@ function PartsPage() {
                       <div className="px-3 py-2">
                         <h2 className="line-clamp-1 text-sm font-semibold">{part.title}</h2>
                         {part.description ? <p className="mt-1 line-clamp-1 text-xs text-muted">{part.description}</p> : null}
-                        <p className="mt-1 text-xs">{isNationwide(part.state) ? (part.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : part.city}</p>
+                        <p className="mt-1 text-xs">{isNationwide(part.state) ? (part.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : `${part.city}, ${stateName(part.state)}`}</p>
                       </div>
                     </button>
                   </article>
@@ -287,7 +287,7 @@ function PartsPage() {
                     <div className="px-3 py-2">
                       <h2 className="line-clamp-1 text-sm font-semibold">{part.title}</h2>
                       {part.description ? <p className="mt-1 line-clamp-1 text-xs text-muted">{part.description}</p> : null}
-                      <p className="mt-1 text-xs">{isNationwide(part.state) ? (part.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : part.city}</p>
+                      <p className="mt-1 text-xs">{isNationwide(part.state) ? (part.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : `${part.city}, ${stateName(part.state)}`}</p>
                     </div>
                   </button>
                 </article>

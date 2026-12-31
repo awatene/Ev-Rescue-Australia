@@ -104,7 +104,10 @@ export function servicePlace(service: { suburb?: string; city: string; state: st
   if (isNationwide(service.state)) return service.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES;
   if (service.city === ALL_CITIES) return `${ALL_CITIES}, ${service.state}`;
   if (service.suburb === ALL_SUBURBS) return `${ALL_SUBURBS}, ${service.city}, ${service.state}`;
-  return [service.suburb, service.city, service.state].filter(Boolean).join(", ");
+  const suburb = service.suburb?.trim();
+  const city = service.city?.trim();
+  const same = suburb && city && suburb.toLowerCase() === city.toLowerCase();
+  return [same ? "" : suburb, city, service.state].filter(Boolean).join(", ");
 }
 
 export function listedEmail(email?: string) {

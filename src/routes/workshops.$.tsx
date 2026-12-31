@@ -2,8 +2,13 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { JsonLd } from "@/components/json-ld";
 import { SearchCard, SearchScreen } from "@/components/search-screen";
 import { workshopListSchema } from "@/lib/market/schema";
+import { withBoschWorkshops } from "@/lib/market/bosch-stores";
 import { listListings } from "@/lib/market/listings";
+import { withLocalEvWorkshops } from "@/lib/market/local-ev-stores";
+import { withMycarStores } from "@/lib/market/mycar-stores";
+import { withRepcoWorkshops } from "@/lib/market/repco-stores";
 import { citySlugSet, filterServices, parseWorkshopPath, workshopTitle, type ListingRows } from "@/lib/market/search-pages";
+import type { Service } from "@/lib/market/types";
 
 async function rows(): Promise<ListingRows> {
   try {
@@ -13,6 +18,15 @@ async function rows(): Promise<ListingRows> {
   }
 }
 
+function workshopList(services: Service[]) {
+  return withLocalEvWorkshops(withBoschWorkshops(withRepcoWorkshops(withMycarStores(services)))).filter((service) => {
+    if (service.id === "exploren" || service.note.startsWith("Public EV charging network run by EVSE.")) return false;
+    if (service.serviceType === "Charger" || service.serviceType === "Battery") return false;
+    const site = service.website?.trim() ?? "";
+    return site.startsWith("http://") || site.startsWith("https://");
+  });
+}
+
 export const Route = createFileRoute("/workshops/$")({
   loader: async ({ params }) => {
     const splat = (params._splat ?? "").trim();
@@ -20,7 +34,7 @@ export const Route = createFileRoute("/workshops/$")({
     const data = await rows();
     const place = parseWorkshopPath(params._splat ?? "", citySlugSet(data));
     if (!place) throw notFound();
-    const services = filterServices(data.services, place);
+    const services = filterServices(workshopList(data.services), place);
     return { title: workshopTitle(place, services), services };
   },
   head: ({ loaderData, params }) => {
