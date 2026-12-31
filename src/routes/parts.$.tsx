@@ -5,6 +5,7 @@ import { partListSchema } from "@/lib/market/schema";
 import { listListings } from "@/lib/market/listings";
 import { withListedParts } from "@/lib/market/listed-parts";
 import { citySlugSet, filterParts, parseVehiclePath, partDescription, partTitle, type ListingRows } from "@/lib/market/search-pages";
+import { money } from "@/lib/market/data";
 
 async function rows(): Promise<ListingRows> {
   try {
@@ -50,6 +51,7 @@ function PartsSearchPage() {
           open={`part:${part.id}`}
           image={part.photos[0]}
           title={part.title}
+          price={money(part.price)}
           summary={part.description}
           suburb={part.city}
         />

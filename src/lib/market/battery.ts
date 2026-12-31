@@ -376,6 +376,10 @@ export const batteryRepairShorts = createServerFn({ method: "GET" }).handler(asy
   }
 });
 
+function gloomyTitle(title: string) {
+  return /rip-?off|scam|don'?t buy|avoid this|worst|regret/i.test(title);
+}
+
 function shortTitle(label: string) {
   const text = label.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
   return clip(text.replace(/,\s*[\d.,]+\s*(?:thousand|million|billion)?\s*views\b.*$/i, "").replace(/\s*-\s*play Short$/i, ""), 90);
@@ -394,7 +398,7 @@ async function channelShorts(handle: string) {
     const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1] ?? "";
     const label = part.match(/"accessibilityText":"([^"]+)"/)?.[1] ?? "";
     const title = shortTitle(label);
-    if (!id || seen.has(id) || !/batter/i.test(title)) continue;
+    if (!id || seen.has(id) || !/batter/i.test(title) || gloomyTitle(title)) continue;
     seen.add(id);
     shorts.push({ id, title });
   }
@@ -413,7 +417,7 @@ async function channelVideos(handle: string) {
   for (const part of raw.split("lockupViewModel").slice(1)) {
     const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1] ?? "";
     const title = shortTitle(part.match(/"content":"([^"]{8,160})"/)?.[1] ?? "");
-    if (!id || seen.has(id) || !/batter|hybrid|electric|\bev\b|isolation|remanufactur/i.test(title)) continue;
+    if (!id || seen.has(id) || !/batter|hybrid|electric|\bev\b|isolation|remanufactur/i.test(title) || gloomyTitle(title)) continue;
     seen.add(id);
     videos.push({ id, title, wide: true });
   }

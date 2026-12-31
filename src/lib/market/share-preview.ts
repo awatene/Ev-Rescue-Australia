@@ -1,4 +1,4 @@
-import { isPublicAd, money, placeLine, servicePlace } from "@/lib/market/data";
+import { isPublicAd, money, placeLine, servicePlace, vehicleName } from "@/lib/market/data";
 import { LISTED_CARS } from "@/lib/market/listed-cars";
 import { LISTED_PARTS } from "@/lib/market/listed-parts";
 import { loadListing } from "@/lib/market/listings";
@@ -84,7 +84,7 @@ async function loadOpened(open: string | undefined, kind: "car" | "part" | "serv
       if (!car || !isPublicAd(car)) return emptyOpened;
       return {
         card: {
-          title: `${car.year} ${car.make} ${car.model}`.trim(),
+          title: vehicleName(car),
           description: clip([money(car.price), placeLine(car.city, car.state), car.note].filter(Boolean).join(" · ")),
           image: shareImage("car", car.id, car.photos),
           url: adUrl("car", car.id),

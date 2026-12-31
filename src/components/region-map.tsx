@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import suburbs from "@/lib/market/suburbs.json";
-import { ALL_CITIES, ALL_STATES, ALL_SUBURBS, AUSTRALIA_WIDE, STATES } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, ALL_SUBURBS, AUSTRALIA_WIDE, STATES, stateName } from "@/lib/market/data";
 
 type SuburbRow = [string, number, number];
 type SuburbData = Record<string, Record<string, SuburbRow[]>>;
@@ -264,7 +264,7 @@ export function RegionMap({
             <option value={ALL_STATES}>{ALL_STATES}</option>
             {STATES.map((item) => (
               <option key={item} value={item}>
-                {item}
+                {stateName(item)}
               </option>
             ))}
           </select>

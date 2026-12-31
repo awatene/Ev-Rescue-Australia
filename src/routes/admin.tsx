@@ -4,7 +4,7 @@ import { Shell } from "@/components/shell";
 import { FitPhoto } from "@/components/fit-photo";
 import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
-import { SITE_EMAIL, isPublicAd, money, placeLine, servicePlace } from "@/lib/market/data";
+import { SITE_EMAIL, isPublicAd, money, placeLine, servicePlace, vehicleName } from "@/lib/market/data";
 import { markAdsChecked } from "@/lib/market/review-day";
 
 export const Route = createFileRoute("/admin")({
@@ -57,7 +57,7 @@ function AdminPage() {
         kind: "car" as const,
         id: car.id,
         featured: Boolean(car.featured),
-        title: `${car.year} ${car.make} ${car.model}`.trim(),
+        title: vehicleName(car),
         place: placeLine(car.city, car.state),
       })),
       ...parts.filter(isPublicAd).map((part) => ({
@@ -105,7 +105,7 @@ function AdminPage() {
                 <button type="button" className="block w-full text-left" onClick={() => view("car", car.id)}>
                   <PhotoStrip photos={car.photos} />
                   <h2 className="font-semibold">
-                    {car.year} {car.make} {car.model}
+                    {vehicleName(car)}
                   </h2>
                   <p className="text-sm text-muted">
                     {car.city}, {car.state}

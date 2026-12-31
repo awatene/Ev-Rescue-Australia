@@ -22,6 +22,7 @@ export function SearchCard({
   title,
   summary,
   suburb,
+  price,
 }: {
   to: "/cars" | "/parts" | "/workshops";
   open: string;
@@ -29,12 +30,14 @@ export function SearchCard({
   title: string;
   summary?: string;
   suburb: string;
+  price?: string;
 }) {
   return (
     <Link to={to} search={{ open }} className="overflow-hidden rounded-md border border-border bg-surface">
       <TilePhoto src={image} />
       <div className="px-3 py-2">
         <h2 className="line-clamp-1 text-sm font-semibold">{title}</h2>
+        {price ? <p className="mt-1 text-sm font-semibold text-accent">{price}</p> : null}
         {summary ? <p className="mt-1 line-clamp-1 text-xs text-muted">{summary}</p> : null}
         <p className="mt-1 text-xs">{suburb}</p>
       </div>

@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { OpeningAd, PartDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, STATES, coversCity, coversState, isNationwide, isPublicAd, partCondition, stateName } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, STATES, coversCity, coversState, isNationwide, isPublicAd, money, partCondition, stateName } from "@/lib/market/data";
 import { featureFirst } from "@/lib/market/widen";
 import { kilometresBetween } from "@/lib/market/distance";
 import { openedListing, shareHead } from "@/lib/market/share-preview";
@@ -225,7 +225,9 @@ function PartsPage() {
             <select aria-label="Parts state, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.state} onChange={(event) => patchDraft({ state: event.target.value })}>
               <option value="">All states</option>
               {STATES.map((item) => (
-                <option key={item}>{item}</option>
+                <option key={item} value={item}>
+                  {stateName(item)}
+                </option>
               ))}
             </select>
             <select aria-label="Parts city, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.city} onChange={(event) => patchDraft({ city: event.target.value })}>
@@ -266,6 +268,7 @@ function PartsPage() {
                       <TilePhoto src={part.photos.find((photo) => photo.trim())} make={part.make} />
                       <div className="px-3 py-2">
                         <h2 className="line-clamp-1 text-sm font-semibold">{part.title}</h2>
+                        <p className="mt-1 text-sm font-semibold text-accent">{money(part.price)}</p>
                         {part.description ? <p className="mt-1 line-clamp-1 text-xs text-muted">{part.description}</p> : null}
                         <p className="mt-1 text-xs">{isNationwide(part.state) ? (part.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : `${part.city}, ${stateName(part.state)}`}</p>
                       </div>
@@ -280,14 +283,16 @@ function PartsPage() {
           <div className="mt-8 border-t-4 border-fg pt-4">
             <h2 className="text-lg font-semibold">Nearby matches</h2>
             <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
-              {nearby.map(({ part }) => (
+              {nearby.map(({ part, km }) => (
                 <article key={part.id} className="overflow-hidden rounded-md border border-border bg-surface">
                   <button type="button" className="block w-full text-left" onClick={() => showPart(part.id)}>
                     <TilePhoto src={part.photos.find((photo) => photo.trim())} make={part.make} />
                     <div className="px-3 py-2">
                       <h2 className="line-clamp-1 text-sm font-semibold">{part.title}</h2>
+                      <p className="mt-1 text-sm font-semibold text-accent">{money(part.price)}</p>
                       {part.description ? <p className="mt-1 line-clamp-1 text-xs text-muted">{part.description}</p> : null}
                       <p className="mt-1 text-xs">{isNationwide(part.state) ? (part.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : `${part.city}, ${stateName(part.state)}`}</p>
+                      {km != null ? <p className="text-xs text-muted">{km === 0 ? "Same area" : `${km.toLocaleString("en-AU")} km away`}</p> : null}
                     </div>
                   </button>
                 </article>

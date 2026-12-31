@@ -6,7 +6,7 @@ import { CarDialog, OpeningAd } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, coversCity, coversState, isEbikeCar, isNationwide, isPublicAd, stateName, vehicleDrive } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, AUSTRALIA_WIDE, CITIES, MAKES, MODELS_BY_MAKE, PRICE_OPTIONS, STATES, coversCity, coversState, isEbikeCar, isNationwide, isPublicAd, kmLabel, money, stateName, vehicleDrive, vehicleName } from "@/lib/market/data";
 import { featureFirst } from "@/lib/market/widen";
 import { kilometresBetween } from "@/lib/market/distance";
 import { openedListing, shareHead } from "@/lib/market/share-preview";
@@ -54,7 +54,7 @@ function hasQuery(query: CarQuery) {
   return Boolean(query.make || query.model || query.state || query.city || query.price || query.writeoff);
 }
 
-function CarCard({ car, onOpen }: { car: Car; onOpen: () => void }) {
+function CarCard({ car, onOpen, away }: { car: Car; onOpen: () => void; away?: number | null }) {
   return (
     <article className="overflow-hidden rounded-md border border-border bg-surface">
       <button type="button" className="block w-full text-left" onClick={onOpen}>
@@ -63,11 +63,12 @@ function CarCard({ car, onOpen }: { car: Car; onOpen: () => void }) {
           {car.writeoff ? <WriteOffTag className="absolute top-2 left-2" /> : null}
         </div>
         <div className="px-3 py-2">
-          <h2 className="line-clamp-1 text-sm font-semibold">
-            {car.year} {car.make} {car.model}
-          </h2>
+          <h2 className="line-clamp-1 text-sm font-semibold">{vehicleName(car)}</h2>
+          <p className="mt-1 text-sm font-semibold text-accent">{money(car.price)}</p>
+          <p className="mt-1 text-xs text-muted">{car.ebike || car.id.startsWith("ebike-") ? `${new Intl.NumberFormat("en-AU").format(car.km)} hours` : kmLabel(car.km)}</p>
           {car.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{car.note}</p> : null}
           <p className="mt-1 text-xs">{isNationwide(car.state) ? (car.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : `${car.city}, ${stateName(car.state)}`}</p>
+          {away != null ? <p className="text-xs text-muted">{away === 0 ? "Same area" : `${away.toLocaleString("en-AU")} km away`}</p> : null}
         </div>
       </button>
     </article>
@@ -298,8 +299,8 @@ function CarsPage() {
           <div className="mt-8 border-t-4 border-fg pt-4">
             <h2 className="text-lg font-semibold">Nearby matches</h2>
             <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
-              {nearby.map(({ car }) => (
-                <CarCard key={car.id} car={car} onOpen={() => showCar(car.id)} />
+              {nearby.map(({ car, km }) => (
+                <CarCard key={car.id} car={car} away={km} onOpen={() => showCar(car.id)} />
               ))}
             </div>
           </div>

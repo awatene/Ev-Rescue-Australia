@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { OpeningAd, ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
-import { ALL_CITIES, CITIES, STATES, coversCity, coversState, isNationwide, isPublicAd, servicePlace } from "@/lib/market/data";
+import { ALL_CITIES, CITIES, STATES, coversCity, coversState, isNationwide, isPublicAd, servicePlace, stateName } from "@/lib/market/data";
 import { featureFirst } from "@/lib/market/widen";
 import { kilometresBetween } from "@/lib/market/distance";
 import { openedListing, shareHead } from "@/lib/market/share-preview";
@@ -166,7 +166,9 @@ function ChargersPage() {
             <select aria-label="Installer state, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.state} onChange={(event) => patchDraft({ state: event.target.value })}>
               <option value="">All states</option>
               {STATES.map((item) => (
-                <option key={item}>{item}</option>
+                <option key={item} value={item}>
+                  {stateName(item)}
+                </option>
               ))}
             </select>
             <select aria-label="Installer city, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.city} onChange={(event) => patchDraft({ city: event.target.value })}>
@@ -216,7 +218,7 @@ function ChargersPage() {
           <div className="mt-8 border-t-4 border-fg pt-4">
             <h2 className="text-lg font-semibold">Nearby matches</h2>
             <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
-              {nearby.map(({ service }) => (
+              {nearby.map(({ service, km }) => (
                 <article key={service.id} className="overflow-hidden rounded-md border border-border bg-surface">
                   <button type="button" className="block w-full text-left" onClick={() => showService(service.id)}>
                     <TilePhoto src={service.photos.find((photo) => photo.trim())} />
@@ -224,6 +226,7 @@ function ChargersPage() {
                       <h2 className="line-clamp-1 text-sm font-semibold">{service.name}</h2>
                       {service.note ? <p className="mt-1 line-clamp-1 text-xs text-muted">{service.note}</p> : null}
                       <p className="mt-1 text-xs">{servicePlace(service)}</p>
+                      {km != null ? <p className="text-xs text-muted">{km === 0 ? "Same area" : `${km.toLocaleString("en-AU")} km away`}</p> : null}
                     </div>
                   </button>
                 </article>

@@ -21,6 +21,14 @@ export function stateName(state: string) {
   return STATE_NAMES[state] || state;
 }
 
+/** Year, make and model, without repeating a make that is already in the model name. */
+export function vehicleName(car: { year?: string | number; make?: string; model?: string }) {
+  const make = car.make?.trim() ?? "";
+  const model = car.model?.trim() ?? "";
+  const name = make && model.toLowerCase().startsWith(make.toLowerCase()) ? model : [make, model].filter(Boolean).join(" ");
+  return [car.year ? String(car.year) : "", name].filter(Boolean).join(" ");
+}
+
 export function stateCode(value: string) {
   const raw = value.trim().toLowerCase();
   if (!raw) return "";

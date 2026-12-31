@@ -9,7 +9,7 @@ import { useMarket } from "@/components/market-provider";
 import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, placeLine, serviceHome, servicePlace, vehicleDrive } from "@/lib/market/data";
+import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, money, placeLine, serviceHome, servicePlace, vehicleDrive, vehicleName } from "@/lib/market/data";
 import { batteryRepairShorts } from "@/lib/market/battery";
 import type { HomeSearch } from "@/lib/market/types";
 
@@ -213,10 +213,11 @@ function HomePage() {
               {spotlight.map((entry) => {
                 const title =
                   entry.kind === "car"
-                    ? `${entry.item.year} ${entry.item.make} ${entry.item.model}`.trim()
+                    ? vehicleName(entry.item)
                     : entry.kind === "part"
                       ? entry.item.title
                       : entry.item.name;
+                const price = entry.kind === "car" || entry.kind === "part" ? money(entry.item.price) : "";
                 const place = entry.kind === "service" ? servicePlace(entry.item) : placeLine(entry.item.city, entry.item.state);
                 const category =
                   entry.kind === "car"
@@ -250,6 +251,7 @@ function HomePage() {
                     <div className="px-3 py-2">
                       <p className="text-xs font-bold tracking-wide text-accent uppercase">{category}</p>
                       <h3 className="line-clamp-1 text-sm font-semibold">{title}</h3>
+                      {price ? <p className="mt-1 text-sm font-semibold text-accent">{price}</p> : null}
                       {summary ? <p className="mt-1 line-clamp-1 text-xs text-muted">{summary}</p> : null}
                       <p className="mt-1 text-xs">{place}</p>
                     </div>

@@ -1,6 +1,6 @@
 import { saveProfile } from "@/lib/market/profiles";
 import { knownCarFeatures } from "./car-features";
-import { AVATAR_COLORS, adReview } from "./data";
+import { AVATAR_COLORS, adReview, vehicleName } from "./data";
 import { withMycarStores } from "@/lib/market/mycar-stores";
 import { withLocalEvWorkshops } from "@/lib/market/local-ev-stores";
 import { withBoschWorkshops } from "@/lib/market/bosch-stores";
@@ -905,7 +905,7 @@ export function rejectCar(id: string) {
   const next = { ...car, review: "rejected" as const };
   update((current) => ({ ...current, cars: current.cars.map((item) => (item.id === id ? next : item)) }));
   void saveCar({ data: next }).catch(() => undefined);
-  tellSeller("car", id, `${car.year} ${car.make} ${car.model}`.trim(), car.ownerEmail || car.contactEmail);
+  tellSeller("car", id, vehicleName(car), car.ownerEmail || car.contactEmail);
 }
 
 export function rejectPart(id: string) {

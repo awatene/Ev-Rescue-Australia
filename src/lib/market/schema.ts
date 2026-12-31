@@ -1,4 +1,4 @@
-import { SITE_EMAIL } from "./data.ts";
+import { SITE_EMAIL, vehicleName } from "./data.ts";
 import type { Car, Part, Service } from "./types.ts";
 
 export const SITE_ORIGIN = "https://www.ev-rescue-au.com.au";
@@ -50,7 +50,7 @@ export function carListSchema(title: string, cars: Car[], path: "/cars") {
       url: adUrl(path, `car:${car.id}`),
       item: {
         "@type": "Car",
-        name: `${car.year} ${car.make} ${car.model}`,
+        name: vehicleName(car),
         brand: car.make,
         model: car.model,
         vehicleModelDate: String(car.year),

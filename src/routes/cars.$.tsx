@@ -5,6 +5,7 @@ import { carListSchema, SITE_ORIGIN } from "@/lib/market/schema";
 import { listListings } from "@/lib/market/listings";
 import { withListedCars } from "@/lib/market/listed-cars";
 import { carDescription, carTitle, citySlugSet, filterCars, parseVehiclePath, type ListingRows } from "@/lib/market/search-pages";
+import { money, vehicleName } from "@/lib/market/data";
 
 async function rows(): Promise<ListingRows> {
   try {
@@ -56,7 +57,8 @@ function CarsSearchPage() {
           to="/cars"
           open={`car:${car.id}`}
           image={car.photos[0]}
-          title={`${car.year} ${car.make} ${car.model}`}
+          title={vehicleName(car)}
+          price={money(car.price)}
           summary={car.note}
           suburb={car.city}
         />

@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Shell } from "@/components/shell";
 import { useMarket } from "@/components/market-provider";
+import { vehicleName } from "@/lib/market/data";
 
 export const Route = createFileRoute("/pay")({
   component: PayPage,
@@ -37,7 +38,7 @@ function PayPage() {
       ? listing.title
       : "serviceType" in listing
         ? listing.name
-        : `${listing.year} ${listing.make} ${listing.model}`;
+        : vehicleName(listing);
 
   function pay(method: "card" | "paypal") {
     if (!pendingPay) {

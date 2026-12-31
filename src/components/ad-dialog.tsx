@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { EXPLOREN_SITES } from "@/lib/market/exploren-sites";
-import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
+import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite, vehicleName } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
@@ -562,6 +562,7 @@ function OtherParts({ currentId, onOpen }: { currentId: string; onOpen: (id: str
           <TilePhoto src={item.photos.find((photo) => photo.trim())} make={item.make} />
           <div className="px-2 py-2">
             <p className="line-clamp-1 text-sm font-semibold">{item.title}</p>
+            <p className="mt-1 text-xs font-semibold text-accent">{money(item.price)}</p>
             <p className="mt-1 text-xs">{isNationwide(item.state) ? (item.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : item.city}</p>
           </div>
         </button>
@@ -605,9 +606,8 @@ function OtherCars({ currentId, onOpen }: { currentId: string; onOpen: (id: stri
         <button key={item.id} type="button" className="w-[calc(50%-0.25rem)] shrink-0 snap-start overflow-hidden rounded-md border border-border bg-surface text-left" onClick={() => onOpen(item.id)}>
           <TilePhoto src={item.photos.find((photo) => photo.trim())} make={item.make} />
           <div className="px-2 py-2">
-            <p className="line-clamp-1 text-sm font-semibold">
-              {item.year} {item.make} {item.model}
-            </p>
+            <p className="line-clamp-1 text-sm font-semibold">{vehicleName(item)}</p>
+            <p className="mt-1 text-xs font-semibold text-accent">{money(item.price)}</p>
             <p className="mt-1 text-xs">{isNationwide(item.state) ? (item.state === AUSTRALIA_WIDE ? AUSTRALIA_WIDE : ALL_STATES) : item.city}</p>
           </div>
         </button>
@@ -720,7 +720,7 @@ export function CarDialog({
 
   return (
     <DialogFrame
-      title={`${car.year} ${car.make} ${car.model}`}
+      title={vehicleName(car)}
       onClose={onClose}
       media={<AdPhotos key={car.id} photos={car.photos} make={car.make} stage fill />}
       rail={<OtherCars currentId={car.id} onOpen={(id) => onOpenCar?.(id)} />}
@@ -729,7 +729,7 @@ export function CarDialog({
       <BuyerPanel
         kind="car"
         id={car.id}
-        title={`${car.year} ${car.make} ${car.model}`}
+        title={vehicleName(car)}
         price={money(car.price)}
         meta={`${
           car.ebike || car.id.startsWith("ebike-") ? `${new Intl.NumberFormat("en-AU").format(car.km)} hours` : kmLabel(car.km)
@@ -767,7 +767,7 @@ export function CarDialog({
             ) : null}
             <section className="mt-4">
               <h3 className="text-sm font-semibold">Description</h3>
-              <p className="mt-1 line-clamp-2 text-sm">{car.note || "No description added."}</p>
+              <p className="mt-1 text-sm">{car.note || "No description added."}</p>
               {car.vin || specs?.vin ? <p className="mt-2 text-sm">VIN: {car.vin || specs?.vin}</p> : null}
             </section>
             <SpecList ids={specs?.features} />
@@ -815,7 +815,7 @@ export function CarDialog({
               id: `m-${Date.now()}`,
               kind: "car",
               adId: car.id,
-              adTitle: `${car.year} ${car.make} ${car.model}`,
+              adTitle: vehicleName(car),
               sellerEmail,
               buyerEmail: user.email,
               buyerName: user.name,
@@ -840,7 +840,7 @@ export function CarDialog({
             ))}
           </div>
         ) : null}
-        <ReportAd kind="car" id={car.id} title={`${car.year} ${car.make} ${car.model}`} startOpen={startFlag} />
+        <ReportAd kind="car" id={car.id} title={vehicleName(car)} startOpen={startFlag} />
       </BuyerPanel>
     </DialogFrame>
   );

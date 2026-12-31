@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Shell } from "@/components/shell";
 import { useMarket } from "@/components/market-provider";
-import { isEbikeCar, money, serviceHome, servicePlace } from "@/lib/market/data";
+import { isEbikeCar, money, serviceHome, servicePlace, vehicleName } from "@/lib/market/data";
 
 export const Route = createFileRoute("/my-ads")({
   component: MyAdsPage,
@@ -74,7 +74,7 @@ function MyAdsPage() {
                 <Thumb src={car.photos[0]} />
                 <span>
                   <span className="block font-semibold">
-                    {car.year} {car.make} {car.model}
+                    {vehicleName(car)}
                   </span>
                   <span className="block text-sm text-muted">
                     {car.city}, {car.state}
@@ -111,7 +111,7 @@ function MyAdsPage() {
                 <Thumb src={car.photos[0]} />
                 <span>
                   <span className="block font-semibold">
-                    {car.year} {car.make} {car.model}
+                    {vehicleName(car)}
                   </span>
                   <span className="block text-sm text-muted">eBikes are no longer listed. You can delete this ad.</span>
                   <span className="block text-sm font-semibold text-accent">{money(car.price)}</span>

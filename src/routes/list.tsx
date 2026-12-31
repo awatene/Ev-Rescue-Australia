@@ -4,7 +4,7 @@ import { Charging } from "@/components/charging";
 import { Shell } from "@/components/shell";
 import { PhotoPicker } from "@/components/photo-picker";
 import { useMarket } from "@/components/market-provider";
-import { ALL_CITIES, ALL_STATES, ALL_SUBURBS, AUSTRALIA_WIDE, CITIES, E_MOTO_MAKES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, YEARS, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace } from "@/lib/market/data";
+import { ALL_CITIES, ALL_STATES, ALL_SUBURBS, AUSTRALIA_WIDE, CITIES, E_MOTO_MAKES, FEATURED_OFFERS, MAKES, MODELS_BY_MAKE, STATES, YEARS, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace, stateName, vehicleName } from "@/lib/market/data";
 import { CAR_FEATURE_GROUPS, knownCarFeatures } from "@/lib/market/car-features";
 import { loadListing } from "@/lib/market/listings";
 import { packPhotos } from "@/lib/market/images";
@@ -605,7 +605,7 @@ function ListPage() {
           ? form.partDesc.trim() || `${form.partYear} ${form.partMake} ${form.partModel}`.trim()
           : isServiceListing(form.type)
             ? form.svcName.trim()
-            : `${form.year} ${form.make} ${form.model}`.trim();
+            : vehicleName({ year: form.year, make: form.make, model: form.model });
       const place =
         form.type === "parts"
           ? placeLine(form.partCity, form.partState)
@@ -1014,7 +1014,7 @@ function Select({
         {placeholder && value !== placeholder ? <option value="">{placeholder}</option> : null}
         {(value && !options.includes(value) ? [value, ...options] : options).map((option) => (
           <option key={option} value={option}>
-            {option}
+            {stateName(option)}
           </option>
         ))}
       </select>
