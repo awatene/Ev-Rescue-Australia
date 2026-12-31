@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { EXPLOREN_SITES } from "@/lib/market/exploren-sites";
-import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, placeLine, plateClass, plateFont, plateName, serviceHome, servicePlace, serviceWebsite } from "@/lib/market/data";
+import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
@@ -14,6 +14,7 @@ import { TilePhoto } from "@/components/car-art";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { RegionPreview } from "@/components/region-map";
 import { carFeatureLabels } from "@/lib/market/car-features";
+import { SITE_ORIGIN } from "@/lib/market/schema";
 
 function SpecList({ ids }: { ids?: string[] }) {
   const [open, setOpen] = useState(false);
@@ -134,25 +135,34 @@ function useSaved(key: string) {
   return [saved, toggle] as const;
 }
 
-function sharePath(kind: string) {
-  if (kind === "part") return "/parts";
-  if (kind === "service") return "/workshops";
-  return "/cars";
+function fileFromPhoto(image?: string) {
+  const match = image?.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/);
+  if (!match) return null;
+  const bytes = Uint8Array.from(atob(match[2].replace(/\s/g, "")), (char) => char.charCodeAt(0));
+  return new File([bytes], "ad.jpg", { type: match[1] });
 }
 
-async function shareAd(kind: string, id: string, title: string, _image?: string, path = sharePath(kind)) {
-  const link = `${window.location.origin}${path}?open=${encodeURIComponent(`${kind}:${id}`)}`;
+async function shareAd(kind: string, id: string, title: string, image?: string) {
+  const link = `${SITE_ORIGIN}/ad/${kind}/${encodeURIComponent(id)}`;
+  const file = fileFromPhoto(image);
   try {
     if (navigator.share) {
-      await navigator.share({ title, text: `${title}\n${link}`, url: link });
+      if (file) {
+        const withPicture = { title, url: link, files: [file] };
+        if (!navigator.canShare || navigator.canShare(withPicture)) {
+          await navigator.share(withPicture);
+          return "";
+        }
+      }
+      await navigator.share({ title, url: link });
       return "";
     }
-    await navigator.clipboard.writeText(link);
+    await navigator.clipboard.writeText(`${title}\n${link}`);
     return "Link copied.";
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") return "";
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(`${title}\n${link}`);
       return "Link copied.";
     } catch {
       return link;
@@ -1035,7 +1045,7 @@ export function ServiceDialog({
   const [shareNote, setShareNote] = useState("");
 
   async function share() {
-    const note = await shareAd("service", service.id, service.name, service.photos.find((photo) => photo.trim()), serviceHome(service.serviceType));
+    const note = await shareAd("service", service.id, service.name, service.photos.find((photo) => photo.trim()));
     if (note) setShareNote(note);
   }
 

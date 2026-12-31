@@ -1,4 +1,4 @@
-import { isPublicAd, money, placeLine, serviceHome, servicePlace } from "@/lib/market/data";
+import { isPublicAd, money, placeLine, servicePlace } from "@/lib/market/data";
 import { LISTED_CARS } from "@/lib/market/listed-cars";
 import { LISTED_PARTS } from "@/lib/market/listed-parts";
 import { loadListing } from "@/lib/market/listings";
@@ -13,11 +13,12 @@ export type ShareCard = {
 };
 
 function shareImage(kind: string, id: string, photos: string[]) {
-  const photo = photos.find((item) => item.trim()) ?? "";
-  if (!photo) return "";
-  if (photo.startsWith("https://")) return photo;
-  if (photo.startsWith("/")) return `${SITE_ORIGIN}${photo}`;
-  return `${SITE_ORIGIN}/share-photo?open=${encodeURIComponent(`${kind}:${id}`)}`;
+  if (!photos.some((photo) => photo.trim())) return "";
+  return `${SITE_ORIGIN}/og/${kind}/${encodeURIComponent(id)}.jpg`;
+}
+
+export function adUrl(kind: string, id: string) {
+  return `${SITE_ORIGIN}/ad/${kind}/${encodeURIComponent(id)}`;
 }
 
 function clip(value: string) {
@@ -29,6 +30,7 @@ export function shareHead(card: ShareCard | null, title: string) {
   const image = card.image
     ? [
         { property: "og:image", content: card.image },
+        { property: "og:image:secure_url", content: card.image },
         { property: "og:image:alt", content: card.title },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:image", content: card.image },
@@ -66,8 +68,9 @@ export function openedListing(open: string | undefined, kind: "car" | "part" | "
   return loadOpened(open, kind);
 }
 
-export function shareCardLoader(open: string | undefined, kind: "car" | "part" | "service") {
-  return openedListing(open, kind).then((row) => row.card);
+export function openAd(kind: string, id: string) {
+  if ((kind !== "car" && kind !== "part" && kind !== "service") || !id) return Promise.resolve(emptyOpened);
+  return loadOpened(`${kind}:${id}`, kind);
 }
 
 async function loadOpened(open: string | undefined, kind: "car" | "part" | "service"): Promise<OpenedListing> {
@@ -84,7 +87,7 @@ async function loadOpened(open: string | undefined, kind: "car" | "part" | "serv
           title: `${car.year} ${car.make} ${car.model}`.trim(),
           description: clip([money(car.price), placeLine(car.city, car.state), car.note].filter(Boolean).join(" · ")),
           image: shareImage("car", car.id, car.photos),
-          url: `${SITE_ORIGIN}/cars?open=${encodeURIComponent(`car:${car.id}`)}`,
+          url: adUrl("car", car.id),
         },
         car,
         part: null,
@@ -100,7 +103,7 @@ async function loadOpened(open: string | undefined, kind: "car" | "part" | "serv
           title: part.title,
           description: clip([money(part.price), `${part.make} ${part.model}`.trim(), placeLine(part.city, part.state), part.description].filter(Boolean).join(" · ")),
           image: shareImage("part", part.id, part.photos),
-          url: `${SITE_ORIGIN}/parts?open=${encodeURIComponent(`part:${part.id}`)}`,
+          url: adUrl("part", part.id),
         },
         car: null,
         part,
@@ -109,13 +112,12 @@ async function loadOpened(open: string | undefined, kind: "car" | "part" | "serv
     }
     const service = (await loadListing({ data: `service:${id}` }))?.service ?? null;
     if (!service || !isPublicAd(service)) return emptyOpened;
-    const path = serviceHome(service.serviceType);
     return {
       card: {
         title: service.name,
         description: clip([servicePlace(service), service.note].filter(Boolean).join(" · ")),
         image: shareImage("service", service.id, service.photos),
-        url: `${SITE_ORIGIN}${path}?open=${encodeURIComponent(`service:${service.id}`)}`,
+        url: adUrl("service", service.id),
       },
       car: null,
       part: null,

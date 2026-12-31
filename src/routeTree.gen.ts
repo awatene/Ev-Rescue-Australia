@@ -33,7 +33,9 @@ import { Route as WorkshopsRouteImport } from './routes/workshops'
 import { Route as CarsSplatRouteImport } from './routes/cars.$'
 import { Route as PartsSplatRouteImport } from './routes/parts.$'
 import { Route as WorkshopsSplatRouteImport } from './routes/workshops.$'
+import { Route as AdKindIdRouteImport } from './routes/ad.$kind.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as OgKindIdDotjpgRouteImport } from './routes/og.$kind.$id[.]jpg'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -155,9 +157,19 @@ const WorkshopsSplatRoute = WorkshopsSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => WorkshopsRoute,
 } as any)
+const AdKindIdRoute = AdKindIdRouteImport.update({
+  id: '/ad/$kind/$id',
+  path: '/ad/$kind/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OgKindIdDotjpgRoute = OgKindIdDotjpgRouteImport.update({
+  id: '/og/$kind/$id.jpg',
+  path: '/og/$kind/$id.jpg',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -186,7 +198,9 @@ export interface FileRoutesByFullPath {
   '/cars/$': typeof CarsSplatRoute
   '/parts/$': typeof PartsSplatRoute
   '/workshops/$': typeof WorkshopsSplatRoute
+  '/ad/$kind/$id': typeof AdKindIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/og/$kind/$id.jpg': typeof OgKindIdDotjpgRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -213,7 +227,9 @@ export interface FileRoutesByTo {
   '/cars/$': typeof CarsSplatRoute
   '/parts/$': typeof PartsSplatRoute
   '/workshops/$': typeof WorkshopsSplatRoute
+  '/ad/$kind/$id': typeof AdKindIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/og/$kind/$id.jpg': typeof OgKindIdDotjpgRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -241,7 +257,9 @@ export interface FileRoutesById {
   '/cars/$': typeof CarsSplatRoute
   '/parts/$': typeof PartsSplatRoute
   '/workshops/$': typeof WorkshopsSplatRoute
+  '/ad/$kind/$id': typeof AdKindIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/og/$kind/$id.jpg': typeof OgKindIdDotjpgRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -270,7 +288,9 @@ export interface FileRouteTypes {
     | '/cars/$'
     | '/parts/$'
     | '/workshops/$'
+    | '/ad/$kind/$id'
     | '/api/auth/$'
+    | '/og/$kind/$id.jpg'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -297,7 +317,9 @@ export interface FileRouteTypes {
     | '/cars/$'
     | '/parts/$'
     | '/workshops/$'
+    | '/ad/$kind/$id'
     | '/api/auth/$'
+    | '/og/$kind/$id.jpg'
   id:
     | '__root__'
     | '/'
@@ -324,7 +346,9 @@ export interface FileRouteTypes {
     | '/cars/$'
     | '/parts/$'
     | '/workshops/$'
+    | '/ad/$kind/$id'
     | '/api/auth/$'
+    | '/og/$kind/$id.jpg'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -349,7 +373,9 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   WorkshopsRoute: typeof WorkshopsRouteWithChildren
+  AdKindIdRoute: typeof AdKindIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  OgKindIdDotjpgRoute: typeof OgKindIdDotjpgRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -522,11 +548,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkshopsSplatRouteImport
       parentRoute: typeof WorkshopsRoute
     }
+    '/ad/$kind/$id': {
+      id: '/ad/$kind/$id'
+      path: '/ad/$kind/$id'
+      fullPath: '/ad/$kind/$id'
+      preLoaderRoute: typeof AdKindIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/og/$kind/$id.jpg': {
+      id: '/og/$kind/$id.jpg'
+      path: '/og/$kind/$id.jpg'
+      fullPath: '/og/$kind/$id.jpg'
+      preLoaderRoute: typeof OgKindIdDotjpgRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -586,7 +626,9 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   WorkshopsRoute: WorkshopsRouteWithChildren,
+  AdKindIdRoute: AdKindIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  OgKindIdDotjpgRoute: OgKindIdDotjpgRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
