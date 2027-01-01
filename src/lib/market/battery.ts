@@ -342,7 +342,7 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
     }
   });
 
-const HOME_CHANNELS = ["OutofSpecRenew", "OGSMechanics", "infinitevbatteries"];
+const HOME_CHANNELS = ["OutofSpecRenew", "OGSMechanics", "infinitevbatteries", "electricviking"];
 
 async function channelFeed(handle: string) {
   const [shorts, videos] = await Promise.all([channelShorts(handle).catch(() => []), channelVideos(handle).catch(() => [])]);
