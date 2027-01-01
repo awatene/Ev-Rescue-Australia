@@ -37,12 +37,52 @@ function suburbSpot(state: string, city: string, suburb: string) {
   return null;
 }
 
+function rowsForCity(state: string, city: string) {
+  const cities = DATA[state];
+  if (!cities || !city || city === ALL_CITIES) return null;
+  if (cities[city]?.length) return cities[city];
+  const wanted = city.trim().toLowerCase();
+  if (!wanted) return null;
+  const names = Object.keys(cities);
+  const exact = names.find((name) => name.toLowerCase() === wanted);
+  if (exact) return cities[exact];
+  const starts = names.find((name) => {
+    const value = name.toLowerCase();
+    return value.startsWith(wanted) || wanted.startsWith(value);
+  });
+  if (starts) return cities[starts];
+  const includes = names.find((name) => name.toLowerCase().includes(wanted));
+  return includes ? cities[includes] : null;
+}
+
 function cityCentre(state: string, city: string) {
-  const rows = DATA[state]?.[city];
+  const rows = rowsForCity(state, city);
   if (!rows?.length) return null;
   const lat = rows.reduce((sum, row) => sum + row[1], 0) / rows.length;
   const lng = rows.reduce((sum, row) => sum + row[2], 0) / rows.length;
   return { lat, lng };
+}
+
+function stateFrame(state: string) {
+  const cities = DATA[state];
+  if (!cities) return null;
+  let minLat = Number.POSITIVE_INFINITY;
+  let maxLat = Number.NEGATIVE_INFINITY;
+  let minLng = Number.POSITIVE_INFINITY;
+  let maxLng = Number.NEGATIVE_INFINITY;
+  for (const rows of Object.values(cities)) {
+    for (const [, lat, lng] of rows) {
+      minLat = Math.min(minLat, lat);
+      maxLat = Math.max(maxLat, lat);
+      minLng = Math.min(minLng, lng);
+      maxLng = Math.max(maxLng, lng);
+    }
+  }
+  if (!Number.isFinite(minLat)) return null;
+  return [
+    [minLat, minLng],
+    [maxLat, maxLng],
+  ] as [[number, number], [number, number]];
 }
 
 function nearestSpot(lat: number, lng: number) {
@@ -457,22 +497,29 @@ export function RegionPreview({
     const node = box.current;
     if (!node) return;
     let map: import("leaflet").Map | null = null;
+    let observer: ResizeObserver | null = null;
     void (async () => {
       const leaflet = await import("leaflet");
       const loaded = leaflet as typeof import("leaflet") & { default?: typeof import("leaflet") };
       if (dead) return;
       const L = loaded.default?.map ? loaded.default : loaded;
-      const centre = (suburb && suburbSpot(state, city, suburb)) || cityCentre(state, city);
+      const namedSuburb = suburb && suburb !== ALL_SUBURBS ? suburb : "";
+      const point = (namedSuburb && suburbSpot(state, city, namedSuburb)) || cityCentre(state, city);
+      const frame = !point && state !== ALL_STATES && state !== AUSTRALIA_WIDE ? stateFrame(state) : null;
       map = L.map(node, {
         scrollWheelZoom: false,
-        zoomControl: large,
+        zoomControl: large && !short,
         dragging: large,
         doubleClickZoom: false,
         boxZoom: false,
         keyboard: false,
         attributionControl: false,
-      }).setView(centre ? [centre.lat, centre.lng] : [-25.6, 134.3], centre ? 9 : 4);
+      }).setView(point ? [point.lat, point.lng] : [-25.6, 134.3], point ? 9 : 4);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+      let placeMap = () => {
+        if (!map) return;
+        map.invalidateSize();
+      };
       if (sites?.length) {
         const bounds = L.latLngBounds(sites.map((site) => [site.lat, site.lng] as [number, number]));
         for (const site of sites) {
@@ -486,59 +533,67 @@ export function RegionPreview({
             .bindTooltip(site.name, { direction: "top" })
             .addTo(map);
         }
-        map.fitBounds(bounds, { padding: [10, 10] });
-        const placeSites = () => {
+        placeMap = () => {
           if (!map) return;
           map.invalidateSize();
           map.fitBounds(bounds, { padding: [10, 10], animate: false });
         };
-        window.setTimeout(placeSites, 60);
-        window.setTimeout(placeSites, 250);
-        return;
-      }
-      if (!centre) return;
-      const zoom = km === 0 ? 13 : 8;
-      let area: import("leaflet").Circle | null = null;
-      L.circleMarker([centre.lat, centre.lng], {
-        radius: 8,
-        color: "#22c55e",
-        weight: 2,
-        fillColor: "#22c55e",
-        fillOpacity: 0.9,
-      }).addTo(map);
-      if (pin || km === 0) {
-        map.setView([centre.lat, centre.lng], zoom);
-      } else {
-        area = L.circle([centre.lat, centre.lng], {
-          radius: km * 1000,
+      } else if (point) {
+        const zoom = km === 0 || pin ? (namedSuburb ? 12 : 9) : 8;
+        let area: import("leaflet").Circle | null = null;
+        L.circleMarker([point.lat, point.lng], {
+          radius: 8,
           color: "#22c55e",
           weight: 2,
           fillColor: "#22c55e",
-          fillOpacity: 0.2,
+          fillOpacity: 0.9,
         }).addTo(map);
-        map.fitBounds(area.getBounds(), { padding: [12, 12] });
+        if (!pin && km > 0) {
+          area = L.circle([point.lat, point.lng], {
+            radius: km * 1000,
+            color: "#22c55e",
+            weight: 2,
+            fillColor: "#22c55e",
+            fillOpacity: 0.2,
+          }).addTo(map);
+        }
+        placeMap = () => {
+          if (!map) return;
+          map.invalidateSize();
+          if (area) map.fitBounds(area.getBounds(), { padding: [12, 12], animate: false });
+          else map.setView([point.lat, point.lng], zoom, { animate: false });
+        };
+      } else if (frame) {
+        const bounds = L.latLngBounds(frame);
+        placeMap = () => {
+          if (!map) return;
+          map.invalidateSize();
+          map.fitBounds(bounds, { padding: [12, 12], animate: false });
+        };
+      } else {
+        placeMap = () => {
+          if (!map) return;
+          map.invalidateSize();
+          map.setView([-25.6, 134.3], 4, { animate: false });
+        };
       }
-      const placeDot = () => {
-        if (!map) return;
-        map.invalidateSize();
-        if (area) map.fitBounds(area.getBounds(), { padding: [12, 12], animate: false });
-        else map.setView([centre.lat, centre.lng], zoom, { animate: false });
-      };
-      window.setTimeout(placeDot, 60);
-      window.setTimeout(placeDot, 250);
+      placeMap();
+      observer = new ResizeObserver(() => placeMap());
+      observer.observe(node);
     })();
     return () => {
       dead = true;
+      observer?.disconnect();
       map?.remove();
     };
-  }, [state, city, suburb, km, pin, large, sites]);
+  }, [state, city, suburb, km, pin, large, short, sites]);
 
   const place = suburb ? `${suburb}, ${city}` : city;
   return (
     <div className={large ? (short ? "mt-2" : "mt-4") : "pointer-events-none mt-3"}>
       <div
         ref={box}
-        className={`region-map overflow-hidden rounded-md border border-border ${sites?.length ? "mx-auto h-64 w-full" : large ? (short ? "mx-auto h-[11.25vh] min-h-[3.75rem] w-full" : "mx-auto h-[8.75rem] w-full") : "h-20 w-full"}`}
+        className={`region-map overflow-hidden rounded-md border border-border ${sites?.length ? "mx-auto h-64 w-full" : large ? (short ? "mx-auto h-44 w-full" : "mx-auto h-52 w-full") : "h-20 w-full"}`}
         aria-label={sites?.length ? `Map showing ${sites.length} Exploren chargers` : pin || km === 0 ? `Map showing ${place}` : `Map showing ${km} kilometres around ${place}`}
       />
       <p className="mt-1 text-[10px] text-muted">© OpenStreetMap</p>

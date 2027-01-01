@@ -1079,7 +1079,7 @@ export function ServiceDialog({
         city={service.city}
         suburb={service.suburb}
         radius={service.radiusKm}
-        pin={!/exploren/i.test(`${service.name} ${service.website}`)}
+        pin={false}
         sites={/exploren/i.test(`${service.name} ${service.website}`) ? EXPLOREN_SITES : undefined}
         large
         short
