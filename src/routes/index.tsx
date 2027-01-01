@@ -31,6 +31,11 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
+function listedAt(id: string) {
+  const stamp = Number(id.slice(id.lastIndexOf("-") + 1));
+  return stamp > 1_000_000_000_000 ? stamp : 0;
+}
+
 type Active =
   | { kind: "car"; id: string; message: boolean; lookup: boolean; report: boolean; flag?: boolean }
   | { kind: "part"; id: string; message: boolean; lookup: boolean; report: boolean; flag?: boolean }
@@ -45,6 +50,7 @@ function HomePage() {
   const [notice, setNotice] = useState(search.notice ?? "");
   const [shorts, setShorts] = useState<{ id: string; title: string; wide?: boolean }[]>([]);
   const [playingShort, setPlayingShort] = useState("");
+  const [hour, setHour] = useState(() => Math.floor(Date.now() / 3_600_000));
 
   useEffect(() => {
     let cancel = false;
@@ -61,8 +67,10 @@ function HomePage() {
   }, []);
 
   useEffect(() => {
-    setNotice(search.notice ?? "");
-  }, [search.notice]);
+    const tick = () => setHour(Math.floor(Date.now() / 3_600_000));
+    const timer = window.setInterval(tick, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (search.focus === "parts" || search.open?.startsWith("part:")) {
@@ -115,18 +123,24 @@ function HomePage() {
     }
   }, [search.open, search.panel, user, cars, services, navigate]);
 
+  useEffect(() => {
+    setNotice(search.notice ?? "");
+  }, [search.notice]);
+
   const spotlight = useMemo(() => {
-    const homePin = (name: string) => /exploren|^evse/i.test(name.trim());
-    const pinned = services.filter((service) => isPublicAd(service) && homePin(service.name));
-    return [
-      ...pinned.map((item) => ({ kind: "service" as const, item })),
+    const ads = [
       ...cars.filter((car) => isPublicAd(car) && !isEbikeCar(car)).map((item) => ({ kind: "car" as const, item })),
       ...parts.filter((part) => isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
-      ...services
-        .filter((service) => isPublicAd(service) && service.serviceType !== "Battery" && !homePin(service.name))
-        .map((item) => ({ kind: "service" as const, item })),
+      ...services.filter((service) => isPublicAd(service)).map((item) => ({ kind: "service" as const, item })),
     ];
-  }, [cars, parts, services]);
+    const ranked = ads.sort((a, b) => listedAt(b.item.id) - listedAt(a.item.id) || a.item.id.localeCompare(b.item.id));
+    const latest = ranked.filter((ad) => listedAt(ad.item.id) > 0);
+    const pool = latest.length ? latest : ranked;
+    const size = 8;
+    if (pool.length <= size) return pool;
+    const start = (hour * size) % pool.length;
+    return Array.from({ length: size }, (_, index) => pool[(start + index) % pool.length]);
+  }, [cars, parts, services, hour]);
 
   function allowMessage(target: "car" | "part", id: string) {
     if (readState().user) return true;
@@ -206,6 +220,8 @@ function HomePage() {
 
       <section className="border-t border-border" aria-label="Ads">
         <div className="mx-auto max-w-6xl px-4 py-8">
+          <h2 className="text-lg font-bold">Latest ads</h2>
+          <p className="mt-1 text-sm text-muted">The newest ads. A new set each hour.</p>
           {spotlight.length === 0 ? (
             <p className="text-sm text-muted">No ads yet.</p>
           ) : (
