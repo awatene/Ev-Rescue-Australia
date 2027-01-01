@@ -53,20 +53,24 @@ function sameCarTitle(title: string, make: string, model: string) {
   return hasWord(text, makeKey) && modelTokens.every((token) => hasWord(text, token));
 }
 
+function negativeTitle(title: string) {
+  const text = title.replace(/[’‘]/g, "'");
+  return /rip[\s-]*off|\bscams?\b|\bfraud|\bavoid\b|\bworst\b|\bregrets?\b|\bproblems?\b|\bissues?\b|\bfail(?:ed|ure|ures|ing|s)?\b|\bbad\b|\bawful\b|\bterrible\b|\bhorrible\b|\bhates?\b|\bhated\b|\bdislike|\bwarnings?\b|\brecalls?\b|\bfires?\b|\bdead\b|\bdying\b|\bdied\b|\bwaste[ds]?\b|\bjunk\b|\btrash\b|\bbroken\b|\bmistakes?\b|\bnightmare|\bdisaster|\bdanger|\bunsafe\b|\bexplos|\blawsuit|\bsucks\b|\bruined\b|\bcomplaints?\b|\bdisappoint|\bexpensive\b|\bcostly\b|\bshock(?:ing|ed)?\b|\blies?\b|\bfake\b|\blemon\b|\bfaulty?\b|\bdefects?\b|\bdefective\b|\bnot worth\b|\bstay away\b|\bbeware\b|\bdon'?t buy\b|\bdo not buy\b|\bnever buy\b|\boverpriced\b|\bpoor\b|\buseless\b|\bworthless\b|\bgarbage\b|\bcaution\b/i.test(text);
+}
+
 function pairVideos(raw: string, make: string, model: string, year: string) {
   const hits: { videoUrl: string; videoTitle: string; score: number }[] = [];
   const seen = new Set<string>();
   for (const part of raw.split('"videoRenderer"').slice(1)) {
     const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1];
     const title = clip(part.match(/"title":\{"runs":\[\{"text":"(.*?)"\}/)?.[1], 140);
-    if (!id || !title || seen.has(id) || !sameCarTitle(title, make, model) || !sameYearTitle(title, year)) continue;
+    if (!id || !title || seen.has(id) || negativeTitle(title) || !sameCarTitle(title, make, model) || !sameYearTitle(title, year)) continue;
     seen.add(id);
     const text = title.toLowerCase();
     let score = 0;
     if (year && hasWord(text, year)) score += 5;
     if (/battery|range|charging/.test(text)) score += 6;
-    if (/great|excellent|reliable|impress|love|amazing|solid|happy|efficient|owner/.test(text)) score += 3;
-    if (/problem|don't buy|dont buy|no award|regret|dislike|fail|worst|avoid|fire|recall|replacement|warning/.test(text)) score -= 8;
+    if (/great|excellent|reliable|impress|love|amazing|solid|happy|efficient|owner|last|health|longev/.test(text)) score += 3;
     hits.push({ videoUrl: `https://www.youtube.com/watch?v=${id}`, videoTitle: title, score });
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, 6).map(({ videoUrl, videoTitle }) => ({ videoUrl, videoTitle }));
@@ -98,7 +102,7 @@ async function youtubeSearch(make: string, model: string, year: string) {
             videoUrl: `https://www.youtube.com/watch?v=${item.id?.videoId}`,
             videoTitle: clip(item.snippet?.title, 140) || `${make} ${model} battery`,
           }))
-          .filter((item) => sameCarTitle(item.videoTitle, make, model) && sameYearTitle(item.videoTitle, year))
+          .filter((item) => sameCarTitle(item.videoTitle, make, model) && sameYearTitle(item.videoTitle, year) && !negativeTitle(item.videoTitle))
           .slice(0, 6);
         if (hits.length) return hits;
       }
@@ -133,7 +137,9 @@ async function realYoutube(url: string) {
     });
     if (!response.ok) return { videoUrl: "", videoTitle: "" };
     const body = (await response.json()) as { title?: string };
-    return { videoUrl: watch, videoTitle: clip(body.title, 140) || "Real-world battery test" };
+    const videoTitle = clip(body.title, 140) || "Real-world battery test";
+    if (negativeTitle(videoTitle)) return { videoUrl: "", videoTitle: "" };
+    return { videoUrl: watch, videoTitle };
   } catch {
     return { videoUrl: "", videoTitle: "" };
   }
@@ -281,7 +287,7 @@ export const lookupBatteryType = createServerFn({ method: "POST" })
               {
                 role: "system",
                 content:
-                  "You answer with JSON only, no markdown. Keys: chemistry, makeup, capacity, note, longevity, videoUrl, videoTitle. chemistry is LFP, NMC, NCA, or Unknown. makeup is the chemical name and formula, such as Lithium iron phosphate (LiFePO4). capacity is the usual pack size, or a short range if that model had more than one, or Unknown. note is one short sentence. longevity is two short sentences on how long this type of battery usually lasts in real use: years, about how much capacity it loses each year, and kilometres if that is published. Say the figures are typical for the model, not a test of one exact car. videoUrl is a real YouTube watch link of a real-world battery degradation or long-term road test of this model or this battery type. If you are not certain that exact video exists, use an empty string. videoTitle is that video's name, or empty. Use published information only. Never claim this is a reading of one exact car.",
+                  "You answer with JSON only, no markdown. Keys: chemistry, makeup, capacity, note, longevity, videoUrl, videoTitle. chemistry is LFP, NMC, NCA, or Unknown. makeup is the chemical name and formula, such as Lithium iron phosphate (LiFePO4). capacity is the usual pack size, or a short range if that model had more than one, or Unknown. note is one short sentence. longevity is two short sentences on how long this type of battery usually lasts in real use: years, about how much capacity it loses each year, and kilometres if that is published. Say the figures are typical for the model, not a test of one exact car. videoUrl is a real YouTube watch link of a positive long-term battery health or longevity video for this model. Never a problem, failure, recall, fire, complaint or rip-off video. If you are not certain that exact video exists, use an empty string. videoTitle is that video's name, or empty. Use published information only. Never claim this is a reading of one exact car.",
               },
               {
                 role: "user",
@@ -376,10 +382,6 @@ export const batteryRepairShorts = createServerFn({ method: "GET" }).handler(asy
   }
 });
 
-function gloomyTitle(title: string) {
-  return /rip-?off|scam|don'?t buy|avoid this|worst|regret/i.test(title);
-}
-
 function shortTitle(label: string) {
   const text = label.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
   return clip(text.replace(/,\s*[\d.,]+\s*(?:thousand|million|billion)?\s*views\b.*$/i, "").replace(/\s*-\s*play Short$/i, ""), 90);
@@ -398,7 +400,7 @@ async function channelShorts(handle: string) {
     const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1] ?? "";
     const label = part.match(/"accessibilityText":"([^"]+)"/)?.[1] ?? "";
     const title = shortTitle(label);
-    if (!id || seen.has(id) || !/batter/i.test(title) || gloomyTitle(title)) continue;
+    if (!id || seen.has(id) || !/batter/i.test(title) || negativeTitle(title)) continue;
     seen.add(id);
     shorts.push({ id, title });
   }
@@ -417,7 +419,7 @@ async function channelVideos(handle: string) {
   for (const part of raw.split("lockupViewModel").slice(1)) {
     const id = part.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1] ?? "";
     const title = shortTitle(part.match(/"content":"([^"]{8,160})"/)?.[1] ?? "");
-    if (!id || seen.has(id) || !/batter|hybrid|electric|\bev\b|isolation|remanufactur/i.test(title) || gloomyTitle(title)) continue;
+    if (!id || seen.has(id) || !/batter|hybrid|electric|\bev\b|isolation|remanufactur/i.test(title) || negativeTitle(title)) continue;
     seen.add(id);
     videos.push({ id, title, wide: true });
   }
