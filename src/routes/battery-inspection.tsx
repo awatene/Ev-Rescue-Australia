@@ -6,7 +6,6 @@ import { OpeningAd, ServiceDialog } from "@/components/ad-dialog";
 import { useMarket } from "@/components/market-provider";
 import { readState, setIntent } from "@/lib/market/store";
 import { ALL_CITIES, CITIES, STATES, coversCity, coversState, isNationwide, isPublicAd, servicePlace, stateName } from "@/lib/market/data";
-import { featureFirst } from "@/lib/market/widen";
 import { kilometresBetween } from "@/lib/market/distance";
 import { openedListing, shareHead } from "@/lib/market/share-preview";
 import { useOpenedItem } from "@/lib/market/use-open-listing";
@@ -31,6 +30,11 @@ export const Route = createFileRoute("/battery-inspection")({
 type PlaceQuery = { state: string; city: string };
 
 const emptyPlaceQuery: PlaceQuery = { state: "", city: "" };
+
+function listedAt(id: string) {
+  const stamp = Number(id.slice(id.lastIndexOf("-") + 1));
+  return stamp > 1_000_000_000_000 ? stamp : 0;
+}
 
 function samePlaceQuery(a: PlaceQuery, b: PlaceQuery) {
   return a.state === b.state && a.city === b.city;
@@ -73,7 +77,7 @@ function BatteryInspectionPage() {
     return [...new Set([...known, ...fromAds])].sort();
   }, [businesses, draft.state]);
   const ordered = useMemo(
-    () => [...businesses].sort((a, b) => Number(a.id.startsWith("mycar-")) - Number(b.id.startsWith("mycar-"))),
+    () => [...businesses].sort((a, b) => listedAt(b.id) - listedAt(a.id)),
     [businesses],
   );
   const searching = hasPlaceQuery(applied);
@@ -91,7 +95,7 @@ function BatteryInspectionPage() {
           return a.km - b.km;
         })
     : [];
-  const exactGroups = featureFirst([{ label: "", items: exact }], true, "battery");
+  const exactGroups = [{ label: "", items: exact }];
   const nearestKm = nearby.find((item) => item.km != null)?.km ?? null;
   const pending = !samePlaceQuery(draft, applied);
 
