@@ -84,6 +84,7 @@ function CarsPage() {
   const [applied, setApplied] = useState<CarQuery>({ ...emptyQuery, state: search.state ?? "" });
   const [notice, setNotice] = useState(search.notice ?? "");
   const [active, setActive] = useState<{ id: string; message: boolean; lookup: boolean; report: boolean; flag: boolean } | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     setNotice(search.notice ?? "");
@@ -217,12 +218,22 @@ function CarsPage() {
           </p>
         ) : null}
         <form
-          className="mt-4 rounded-md border border-border p-3"
+          className="mt-4"
           onSubmit={(event) => {
             event.preventDefault();
             runSearch();
           }}
         >
+          <button
+            type="button"
+            className="min-h-11 rounded-md border border-border bg-bg px-4 text-sm font-semibold"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            Filter
+          </button>
+          {filtersOpen ? (
+          <div className="mt-3 rounded-md border border-border p-3">
           <p className="text-sm text-muted">No field is required. Choose only what you want, then press Search.</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <select
@@ -275,6 +286,8 @@ function CarsPage() {
             </button>
           </div>
           {pending ? <p className="mt-2 text-xs text-muted">Press Search to use these choices.</p> : null}
+          </div>
+          ) : null}
         </form>
         <p className="mt-3 text-sm text-muted">{searching ? `${exact.length} ${exact.length === 1 ? "match" : "matches"}` : `${exact.length} vehicles`}</p>
         {searching && exact.length === 0 ? (

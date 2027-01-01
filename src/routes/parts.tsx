@@ -56,6 +56,7 @@ function PartsPage() {
   const [applied, setApplied] = useState<PartQuery>(() => partQueryFromSearch(search));
   const [notice, setNotice] = useState(search.notice ?? "");
   const [active, setActive] = useState<{ id: string; message: boolean; lookup: boolean; report: boolean; flag: boolean } | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     const next = partQueryFromSearch(search);
@@ -202,12 +203,22 @@ function PartsPage() {
           </p>
         ) : null}
         <form
-          className="mt-4 rounded-md border border-border p-3"
+          className="mt-4"
           onSubmit={(event) => {
             event.preventDefault();
             runSearch();
           }}
         >
+          <button
+            type="button"
+            className="min-h-11 rounded-md border border-border bg-bg px-4 text-sm font-semibold"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            Filter
+          </button>
+          {filtersOpen ? (
+          <div className="mt-3 rounded-md border border-border p-3">
           <p className="text-sm text-muted">No field is required. Choose only what you want, then press Search.</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <select aria-label="Parts make, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.make} onChange={(event) => patchDraft({ make: event.target.value })}>
@@ -244,6 +255,8 @@ function PartsPage() {
             </button>
           </div>
           {pending ? <p className="mt-2 text-xs text-muted">Press Search to use these choices.</p> : null}
+          </div>
+          ) : null}
         </form>
         <p className="mt-3 text-sm text-muted">{searching ? `${exact.length} ${exact.length === 1 ? "match" : "matches"}` : `${exact.length} parts`}</p>
         <p className="mt-2 text-sm">
