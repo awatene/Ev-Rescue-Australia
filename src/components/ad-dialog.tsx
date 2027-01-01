@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { EXPLOREN_SITES } from "@/lib/market/exploren-sites";
-import { money, kmLabel, DEMO_PHONE, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite, vehicleName } from "@/lib/market/data";
+import { money, kmLabel, DEMO_PHONE, DEMO_EMAIL, ALL_STATES, AUSTRALIA_WIDE, canViewAd, isEbikeCar, isNationwide, placeLine, plateClass, plateFont, plateName, servicePlace, serviceWebsite, vehicleName } from "@/lib/market/data";
 import { lookupBatteryType, type BatteryLookup } from "@/lib/market/battery";
 import { loadProfile } from "@/lib/market/profiles";
 import { isSaved, toggleSaved } from "@/lib/market/saved";
@@ -1102,6 +1102,14 @@ export function ServiceDialog({
         ) : (
           <p className="text-sm text-muted">No phone number listed</p>
         )}
+        {service.email && service.email !== DEMO_EMAIL ? (
+          <p className="text-sm">
+            Email:{" "}
+            <a className="break-all text-accent underline" href={`mailto:${service.email}`}>
+              {service.email}
+            </a>
+          </p>
+        ) : null}
       </div>
       <section className="mt-5 border-t border-border pt-4">
         <h3 className="text-sm font-semibold">Description</h3>
