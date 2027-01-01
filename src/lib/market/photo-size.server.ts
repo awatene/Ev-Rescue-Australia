@@ -1,10 +1,4 @@
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-const jpeg = require("jpeg-js") as {
-  decode: (buf: Buffer, opts?: { useTArray?: boolean; maxResolutionInMP?: number }) => { width: number; height: number; data: Uint8Array };
-  encode: (img: { data: Uint8Array; width: number; height: number }, quality: number) => { data: Uint8Array };
-};
+import { decode, encode } from "jpeg-js";
 
 const cache = new Map<string, string>();
 
@@ -32,13 +26,13 @@ function resize(src: Uint8Array, sw: number, sh: number, dw: number, dh: number)
 function shrinkJpeg(photo: string) {
   const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=\s]+)$/i.exec(photo);
   if (!match) return "";
-  const decoded = jpeg.decode(Buffer.from(match[1].replace(/\s/g, ""), "base64"), { useTArray: true, maxResolutionInMP: 40 });
+  const decoded = decode(Buffer.from(match[1].replace(/\s/g, ""), "base64"), { useTArray: true, maxResolutionInMP: 40 });
   const edge = 480;
   const scale = Math.min(1, edge / Math.max(decoded.width, decoded.height));
   const dw = Math.max(1, Math.round(decoded.width * scale));
   const dh = Math.max(1, Math.round(decoded.height * scale));
   const data = scale === 1 ? decoded.data : resize(decoded.data, decoded.width, decoded.height, dw, dh);
-  const encoded = jpeg.encode({ data, width: dw, height: dh }, 45);
+  const encoded = encode({ data, width: dw, height: dh }, 45);
   return `data:image/jpeg;base64,${Buffer.from(encoded.data).toString("base64")}`;
 }
 

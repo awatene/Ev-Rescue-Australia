@@ -18,6 +18,17 @@ function photosOf(value: unknown) {
   return list.map((item) => String(item)).filter((item) => item.startsWith("data:image") || item.startsWith("https://") || item.startsWith("/")).slice(0, 10);
 }
 
+async function photosToStore(value: unknown) {
+  const list = photosOf(value);
+  try {
+    const { slimPhotoList } = await import("./photo-size.server");
+    const slim = slimPhotoList(list);
+    return JSON.stringify(slim.length ? slim : list);
+  } catch {
+    return JSON.stringify(list);
+  }
+}
+
 function stillFeatured(row: Record<string, unknown>) {
   if (!row.featured) return false;
   if (row.featured_until == null) return true;
@@ -147,9 +158,13 @@ export const publishService = createServerFn({ method: "POST" })
   });
 
 async function slimRows(rows: ListingRows): Promise<ListingRows> {
-  const { slimPhotoList } = await import("./photo-size.server");
-  const slim = <T extends { photos: string[] }>(item: T): T => ({ ...item, photos: slimPhotoList(item.photos) });
-  return { cars: rows.cars.map(slim), parts: rows.parts.map(slim), services: rows.services.map(slim) };
+  try {
+    const { slimPhotoList } = await import("./photo-size.server");
+    const slim = <T extends { photos: string[] }>(item: T): T => ({ ...item, photos: slimPhotoList(item.photos) });
+    return { cars: rows.cars.map(slim), parts: rows.parts.map(slim), services: rows.services.map(slim) };
+  } catch {
+    return rows;
+  }
 }
 
 async function rememberSmallerPhotos(sql: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>, before: ListingRows, after: ListingRows) {
@@ -218,7 +233,7 @@ export const saveCar = createServerFn({ method: "POST" })
     }
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
-    const photos = JSON.stringify(photosOf(data.photos));
+    const photos = await photosToStore(data.photos);
     const specs = data.specs ? JSON.stringify(data.specs) : null;
     await sql`
       insert into cars (
@@ -264,6 +279,7 @@ export const savePart = createServerFn({ method: "POST" })
     }
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
+    const photos = await photosToStore(data.photos);
     await sql`
       insert into parts (
         id, title, make, model, year, state, city, price, description, photos, featured, condition,
@@ -271,7 +287,7 @@ export const savePart = createServerFn({ method: "POST" })
       ) values (
         ${text(data.id, 80)}, ${text(data.title)}, ${text(data.make)}, ${text(data.model)}, ${text(data.year, 10)},
         ${text(data.state, 10)}, ${text(data.city)}, ${Number(data.price) || 0}, ${text(data.description, 2000)},
-        ${JSON.stringify(photosOf(data.photos))}::jsonb, ${Boolean(data.featured)}, ${data.condition === "new" ? "new" : "used"},
+        ${photos}::jsonb, ${Boolean(data.featured)}, ${data.condition === "new" ? "new" : "used"},
         ${text(data.contactName) || null}, ${text(data.contactEmail) || null}, ${text(data.contactPhone, 40) || null}, ${text(data.ownerEmail) || null},
         ${reviewValue(data.review)}
       )
@@ -305,12 +321,13 @@ export const saveService = createServerFn({ method: "POST" })
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
     const serviceType: ServiceType = data.serviceType === "Panel" || data.serviceType === "Both" || data.serviceType === "Charger" || data.serviceType === "Battery" ? data.serviceType : "Mechanical";
+    const photos = await photosToStore(data.photos);
     await sql`
       insert into services (
         id, name, service_type, state, city, suburb, radius_km, note, photos, featured, phone, email, website, mobile, owner_email, review
       ) values (
         ${text(data.id, 80)}, ${text(data.name)}, ${serviceType}, ${text(data.state, 10)}, ${text(data.city)},
-        ${text(data.suburb)}, ${Number.isFinite(Number(data.radiusKm)) ? Number(data.radiusKm) : 50}, ${text(data.note, 2000)}, ${JSON.stringify(photosOf(data.photos))}::jsonb, ${Boolean(data.featured)},
+        ${text(data.suburb)}, ${Number.isFinite(Number(data.radiusKm)) ? Number(data.radiusKm) : 50}, ${text(data.note, 2000)}, ${photos}::jsonb, ${Boolean(data.featured)},
         ${text(data.phone, 40)}, ${text(data.email)}, ${text(data.website, 200)}, ${Boolean(data.mobile)}, ${text(data.ownerEmail) || null},
         ${reviewValue(data.review)}
       )
