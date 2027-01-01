@@ -9,7 +9,7 @@ import { useMarket } from "@/components/market-provider";
 import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, SITE_EMAIL, canViewAd, isEbikeCar, isPublicAd, money, placeLine, serviceHome, servicePlace, vehicleDrive, vehicleName } from "@/lib/market/data";
+import { FEATURED_OFFERS, SITE_EMAIL, STATES, canViewAd, isEbikeCar, isPublicAd, money, placeLine, serviceHome, servicePlace, vehicleDrive, vehicleName } from "@/lib/market/data";
 import { batteryRepairShorts } from "@/lib/market/battery";
 import type { HomeSearch } from "@/lib/market/types";
 
@@ -36,9 +36,13 @@ function listedAt(id: string) {
   return stamp > 1_000_000_000_000 ? stamp : 0;
 }
 
-function customerAd(item: { ownerEmail?: string }) {
+function staffCar(item: { ownerEmail?: string }) {
   const owner = item.ownerEmail?.trim().toLowerCase() ?? "";
-  return Boolean(owner) && owner !== SITE_EMAIL;
+  return !owner || owner === SITE_EMAIL;
+}
+
+function customerAd(item: { ownerEmail?: string }) {
+  return !staffCar(item) && Boolean(item.ownerEmail?.trim());
 }
 
 type Active =
@@ -133,6 +137,14 @@ function HomePage() {
   }, [search.notice]);
 
   const spotlight = useMemo(() => {
+    const stateCars = STATES.flatMap((state, index) => {
+      const choices = cars
+        .filter((car) => isPublicAd(car) && !isEbikeCar(car) && staffCar(car) && car.state === state)
+        .sort((a, b) => a.id.localeCompare(b.id));
+      if (!choices.length) return [];
+      const car = choices[(slot + index) % choices.length];
+      return [{ kind: "car" as const, item: car }];
+    });
     const ads = [
       ...cars.filter((car) => isPublicAd(car) && !isEbikeCar(car) && customerAd(car)).map((item) => ({ kind: "car" as const, item })),
       ...parts.filter((part) => isPublicAd(part) && customerAd(part)).map((item) => ({ kind: "part" as const, item })),
@@ -140,12 +152,13 @@ function HomePage() {
     ];
     const ranked = ads.sort((a, b) => listedAt(b.item.id) - listedAt(a.item.id) || a.item.id.localeCompare(b.item.id));
     const pool = ranked.filter((ad) => listedAt(ad.item.id) > 0);
+    if (!pool.length) return stateCars;
     const size = 8;
-    if (pool.length <= 1) return pool;
     const count = Math.min(size, pool.length);
     const step = pool.length > size ? size : 1;
     const start = (slot * step) % pool.length;
-    return Array.from({ length: count }, (_, index) => pool[(start + index) % pool.length]);
+    const rotating = Array.from({ length: count }, (_, index) => pool[(start + index) % pool.length]);
+    return [...stateCars, ...rotating];
   }, [cars, parts, services, slot]);
 
   function allowMessage(target: "car" | "part", id: string) {
@@ -227,7 +240,7 @@ function HomePage() {
       <section className="border-t border-border" aria-label="Ads">
         <div className="mx-auto max-w-6xl px-4 py-8">
           <h2 className="text-lg font-bold">Latest ads</h2>
-          <p className="mt-1 text-sm text-muted">The newest customer ads. A new set every 10 minutes.</p>
+          <p className="mt-1 text-sm text-muted">Newest customer ads, plus one directory car from each state. Changes every 10 minutes.</p>
           {spotlight.length === 0 ? (
             <p className="text-sm text-muted">No ads yet.</p>
           ) : (
