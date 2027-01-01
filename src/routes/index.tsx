@@ -240,7 +240,6 @@ function HomePage() {
       <section className="border-t border-border" aria-label="Ads">
         <div className="mx-auto max-w-6xl px-4 py-8">
           <h2 className="text-lg font-bold">Latest ads</h2>
-          <p className="mt-1 text-sm text-muted">Newest customer ads, plus one directory car from each state. Changes every 10 minutes.</p>
           {spotlight.length === 0 ? (
             <p className="text-sm text-muted">No ads yet.</p>
           ) : (
