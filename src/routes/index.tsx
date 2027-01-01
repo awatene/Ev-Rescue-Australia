@@ -55,7 +55,7 @@ function HomePage() {
   const [notice, setNotice] = useState(search.notice ?? "");
   const [shorts, setShorts] = useState<{ id: string; title: string; wide?: boolean }[]>([]);
   const [playingShort, setPlayingShort] = useState("");
-  const [hour, setHour] = useState(() => Math.floor(Date.now() / 3_600_000));
+  const [slot, setSlot] = useState(() => Math.floor(Date.now() / 600_000));
 
   useEffect(() => {
     let cancel = false;
@@ -72,7 +72,7 @@ function HomePage() {
   }, []);
 
   useEffect(() => {
-    const tick = () => setHour(Math.floor(Date.now() / 3_600_000));
+    const tick = () => setSlot(Math.floor(Date.now() / 600_000));
     const timer = window.setInterval(tick, 60_000);
     return () => window.clearInterval(timer);
   }, []);
@@ -141,10 +141,12 @@ function HomePage() {
     const ranked = ads.sort((a, b) => listedAt(b.item.id) - listedAt(a.item.id) || a.item.id.localeCompare(b.item.id));
     const pool = ranked.filter((ad) => listedAt(ad.item.id) > 0);
     const size = 8;
-    if (pool.length <= size) return pool;
-    const start = (hour * size) % pool.length;
-    return Array.from({ length: size }, (_, index) => pool[(start + index) % pool.length]);
-  }, [cars, parts, services, hour]);
+    if (pool.length <= 1) return pool;
+    const count = Math.min(size, pool.length);
+    const step = pool.length > size ? size : 1;
+    const start = (slot * step) % pool.length;
+    return Array.from({ length: count }, (_, index) => pool[(start + index) % pool.length]);
+  }, [cars, parts, services, slot]);
 
   function allowMessage(target: "car" | "part", id: string) {
     if (readState().user) return true;
@@ -225,7 +227,7 @@ function HomePage() {
       <section className="border-t border-border" aria-label="Ads">
         <div className="mx-auto max-w-6xl px-4 py-8">
           <h2 className="text-lg font-bold">Latest ads</h2>
-          <p className="mt-1 text-sm text-muted">The newest ads. A new set each hour.</p>
+          <p className="mt-1 text-sm text-muted">The newest customer ads. A new set every 10 minutes.</p>
           {spotlight.length === 0 ? (
             <p className="text-sm text-muted">No ads yet.</p>
           ) : (
