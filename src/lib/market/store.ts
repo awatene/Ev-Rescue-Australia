@@ -1,6 +1,6 @@
 import { saveProfile } from "@/lib/market/profiles";
 import { knownCarFeatures } from "./car-features";
-import { AVATAR_COLORS, adReview, vehicleName } from "./data";
+import { AVATAR_COLORS, adReview, serviceWebsite, vehicleName } from "./data";
 import { withMycarStores } from "@/lib/market/mycar-stores";
 import { withLocalEvWorkshops } from "@/lib/market/local-ev-stores";
 import { withBoschWorkshops } from "@/lib/market/bosch-stores";
@@ -43,10 +43,7 @@ function withoutSeededExploren(services: Service[]) {
 }
 
 function withListedWebsite(services: Service[]) {
-  return services.filter((service) => {
-    const site = service.website?.trim() ?? "";
-    return site.startsWith("http://") || site.startsWith("https://");
-  });
+  return services.filter((service) => Boolean(serviceWebsite(service.website)));
 }
 
 function seedState(): MarketState {
