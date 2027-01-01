@@ -16,7 +16,7 @@ type BatterySearch = { state?: string; open?: string; panel?: string; notice?: s
 export const Route = createFileRoute("/battery-inspection")({
   loaderDeps: ({ search }) => ({ open: search.open ?? "" }),
   loader: ({ deps }) => openedListing(deps.open, "service"),
-  head: ({ loaderData }) => shareHead(loaderData?.card ?? null, "Battery inspection businesses in Australia | EV Rescue"),
+  head: ({ loaderData }) => shareHead(loaderData?.card ?? null, "Pre-purchase and battery inspections in Australia | EV Rescue"),
   validateSearch: (search: Record<string, unknown>): BatterySearch => {
     const next: BatterySearch = {};
     if (typeof search.state === "string" && search.state) next.state = search.state;
@@ -148,8 +148,8 @@ function BatteryInspectionPage() {
   return (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="text-xl font-bold text-accent sm:text-2xl">Battery inspection</h1>
-        <p className="mt-1 text-sm text-muted">Businesses that inspect EV batteries.</p>
+        <h1 className="text-xl font-bold text-accent sm:text-2xl">Pre Purchase and Battery inspections</h1>
+        <p className="mt-1 text-sm text-muted">Pre-purchase inspections and EV battery inspections.</p>
         {notice === "listed" ? (
           <p className="mt-4 rounded-md border border-accent bg-bg px-4 py-3 text-sm" role="status">
             Your ad is live.
@@ -167,7 +167,7 @@ function BatteryInspectionPage() {
         >
           <p className="text-sm text-muted">No field is required. Choose only what you want, then press Search.</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <select aria-label="Battery inspection state, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.state} onChange={(event) => patchDraft({ state: event.target.value })}>
+            <select aria-label="State, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.state} onChange={(event) => patchDraft({ state: event.target.value })}>
               <option value="">All states</option>
               {STATES.map((item) => (
                 <option key={item} value={item}>
@@ -175,7 +175,7 @@ function BatteryInspectionPage() {
                 </option>
               ))}
             </select>
-            <select aria-label="Battery inspection city, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.city} onChange={(event) => patchDraft({ city: event.target.value })}>
+            <select aria-label="City, optional" className="min-h-11 rounded-md border border-border bg-bg px-3" value={draft.city} onChange={(event) => patchDraft({ city: event.target.value })}>
               <option value="">All cities</option>
               {cities.map((item) => (
                 <option key={item}>{item}</option>
@@ -238,7 +238,7 @@ function BatteryInspectionPage() {
             </div>
           </div>
         ) : null}
-        {!searching && exact.length === 0 ? <p className="mt-4 text-sm text-muted">No battery inspection businesses listed yet.</p> : null}
+        {!searching && exact.length === 0 ? <p className="mt-4 text-sm text-muted">No pre-purchase or battery inspection businesses listed yet.</p> : null}
         <button type="button" onClick={placeAd} className="glow-hover mt-6 inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm font-semibold">
           List your business
         </button>

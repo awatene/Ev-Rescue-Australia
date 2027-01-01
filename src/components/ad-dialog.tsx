@@ -1060,7 +1060,7 @@ export function ServiceDialog({
       <h2 className="text-xl font-semibold">{service.name}</h2>
       <p className="mt-1 text-sm text-muted">
         {service.serviceType === "Battery"
-          ? `Battery inspection · ${servicePlace(service)}`
+          ? `Pre-purchase and battery inspection · ${servicePlace(service)}`
           : service.serviceType === "Charger"
             ? `Home charger installer · ${servicePlace(service)}`
             : `${servicePlace(service)} · ${service.mobile ? "Mobile service" : "Service centre"} · ${service.serviceType}`}
@@ -1115,7 +1115,7 @@ export function ServiceDialog({
         <h3 className="text-sm font-semibold">Description</h3>
         <p className="mt-2 text-sm">{service.note || "No description added."}</p>
       </section>
-      <SellerCard name={service.name} detail={`${service.serviceType === "Battery" ? "Battery inspection" : service.serviceType} · ${servicePlace(service)}`} email={service.ownerEmail || service.email} />
+      <SellerCard name={service.name} detail={`${service.serviceType === "Battery" ? "Pre-purchase and battery inspection" : service.serviceType} · ${servicePlace(service)}`} email={service.ownerEmail || service.email} />
       <ReportAd kind="service" id={service.id} title={service.name} startOpen={startFlag} />
     </DialogFrame>
   );

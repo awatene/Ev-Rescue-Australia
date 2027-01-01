@@ -274,7 +274,7 @@ export function SiteHeader() {
               Charging
             </Link>
             <Link to="/battery-inspection" className="buy-link buy-link-nav font-semibold">
-              Battery Inspection
+              Pre-purchase & battery
             </Link>
           </nav>
           <div className="flex shrink-0 items-center gap-2">{account}</div>
@@ -337,7 +337,7 @@ export function SiteHeader() {
             Charging
           </Link>
           <Link to="/battery-inspection" className="buy-link buy-link-compact min-w-0 flex-1 font-semibold">
-            Battery Inspection
+            Pre-purchase & battery
           </Link>
         </div>
       </nav>

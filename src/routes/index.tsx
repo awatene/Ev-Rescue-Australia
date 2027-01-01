@@ -229,7 +229,7 @@ function HomePage() {
                       : entry.item.serviceType === "Charger"
                         ? "Charging"
                         : entry.item.serviceType === "Battery"
-                          ? "Battery Inspection"
+                          ? "Pre-purchase & battery"
                           : "Repair & Service";
                 const summary = entry.kind === "part" ? entry.item.description : entry.item.note;
                 const photo = entry.item.photos.find((item) => item.trim());

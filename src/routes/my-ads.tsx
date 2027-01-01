@@ -177,12 +177,12 @@ function MyAdsPage() {
                 <span>
                   <span className="block font-semibold">{service.name}</span>
                   <span className="block text-sm text-muted">
-                    {service.serviceType === "Charger" ? "Home charger installer" : service.serviceType === "Battery" ? "Battery inspection" : service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType === "Charger" || service.serviceType === "Battery" ? "" : `${service.serviceType} · `}{servicePlace(service)}
+                    {service.serviceType === "Charger" ? "Home charger installer" : service.serviceType === "Battery" ? "Pre-purchase and battery inspection" : service.mobile ? "Mobile service" : "Service centre"} · {service.serviceType === "Charger" || service.serviceType === "Battery" ? "" : `${service.serviceType} · `}{servicePlace(service)}
                     {service.featured ? " · Featured" : ""}
                     {service.review === "pending" ? " · Waiting for a check" : ""}
                     {service.review === "rejected" ? " · Not approved. Open your inbox for how to place it again." : ""}
-                    {service.review === "paused" ? ` · Paused. Not on ${service.serviceType === "Charger" ? "Charging" : service.serviceType === "Battery" ? "Battery inspection" : "EV workshops"}.` : ""}
-                    {!service.review ? ` · On ${service.serviceType === "Charger" ? "Charging" : service.serviceType === "Battery" ? "Battery inspection" : "EV workshops"}` : ""}
+                    {service.review === "paused" ? ` · Paused. Not on ${service.serviceType === "Charger" ? "Charging" : service.serviceType === "Battery" ? "Pre-purchase and battery inspections" : "EV workshops"}.` : ""}
+                    {!service.review ? ` · On ${service.serviceType === "Charger" ? "Charging" : service.serviceType === "Battery" ? "Pre-purchase and battery inspections" : "EV workshops"}` : ""}
                   </span>
                 </span>
               </Link>

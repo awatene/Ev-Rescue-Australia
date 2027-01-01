@@ -213,7 +213,7 @@ function formFromAd(edit: string, cars: Car[], parts: Part[], services: Service[
     svcCity: service.city,
     svcSuburb: service.suburb || "",
     svcRadius: service.radiusKm ?? 50,
-    svcNote: service.note === "Newly listed workshop." || service.note === "Panel and paint." || service.note === "Home charger installer." || service.note === "Battery inspection." ? "" : service.note,
+    svcNote: service.note === "Newly listed workshop." || service.note === "Panel and paint." || service.note === "Home charger installer." || service.note === "Battery inspection." || service.note === "Pre-purchase and battery inspection." ? "" : service.note,
     svcWebsite: service.website || "",
     feature: service.featured,
     photos: service.photos,
@@ -585,7 +585,7 @@ function ListPage() {
         city: svcCity,
         suburb: svcSuburb,
         radiusKm: form.svcRadius,
-        note: form.svcNote.trim() || (form.type === "charger" ? "Home charger installer." : form.type === "panel" ? "Panel and paint." : form.type === "battery" ? "Battery inspection." : "Newly listed workshop."),
+        note: form.svcNote.trim() || (form.type === "charger" ? "Home charger installer." : form.type === "panel" ? "Panel and paint." : form.type === "battery" ? "Pre-purchase and battery inspection." : "Newly listed workshop."),
         photos,
         featured,
         phone: form.contactPhone.trim(),
@@ -740,7 +740,7 @@ function ListPage() {
               <option value="mobile">Mobile services</option>
               <option value="panel">Panel and Paint</option>
               <option value="charger">Charging</option>
-              <option value="battery">Battery inspection</option>
+              <option value="battery">Pre-purchase and battery inspection</option>
             </select>
           </label>
           <Select id="ad-area" label="Area" value={areaShown} options={[AUSTRALIA_WIDE, ALL_STATES, ...STATES]} placeholder="" onChange={applyArea} />
