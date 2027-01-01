@@ -9,7 +9,7 @@ import { useMarket } from "@/components/market-provider";
 import { CarDialog, PartDialog, ServiceDialog } from "@/components/ad-dialog";
 import { WriteOffTag } from "@/components/write-off-tag";
 import { readState, setIntent } from "@/lib/market/store";
-import { FEATURED_OFFERS, canViewAd, isEbikeCar, isPublicAd, money, placeLine, serviceHome, servicePlace, vehicleDrive, vehicleName } from "@/lib/market/data";
+import { FEATURED_OFFERS, SITE_EMAIL, canViewAd, isEbikeCar, isPublicAd, money, placeLine, serviceHome, servicePlace, vehicleDrive, vehicleName } from "@/lib/market/data";
 import { batteryRepairShorts } from "@/lib/market/battery";
 import type { HomeSearch } from "@/lib/market/types";
 
@@ -31,11 +31,14 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
-const EVHBCA_HOME_IDS = ["battery-1798795783169", "battery-1798791111067", "battery-1798791018181"];
-
 function listedAt(id: string) {
   const stamp = Number(id.slice(id.lastIndexOf("-") + 1));
   return stamp > 1_000_000_000_000 ? stamp : 0;
+}
+
+function customerAd(item: { ownerEmail?: string }) {
+  const owner = item.ownerEmail?.trim().toLowerCase() ?? "";
+  return Boolean(owner) && owner !== SITE_EMAIL;
 }
 
 type Active =
@@ -131,26 +134,16 @@ function HomePage() {
 
   const spotlight = useMemo(() => {
     const ads = [
-      ...cars.filter((car) => isPublicAd(car) && !isEbikeCar(car)).map((item) => ({ kind: "car" as const, item })),
-      ...parts.filter((part) => isPublicAd(part)).map((item) => ({ kind: "part" as const, item })),
-      ...services.filter((service) => isPublicAd(service)).map((item) => ({ kind: "service" as const, item })),
+      ...cars.filter((car) => isPublicAd(car) && !isEbikeCar(car) && customerAd(car)).map((item) => ({ kind: "car" as const, item })),
+      ...parts.filter((part) => isPublicAd(part) && customerAd(part)).map((item) => ({ kind: "part" as const, item })),
+      ...services.filter((service) => isPublicAd(service) && customerAd(service)).map((item) => ({ kind: "service" as const, item })),
     ];
-    const pinned = EVHBCA_HOME_IDS.flatMap((id) => {
-      const ad = ads.find((item) => item.item.id === id);
-      return ad ? [ad] : [];
-    });
-    const pinnedIds = new Set(pinned.map((ad) => ad.item.id));
-    const ranked = ads
-      .filter((ad) => !pinnedIds.has(ad.item.id))
-      .sort((a, b) => listedAt(b.item.id) - listedAt(a.item.id) || a.item.id.localeCompare(b.item.id));
-    const latest = ranked.filter((ad) => listedAt(ad.item.id) > 0);
-    const pool = latest.length ? latest : ranked;
-    const size = Math.max(8 - pinned.length, 0);
-    const rotating =
-      pool.length <= size
-        ? pool
-        : Array.from({ length: size }, (_, index) => pool[((hour * size) + index) % pool.length]);
-    return [...pinned, ...rotating];
+    const ranked = ads.sort((a, b) => listedAt(b.item.id) - listedAt(a.item.id) || a.item.id.localeCompare(b.item.id));
+    const pool = ranked.filter((ad) => listedAt(ad.item.id) > 0);
+    const size = 8;
+    if (pool.length <= size) return pool;
+    const start = (hour * size) % pool.length;
+    return Array.from({ length: size }, (_, index) => pool[(start + index) % pool.length]);
   }, [cars, parts, services, hour]);
 
   function allowMessage(target: "car" | "part", id: string) {
