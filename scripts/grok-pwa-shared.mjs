@@ -186,6 +186,19 @@ export function renderWebManifest(hostHeader, site) {
           src: "/__grok/icon-180.png",
           sizes: "180x180",
           type: "image/png",
+          purpose: "any",
+        },
+        {
+          src: "/__grok/icon-192.png",
+          sizes: "192x192",
+          type: "image/png",
+          purpose: "any",
+        },
+        {
+          src: "/__grok/icon-512.png",
+          sizes: "512x512",
+          type: "image/png",
+          purpose: "any",
         },
       ],
     },
@@ -199,7 +212,6 @@ export function grokPwaHeadTags(appName = DEFAULT_APP_NAME) {
     // Standalone display comes from the manifest ("display": "standalone");
     // the legacy *-web-app-capable metas it replaces are deliberately absent.
     ["manifest", '<link rel="manifest" href="/__grok/manifest.webmanifest">'],
-    ["shortcut-icon", '<link rel="shortcut icon" href="/favicon.ico">'],
     ["apple-touch-icon", '<link rel="apple-touch-icon" href="/__grok/icon-180.png">'],
     [
       "apple-mobile-web-app-title",
@@ -448,15 +460,6 @@ export function normalizeHeadContext(ctx = {}) {
   };
 }
 
-function pageOwnsShareCard(html) {
-  const tag = String(html).match(/<meta\b[^>]*\bproperty\s*=\s*["']og:image["'][^>]*>/i)?.[0] ?? "";
-  const content = tag.match(/\bcontent\s*=\s*["']([^"']+)["']/i)?.[1] ?? "";
-  if (!content) return false;
-  // The site poster is injected below. An ad photo already on the page must stay.
-  if (content.includes("/og.jpg") || content.includes("/og.png") || content.includes("og.grok.me")) return false;
-  return true;
-}
-
 export function injectGrokPwaHead(html, ctx = {}) {
   if (typeof html !== "string") return html;
   const { site, projectId, creator, creatorId, host, cwd } = normalizeHeadContext(ctx);
@@ -467,25 +470,21 @@ export function injectGrokPwaHead(html, ctx = {}) {
     host,
     documentTitle,
   );
-  const keepPageCard = pageOwnsShareCard(html);
-  let next = keepPageCard ? html : stripShareMetaTags(html);
+  let next = stripShareMetaTags(html);
   if (!readGrokExtensionsEnabled()) next = stripGrokExtensionsScript(next);
 
   const missing = grokPwaHeadTags(appName)
     .filter(([key]) => {
       if (key === "manifest") return !next.includes('href="/__grok/manifest.webmanifest"');
-      if (key === "shortcut-icon") return !next.includes('href="/favicon.ico"');
       if (key === "apple-touch-icon") return !next.includes('href="/__grok/icon-180.png"');
       return !next.includes(`name="${key}"`);
     })
     .map(([, tag]) => tag);
 
-  if (!keepPageCard) {
-    next = insertAfterHeadOpen(
-      next,
-      grokOgHeadTags({ host, appName, site, documentTitle, cwd }).join(""),
-    );
-  }
+  next = insertAfterHeadOpen(
+    next,
+    grokOgHeadTags({ host, appName, site, documentTitle, cwd }).join(""),
+  );
 
   if (readGrokExtensionsEnabled() && !next.includes("/grok-app-builder/extensions.js")) {
     missing.push(...grokExtensionsHeadTags(projectId));
